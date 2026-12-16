@@ -1,0 +1,108 @@
+{
+  "version": "0.1.0",
+  "status": "DRAFT - starting values, tune after field tests. Lock before Week 3.",
+  "match": {
+    "minPlayers": 4,
+    "testMatchMinPlayers": 2,
+    "maxPlayersPerRoom": 16,
+    "hideSeekDefaultFinders": 4,
+    "hideSeekFinderRange": [3, 6],
+    "countdownSec": 30,
+    "hideSec": 180,
+    "huntSec": 1200,
+    "huntSecRange": [600, 1800],
+    "overtimeSec": 120,
+    "roomTtlHours": 3
+  },
+  "reveal": {
+    "everySec": 180,
+    "everySecRange": [60, 300],
+    "overtimeEverySec": 30,
+    "jitterM": 15,
+    "radiusM": 25,
+    "visibleSec": 20,
+    "ghostSec": 60,
+    "hiderRadar": true,
+    "radarBlurM": 60,
+    "excludeSafeZone": true
+  },
+  "roles": {
+    "finder": { "hp": 100, "weapon": "blaster_rifle" },
+    "hider": { "hp": 100, "weapon": "sidearm" },
+    "free": { "hp": 100, "weapon": "blaster_rifle_dm" }
+  },
+  "weapons": {
+    "blaster_rifle": { "bodyDmg": 20, "headDmg": 30, "magSize": 12, "reserveAmmo": 36, "fireIntervalMs": 700, "reloadMs": 2000, "rangeM": 30 },
+    "sidearm": { "bodyDmg": 15, "headDmg": 22, "magSize": 8, "reserveAmmo": 16, "fireIntervalMs": 900, "reloadMs": 1600, "rangeM": 20 },
+    "blaster_rifle_dm": { "bodyDmg": 18, "headDmg": 27, "magSize": 12, "reserveAmmo": 36, "fireIntervalMs": 600, "reloadMs": 2000, "rangeM": 30 }
+  },
+  "damage": {
+    "falloffStartM": 15,
+    "falloffMinMultiplier": 0.6,
+    "headZoneTopFraction": 0.22,
+    "friendlyFire": false,
+    "roundDamageToInt": true
+  },
+  "hitValidation": {
+    "gpsErrClampM": [5, 20],
+    "coneBaseM": 1.0,
+    "coneMinDeg": 6,
+    "coneMaxDeg": 40,
+    "rangeToleranceUsesGpsErr": true,
+    "maxExtrapolationMs": 2000,
+    "claimMaxAgeMs": 250,
+    "claimMinConf": 0.45,
+    "minBboxHeightFraction": 0.08,
+    "estDistTolerancePct": 40,
+    "estDistToleranceM": 8
+  },
+  "items": {
+    "health_kit": { "healAmount": 35, "healDurationMs": 3000, "maxCarry": 2, "respawnSec": 240, "cancelOnDamage": true },
+    "ammo_pack": { "ammo": 24, "maxCarry": 2, "respawnSec": 240 },
+    "pickupRadiusM": 8,
+    "visibleRadiusM": 60,
+    "lootMinSpacingM": 40
+  },
+  "passing": {
+    "rangeM": 12,
+    "toleranceM": 20,
+    "cooldownMs": 5000,
+    "sameTeamOnly": true
+  },
+  "respawn": {
+    "hideSeekSec": null,
+    "teamBattleSec": 20,
+    "soloSec": 10,
+    "spawnProtectionSec": 3
+  },
+  "zones": {
+    "restricted": { "graceSec": 5, "damagePerSec": 10, "eliminationReason": "OUT_OF_BOUNDS" },
+    "startZoneExitDuringHide": { "graceSec": 5, "damagePerSec": 5, "hpFloor": 40 },
+    "shrink": { "intervalSec": 240, "radiusFactor": 0.7, "minRadiusM": 30, "warnSec": 20, "outsideDamagePerSec": 5 }
+  },
+  "modes": {
+    "team_battle": { "teamSizeRange": [3, 8], "killLimit": 30, "durationSec": 900 },
+    "solo": { "playersRange": [4, 12], "durationSec": 600 }
+  },
+  "safety": {
+    "fireDisabledAboveMps": 2.5,
+    "scopeDisabledAboveMps": 2.5,
+    "hostPauseEnabled": true,
+    "rulesCardAckRequired": true
+  },
+  "antiCheat": {
+    "maxSpeedMps": 8,
+    "teleportFlagM": 30,
+    "awayAfterHiddenSec": 20
+  },
+  "network": {
+    "posRateIdleMs": 3000,
+    "posRateCombatMs": 1000,
+    "combatDistanceM": 50,
+    "pingIntervalMs": 10000,
+    "idleCloseSec": 30,
+    "rateLimitMsgPerSec": 20,
+    "disconnectAwaySec": 45,
+    "disconnectOutSec": 180
+  }
+}
