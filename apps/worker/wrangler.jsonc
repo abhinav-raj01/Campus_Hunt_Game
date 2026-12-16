@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "campus-game-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "MATCH_ROOM",
+        "class_name": "MatchRoom",
+      },
+    ],
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["MatchRoom"],
+    },
+  ],
+  "vars": {
+    "ALLOWED_ORIGINS": "http://localhost:5173",
+  },
+  "triggers": {
+    "crons": ["0 3 * * *"],
+  },
+}

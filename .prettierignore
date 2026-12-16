@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.wrangler/
+coverage/
+pnpm-lock.yaml
+AGENTS.md
+README.md
+extracted_master_roadmap.txt
+docs/
+packages/shared/balance.json

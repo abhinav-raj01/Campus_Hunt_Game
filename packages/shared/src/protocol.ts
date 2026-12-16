@@ -1,0 +1,177 @@
+import { z } from "zod";
+
+export const PROTOCOL_VERSION = 1 as const;
+export const ECHO_ROOM_CODE = "ECHO00" as const;
+export const ROOM_CODE_LENGTH = 6 as const;
+export const ROOM_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ" as const;
+
+export const ERROR_CODES = [
+  "BAD_VERSION",
+  "ROOM_NOT_FOUND",
+  "ROOM_FULL",
+  "BAD_MESSAGE",
+  "KICKED",
+  "RATE_LIMIT",
+] as const;
+
+export const ErrorCodeSchema = z.enum(ERROR_CODES);
+export type ErrorCode = z.infer<typeof ErrorCodeSchema>;
+
+export const CLOSE_CODES = {
+  BAD_VERSION: 4001,
+  ROOM_NOT_FOUND: 4002,
+  ROOM_FULL: 4003,
+  BAD_MESSAGE: 4004,
+  KICKED: 4005,
+  RATE_LIMIT: 4006,
+} as const satisfies Record<ErrorCode, number>;
+
+export const PosSchema = z.object({
+  lat: z.number().finite().min(-90).max(90),
+  lng: z.number().finite().min(-180).max(180),
+  acc: z.number().finite().nonnegative(),
+  spd: z.number().finite().nonnegative(),
+});
+export type Pos = z.infer<typeof PosSchema>;
+
+export const RoomConfigSchema = z.object({
+  mode: z.enum(["hide_seek", "team_battle", "solo"]),
+  scope: z.string().min(1),
+  mapId: z.string().min(1),
+  findersCount: z.number().int().min(1).max(16).optional(),
+  hideSec: z.number().int().nonnegative(),
+  huntSec: z.number().int().positive(),
+  revealEverySec: z.number().int().positive(),
+  hiderSeesFinders: z.boolean(),
+});
+export type RoomConfig = z.infer<typeof RoomConfigSchema>;
+
+/**
+ * Note: pv allows any positive integer here so version mismatches parse cleanly
+ * and the server can reply with ERROR BAD_VERSION + close code 4001.
+ */
+export const HelloMessageSchema = z.object({
+  t: z.literal("HELLO"),
+  pv: z.number().int().positive(),
+  playerId: z.string().uuid(),
+  name: z.string().trim().min(1).max(24),
+  token: z.string().min(1).nullable(),
+  clientTs: z.number().finite(),
+});
+export type HelloMessage = z.infer<typeof HelloMessageSchema>;
+
+export const PingMessageSchema = z.object({
+  t: z.literal("PING"),
+  id: z.number().int().nonnegative(),
+  clientTs: z.number().finite(),
+});
+export type PingMessage = z.infer<typeof PingMessageSchema>;
+
+export const EchoClientMessageSchema = z.object({
+  t: z.literal("ECHO"),
+  data: z.string().max(1024),
+});
+export type EchoClientMessage = z.infer<typeof EchoClientMessageSchema>;
+
+export const FireClaimSchema = z.object({
+  v: z.literal(1),
+  hasTarget: z.boolean(),
+  head: z.boolean(),
+  estDistM: z.number().finite().nonnegative().optional(),
+  conf: z.number().finite().min(0).max(1),
+  bboxH: z.number().finite().min(0).max(1),
+  ageMs: z.number().finite().nonnegative(),
+});
+export type FireClaim = z.infer<typeof FireClaimSchema>;
+
+export const FireMessageSchema = z.object({
+  t: z.literal("FIRE"),
+  seq: z.number().int().nonnegative(),
+  ts: z.number().finite(),
+  pos: PosSchema,
+  heading: z.number().finite().min(0).max(360),
+  claim: FireClaimSchema,
+});
+export type FireMessage = z.infer<typeof FireMessageSchema>;
+
+export const PassItemMessageSchema = z.object({
+  t: z.literal("PASS_ITEM"),
+  seq: z.number().int().nonnegative(),
+  item: z.enum(["health_kit", "ammo_pack"]),
+  toPlayerId: z.string().uuid(),
+  hint: z.object({
+    score: z.number().finite().min(0).max(1),
+    method: z.enum(["bearing+color", "manual"]),
+  }),
+});
+export type PassItemMessage = z.infer<typeof PassItemMessageSchema>;
+
+export const ClientMessageSchema = z.discriminatedUnion("t", [
+  HelloMessageSchema,
+  PingMessageSchema,
+  EchoClientMessageSchema,
+  FireMessageSchema,
+  PassItemMessageSchema,
+]);
+export type ClientMessage = z.infer<typeof ClientMessageSchema>;
+
+export const JoinOkMessageSchema = z.object({
+  t: z.literal("JOIN_OK"),
+  pv: z.literal(PROTOCOL_VERSION),
+  roomCode: z.string().length(ROOM_CODE_LENGTH),
+  you: z.object({
+    id: z.string().uuid(),
+    name: z.string().min(1),
+    isHost: z.boolean(),
+  }),
+  token: z.string().min(1),
+  serverTs: z.number().finite(),
+  mapHash: z.string().min(1).nullable(),
+  config: RoomConfigSchema.nullable(),
+});
+export type JoinOkMessage = z.infer<typeof JoinOkMessageSchema>;
+
+export const ErrorMessageSchema = z.object({
+  t: z.literal("ERROR"),
+  code: ErrorCodeSchema,
+  msg: z.string(),
+});
+export type ErrorMessage = z.infer<typeof ErrorMessageSchema>;
+
+export const PongMessageSchema = z.object({
+  t: z.literal("PONG"),
+  id: z.number().int().nonnegative(),
+  clientTs: z.number().finite(),
+  serverTs: z.number().finite(),
+});
+export type PongMessage = z.infer<typeof PongMessageSchema>;
+
+export const EchoServerMessageSchema = z.object({
+  t: z.literal("ECHO"),
+  data: z.string(),
+  serverTs: z.number().finite(),
+});
+export type EchoServerMessage = z.infer<typeof EchoServerMessageSchema>;
+
+export const ServerMessageSchema = z.discriminatedUnion("t", [
+  JoinOkMessageSchema,
+  ErrorMessageSchema,
+  PongMessageSchema,
+  EchoServerMessageSchema,
+]);
+export type ServerMessage = z.infer<typeof ServerMessageSchema>;
+
+/** Parse an incoming client WebSocket payload with Zod validation. */
+export function parseClientMessage(raw: unknown) {
+  return ClientMessageSchema.safeParse(raw);
+}
+
+/** Parse an incoming server WebSocket payload with Zod validation. */
+export function parseServerMessage(raw: unknown) {
+  return ServerMessageSchema.safeParse(raw);
+}
+
+/** Map an ErrorCode to its WebSocket close code (4001..4006). */
+export function closeCodeForError(code: ErrorCode): number {
+  return CLOSE_CODES[code];
+}
