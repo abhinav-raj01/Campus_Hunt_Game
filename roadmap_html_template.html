@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hide & Seek Gunfight Game - Full Roadmap</title>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --bg-subtle: #12121a;
+      --fg: #e8e8f0;
+      --muted: #6b6b80;
+      --accent: #00d4aa;
+      --accent-dim: rgba(0, 212, 170, 0.15);
+      --card: #1a1a24;
+      --border: #2a2a3a;
+      --danger: #ff4757;
+      --warning: #ffa502;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+    }
+
+    @media print {
+      html, body {
+        background: white;
+        color: black;
+      }
+      .no-print { display: none; }
+    }
+
+    /* Container */
+    .max-width {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 3rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.5rem;
+    }
+
+    .header p {
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    /* Sections */
+    .section {
+      margin-bottom: 2.5rem;
+    }
+
+    .section h2 {
+      color: var(--accent);
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 2px solid var(--accent-dim);
+    }
+
+    .section h3 {
+      color: var(--fg);
+      font-size: 1.2rem;
+      font-weight: 500;
+      margin-top: 1.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    /* Tables */
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+    }
+
+    .table th, .table td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .table th {
+      background: var(--bg-subtle);
+      color: var(--accent);
+      font-weight: 600;
+      min-width: 180px;
+    }
+
+    .table td {
+      color: var(--fg);
+    }
+
+    .table tr:hover td {
+      background: var(--accent-dim);
+    }
+
+    /* Lists */
+    .list {
+      margin: 0 0 0 1.5rem;
+    }
+
+    .list li {
+      margin-bottom: 0.5rem;
+    }
+
+    /* Code blocks */
+    .code-block {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1rem;
+      overflow-x: auto;
+      font-family: "Fira Code", "Consolas", "Monaco", monospace;
+      font-size: 0.85rem;
+      margin: 1rem 0;
+    }
+
+    .code-block .language {
+      color: var(--muted);
+      font-size: 0.75rem;
+      margin-bottom: 0.5rem;
+      display: block;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.6rem;
+      background: var(--accent-dim);
+      color: var(--accent);
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      margin-right: 0.3rem;
+    }
+
+    .badge-gray {
+      background: #4a4a5a;
+      color: var(--muted);
+    }
+
+    /* Accordions / collapsible */
+    .accordion {
+      background: none;
+      border: none;
+      color: var(--fg);
+      font-size: 1rem;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      padding: 0.5rem 0;
+      width: 100%;
+    }
+
+    .accordion:hover {
+      color: var(--accent);
+    }
+
+    .panel {
+      padding: 0.75rem 0;
+      margin: 0.25rem 0;
+      background: var(--bg-subtle);
+      border-radius: 4px;
+      display: none;
+    }
+
+    .panel.open {
+      display: block;
+    }
+
+    /* Badge grid */
+    .badge-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+
+    /* Safety notes */
+    .safety-card {
+      background: var(--accent-dim);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin: 1.5rem 0;
+    }
+
+    .safety-card h3 {
+      color: var(--danger);
+      margin: 0 0 0.5rem 0;
+    }
+
+    /* Focus mode */
+    .focus-tag {
+      background: var(--accent);
+      color: var(--bg);
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-size: 0.65rem;
+      font-weight: 600;
+      margin: 0 0.1rem;
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      .badge, .focus-tag { display: none; }
+      .code-block { border: 1px solid #ddd; }
+      .table th { background: #f0f0f0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="max-width">
+    <div class="header">
+      <h1>Hide & Seek Gunfight Game</h1>
+      <p>Full Roadmap • Multi-Account Development • Free-Tier Optimized</p>
+    </div>
+
+    <!-- Concept Rating -->
+    <div class="section" style="margin: 1rem 0;">
+      <h2>Concept Overview</h2>
+      <p><span class="badge">Rating: 8/10</span> <span class="badge">Scope: 5/10</span> <span class="badge-gray">Multi-Account: 4 accounts</span></p>
+      <p>This roadmap takes your hide and seek gunfight game concept and breaks it into implementable layers, optimized for free-tier cloud services and distributed development across 4 Claude accounts.</p>
+    </div>
+
+    <!-- Three Things to Fix -->
+    <div class="section">
+      <h2>Three Things to Fix</h2>
+
+      <div class="accordion" onclick="this.nextElementSibling.classList.toggle('open')">
+        <span>1. AI Detection Must Be On-Device</span>
+      </div>
+      <div class="panel open">
+        <p><strong>Problem:</strong> Gemini is an API-only model — cannot be downloaded and hosted on a VPS.</p>
+        <p><strong>Solution:</strong> Use MediaPipe person detector or small TFLite/YOLO "person" model running in the browser. Free, offline, no server cost, instant response. Reserve Gemini for non-real-time uses (post-match summaries).</p>
+        <p><em>Real-time enemy detection needs 15–30 checks/second per player — cloud AI calls per frame impossible at any price.</em></p>
+      </div>
+
+      <div class="accordion" onclick="this.nextElementSibling.classList.toggle('open')">
+        <span>2. Don't Merge 10 Supabase Accounts</span>
+      </div>
+      <div class="panel open">
+        <p><strong>Problem:</strong> Free plan: 200 concurrent Realtime connections, 100 messages/second. Combining accounts likely breaks ToS and adds unnecessary complexity.</p>
+        <p><strong>Solution:</strong> One Supabase project per match type, or shard by mode. Free tier sufficient for initial scale. With 12 players/match, covers ~15 matches simultaneously.</p>
+      </div>
+
+      <div class="accordion" onclick="this.nextElementSibling.classList.toggle('open')">
+        <span>3. GPS Is Not Hit Detection</span>
+      </div>
+      <div class="panel open">
+        <p><strong>Problem:</strong> Phone GPS: 3–10m accuracy outdoors, worse between buildings.</p>
+        <p><strong>Solution:</strong> Use GPS for map positioning, 3-minute reveals, rough sanity checks. Camera decides whether shot is allowed to fire.</p>
+      </div>
+    </div>
+
+    <!-- Free Tech Stack -->
+    <div class="section">
+      <h2>Free Tech Stack</h2>
+      <p>Verified as of 2026-12-15.</p>
+
+      <div class="table">
+        <thead>
+          <tr><th>Need</th><th>Free Option</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Game client</td><td>PWA (GitHub Pages / Cloudflare Pages)</td><td>Camera, GPS, compass. Installable without app store.</td></tr>
+          <tr><td>Live matches</td><td>Cloudflare Workers + Durable Objects</td><td>Free plan: 100,000 req/day, WebSocket messages billed 20:1</td></tr>
+          <tr><td>Accounts, stats, leaderboard</td><td>Supabase Free</td><td>2 active projects, pauses after 7 days inactivity — scheduled ping fixes</td></tr>
+          <tr><td>Dev environment</td><td>GitHub Codespaces (student)</td><td>Up to 180 core hours/month free with GitHub Pro student</td></tr>
+          <tr><td>Map data</td><td>Custom GeoJSON on canvas/image overlay</td><td>Avoids tile-server limits entirely</td></tr>
+          <tr><td>Domain/HTTPS</td><td>Cloudflare Pages free custom domain</td><td>Free SSL via Let's Encrypt</td></tr>
+          <tr><td>Version control</td><td>GitHub Repos</td><td>Unlimited private repos (free) or public with GitHub Pro</td></tr>
+        </tbody>
+      </div>
+
+      <p><strong>Scale check:</strong> 12 players sending position every 3 seconds = ~14,400 messages/hour. At 20:1 billing ratio = ~720 billed requests. Nowhere near limits.</p>
+    </div>
+
+    <!-- Game Mechanics -->
+    <div class="section">
+      <h2>Game Mechanics Design</h2>
+
+      <h3>Zones (from your campus map)</h3>
+      <p>Each zone tagged in GeoJSON:</p>
+
+      <div class="table">
+        <thead>
+          <tr><th>Zone Type</th><th>Description</th><th>Shootable Through</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Hiding</td><td>Areas where hiders conceal</td><td>No</td></tr>
+          <tr><td>Battle</td><td>Open combat zones</td><td>Yes</td></tr>
+          <tr><td>Restricted</td><td>Off-limits / safe zones</td><td>No</td></tr>
+          <tr><td>Glass</td><td>Shootable transparent barrier</td><td>Yes (raycast)</td></tr>
+          <tr><td>Wall</td><td>Solid obstacle</td><td>No</td></tr>
+        </tbody>
+      </div>
+
+      <h3>Player State (synchronized from server)</h3>
+      <div class="code-block"><span class="language">JSON</span><span>{</span>
+        <span class="key">"id"</span>: <span class="string">"player-uuid"</span>,
+        <span class="key">"team"</span>: <span class="string">"red|blue|solo"</span>,
+        <span class="key">"health"</span>: <span class="number">100</span>,
+        <span class="key">"maxHealth"</span>: <span class="number">100</span>,
+        <span class="key">"ammo"</span>: <span class="number">30</span>,
+        <span class="key">"maxAmmo"</span>: <span class="number">30</span>,
+        <span class="key">"position"</span>: <span class="">{</span> <span class="key">"lat"</span>: <span class="number">37.7749</span>, <span class="key">"lng"</span>: <span class="number">-122.4194</span> <span class="}</span>,
+        <span class="key">"heading"</span>: <span class="number">45</span>, <span class="comment">// degrees from true north</span>
+        <span class="key">"status"</span>: <span class="string">"alive|dead|spectating"</span>,
+        <span class="key">"mode"</span>: <span class="string">"solo|team|classic|small"</span>,
+        <span class="key">"hideTimer"</span>: <span class="number">180</span> <span class="comment">// seconds remaining before reveal</span>
+      <span>}</span></div>
+
+      <h3>Hit Validation (server-authoritative)</h3>
+      <p><strong>Shooter phone sends:</strong> <code>"fired at time T, heading H, from position P."</code></p>
+      <p><strong>Server checks (in order):</strong></p>
+      <ol>
+        <li>Target in range & bearing cone: GPS distance &lt; max range, angle from shooter's heading ± cone angle</li>
+        <li>Target alive: Server checks target's status</li>
+        <li>Line of sight: Raycast against map geometry — <code>solid</code> blocks shot, <code>glass_shootable</code> allows it</li>
+        <li>Shooter valid: Alive, has ammo, not on cooldown</li>
+      </ol>
+      <p><strong>If all pass:</strong> Target loses health, ammo decremented, hit event logged.</p>
+      <p><strong>If any fail:</strong> Shot registered as "miss" on server, shooter sees muzzle flash but no damage.</p>
+
+      <h3>Health Kit / Ammo Pass (team mode)</h3>
+      <ol>
+        <li>Detector confirms person in frame (MediaPipe person detection)</li>
+        <li>GPS + compass bearing narrows to teammate in that direction</li>
+        <li>If ambiguous: Detector reads team-colored armband (simple color segmentation)</li>
+        <li>Player taps "pass": Server validates distance &lt; 50m, same team, then transfers health/ammo</li>
+      </ol>
+      <p><strong>No face recognition:</strong> Too heavy, privacy concern, unnecessary.</p>
+
+      <h3>Modes (config-driven)</h3>
+      <p>Each mode is a config object:</p>
+      <div class="code-block"><span class="language">JavaScript</span><span>{</span>
+        <span class="key">"mode"</span>: <span class="string">"team|solo|classic|small"</span>,
+        <span class="key">"teamCount"</span>: <span class="number">2</span>, <span class="comment">// 1 for solo</span>
+        <span class="key">"zoneSize"</span>: <span class="string">"full|small"</span>, <span class="comment">// map area</span>
+        <span class="key">"duration"</span>: <span class="number">15</span>, <span class="comment">// minutes</span>
+        <span class="key">"rules"</span>: <span class="">{</span>
+          <span class="key">"healthKitPass"</span>: <span class="true">true</span>,
+          <span class="key">"armbandDetection"</span>: <span class="true">true</span>,
+          <span class="key">"friendlyFire"</span>: <span class="false">false</span>
+        <span>}</span>
+      <span>}</span></div>
+      <p>Rooms use join codes — no matchmaking server needed. Players share code to join.</p>
+    </div>
+
+    <!-- 3-Minute Reveal -->
+    <div class="section">
+      <h2>3-Minute Reveal (Hide & Seek Mechanic)</h2>
+      <ul>
+        <li><strong>Hiders:</strong> <code>hideTimer</code> starts at 180 seconds</li>
+        <li><strong>Finders:</strong> See all positions immediately</li>
+        <li><strong>At 0s:</strong> Hiders' positions broadcast to all Finders</li>
+        <li><strong>After reveal:</strong> Game enters combat phase until duration ends</li>
+      </ul>
+    </div>
+
+    <!-- Architecture -->
+    <div class="section">
+      <h2>Architecture & Data Flow</h2>
+
+      <h3>Data Flow: Shot Firing</h3>
+      <div class="code-block"><span class="language">Mermaid</span><span>{</span>
+graph TD
+    shooter[Shooter Phone]
+    worker[Cloudflare Worker<br/>(Durable Object)]
+    server[Supabase Realtime]
+    target[Target Phone]
+
+    shooter -- {type: "fire", timestamp, heading, pos, mode} --> worker
+    worker -- Validate: GPS/angle/LOS --> server
+    server -- {type: "hit", targetId, damage} --> target
+    worker -- {type: "miss"} --> shooter
+      <span>}</span></div>
+
+      <h3>Data Flow: Position Updates</h3>
+      <div class="code-block"><span class="language">Mermaid</span><span>{</span>
+graph TD
+    phone[Player Phone]
+    supabase[Supabase Realtime]
+    map[Map Renderer]
+
+    phone -- {type: "position", lat, lng, heading, team, mode} every 3s --> supabase
+    supabase -- positions --> map
+    supabase -- hider reveal at 0s --> map
+      <span>}</span></div>
+
+      <h3>Data Flow: Health Kit Pass</h3>
+      <div class="code-block"><span class="language">Mermaid</span><span>{</span>
+graph TD
+    initiator[Initiator Phone]
+    detector[MediaPipe Detector]
+    server[Supabase]
+    recipient[Recipient Phone]
+
+    initiator -- camera person in frame --> detector
+    detector -- GPS + bearing → teammate --> server
+    server -- validate: dist<50m, same team --> recipient
+    recipient -- {type: "healthKitReceived"} --> initiator
+      <span>}</span></div>
+    </div>
+
+    <!-- Build Order -->
+    <div class="section">
+      <h2>Build Order (8-Week Phased Approach)</h2>
+
+      <div class="table">
+        <thead>
+          <tr><th>Week</th><th>Focus</th><th>Deliverable</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1–2</td><td>Hide & Seek Prototype</td><td>GeoJSON map, join code, live positions, 3-min reveal</td></tr>
+          <tr><td>3–4</td><td>Tap-to-Fire Combat</td><td>Server-side hit validation, health/ammo, death &amp; spectate</td></tr>
+          <tr><td>5–6</td><td>On-Device Detection</td><td>MediaPipe crosshair, fire gated on detected target</td></tr>
+          <tr><td>7</td><td>Team Features</td><td>Health kit pass, ammo pass, team chat, armbands</td></tr>
+          <tr><td>8+</td><td>Modes &amp; Polish</td><td>Mode selector, leaderboard, playtest, UI polish</td></tr>
+        </tbody>
+      </div>
+    </div>
+
+    <!-- Multi-Account Strategy -->
+    <div class="section">
+      <h2>Multi-Account Strategy (4 Claude Accounts)</h2>
+
+      <div class="table">
+        <thead>
+          <tr><th>Account</th><th>Focus</th><th>Deliverable</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Account 1</td><td>Map &amp; GeoJSON</td><td>Campus drawing, zone definitions, node graph. Shared data file.</td></tr>
+          <tr><td>Account 2</td><td>Client &amp; PWA</td><td>Camera, GPS, compass UI, join code, MediaPipe integration</td></tr>
+          <tr><td>Account 3</td><td>Server &amp; Durable Objects</td><td>Cloudflare Worker logic, hit validation, Supabase integration</td></tr>
+          <tr><td>Account 4</td><td>Modes &amp; Polish</td><td>Mode configs, leaderboard, tutorials, settings, PDF generation</td></tr>
+        </tbody>
+      </div>
+
+      <p><strong>Coordination:</strong> Account 1's map is the single source of truth. Other accounts import it. All accounts read the same roadmap but implement different layers.</p>
+
+      <p><strong>Repos:</strong></p>
+      <div class="code-block"><span class="language">bash</span><span>{</span>
+game-map/          ← Account 1: GeoJSON, map design
+game-client/       ← Account 2: PWA, Vite + React, MediaPipe
+game-server/       ← Account 3: Cloudflare Workers, Durable Objects, Supabase
+game-modes/        ← Account 4: Mode configs, leaderboard, assets
+<span>}</span></div>
+    </div>
+
+    <!-- Deployment -->
+    <div class="section">
+      <h2>Deployment &amp; Hosting</h2>
+
+      <h3>GitHub Repos (one per account)</h3>
+      <div class="code-block"><span class="language">bash</span><span>{</span>
+# Each account has its own repo structure
+game-map/          ← Account 1: GeoJSON, map design
+game-client/       ← Account 2: PWA, Vite + React, MediaPipe
+game-server/       ← Account 3: Cloudflare Workers, Durable Objects, Supabase
+game-modes/        ← Account 4: Mode configs, leaderboard, assets
+<span>}</span></div>
+
+      <h3>Cloudflare Free Tier</h3>
+      <ul>
+        <li>Workers: Unlimited, 100,000 requests/day per account</li>
+        <li>Durable Objects: 1 per match room, WebSocket messages billed 20:1</li>
+        <li>Pages: Deploy PWA, free custom domain</li>
+        <li>Bindings: Supabase connection from Worker via environment variables</li>
+      </ul>
+
+      <h3>Supabase Free Projects</h3>
+      <ul>
+        <li>2 active projects (pause after 7 days inactivity)</li>
+        <li>Solution: Schedule a cron job (via Cloudflare Worker trigger) to send a lightweight Realtime ping once/week keeps projects active</li>
+        <li>Storage: For leaderboard initials/modes config (tiny data)</li>
+        <li>Realtime: 200 concurrent connections × 15 matches = 3,000 players simultaneous</li>
+      </ul>
+
+      <h3>Local Development</h3>
+      <ul>
+        <li>GitHub Codespaces: Each account uses Codespaces (180 core hours/month free with student pack)</li>
+        <li>Node 20+ required for Cloudflare Workers</li>
+        <li>pnpm for package management (faster, less disk)</li>
+      </ul>
+
+      <h3>Offline Testing</h3>
+      <ul>
+        <li>Simulate GPS with mock coordinates</li>
+        <li>Fake camera feed for MediaPipe testing</li>
+        <li>Local Supabase emulator for hit validation logic</li>
+      </ul>
+    </div>
+
+    <!-- Safety -->
+    <div class="section">
+      <h2>Safety Guidelines</h2>
+
+      <div class="safety-card">
+        <h3>⚠️ Theme as Sci-Fi / Laser Tag</h3>
+        <p>No realistic gun skins. A phone pointed at someone on campus could alarm people or security.</p>
+        <ul>
+          <li>Talk to campus admin first</li>
+          <li>Make restricted zones and stairs have buzz warnings (audio alert when entering)</li>
+          <li>Players will run while staring at screens — ensure safe zones</li>
+          <li>Use bright armbands so players are easy to spot</li>
+        </ul>
+      </div>
+
+      <p><em>Before launch: Talk to campus admin. Post signs at building entrances. Restrict to designated zones only.</em></p>
+    </div>
+
+    <!-- Quick Start -->
+    <div class="section">
+      <h2>Quick Start Checklist (First 2 Weeks)</h2>
+
+      <div class="table">
+        <thead>
+          <tr><th>Task</th><th>Account</th><th>Tool</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Draw GeoJSON with 3 zones + glass/wall tags</td><td>Account 1</td><td>Any editor</td></tr>
+          <tr><td>Create 4 GitHub repos</td><td>All</td><td>GitHub.com</td></tr>
+          <tr><td>Create Supabase free project</td><td>Account 3</td><td>Supabase.com</td></tr>
+          <tr><td>Deploy simple Cloudflare Worker</td><td>Account 3</td><td>Cloudflare.com</td></tr>
+          <tr><td>PWA scaffold with Vite + React</td><td>Account 2</td><td>npm create vite</td></tr>
+          <tr><td>Add MediaPipe person detection</td><td>Account 2</td><td>@mediapipe/tasks-vision</td></tr>
+          <tr><td>6-char join code generation</td><td>Account 2/3</td><td>Server-side</td></tr>
+          <tr><td>Test: 2 players, positions on map</td><td>Account 2 + 3</td><td>Campus walk-test</td></tr>
+        </tbody>
+      </div>
+    </div>
+
+    <!-- PDF Export Notes -->
+    <div class="section" style="background: var(--bg-subtle); border-radius: 8px; padding: 1rem; margin: 1rem 0;">
+      <h3>PDF Export</h3>
+      <p>This roadmap is in Markdown format. To export as PDF:</p>
+      <ul>
+        <li>Open in any Markdown editor (VS Code, Obsidian, Typora) and export/print to PDF</li>
+        <li>Use online converter: <a href="https://markdown2pdf.com/" target="_blank" class="no-print">markdown2pdf.com</a> or <a href="https://www.mediaconvert.io/markdown-to-pdf" target="_blank" class="no-print">mediaconvert.io</a></li>
+        <li>Command line (if Pandoc installed): <code>pandoc game_roadmap.md -o game_roadmap.pdf --pdf-engine=wkhtmltopdf</code></li>
+        <li>I generated an HTML version (roadmap_html_template.html) with printer-friendly styling — open in browser and print to PDF</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    // Accordion functionality
+    document.querySelectorAll('.accordion').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const panel = btn.nextElementSibling;
+        panel.classList.toggle('open', !panel.classList.contains('open'));
+      });
+    });
+
+    // Close panels on outside click
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.section h3') && !e.target.closest('.accordion')) {
+        document.querySelectorAll('.panel.open').forEach(p => p.classList.remove('open'));
+      }
+    });
+  </script>
+</body>
+</html>

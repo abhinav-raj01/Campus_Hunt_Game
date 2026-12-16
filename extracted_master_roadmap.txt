@@ -1,0 +1,1669 @@
+TOTAL PAGES: 35
+=== PAGE 1 ===
+CAMPUS HIDE & SEEK
+GUNFIGHT
+Master Roadmap: from game mechanics to live deployment
+Zero-budget build plan, split across 4 Claude accounts
+Version 1.0 | 15 December 2026
+Stack: PWA client, on-device AI, Cloudflare Workers + Durable Objects, Supabase, GitHub (Student Pack)
+Working title only. Rename the game whenever you like.
+=== PAGE 2 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 2Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+Contents
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 2Contents
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 51. Vision and game pitch
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 51.1 The game at a glance
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 51.2 Core loop
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 51.3 Design pillars
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 61.4 Not in version 1 (explicit non-goals)
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 61.5 Success criteria for v1.0
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 72. Reality checks and locked decisions
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 72.1 Assumptions vs. reality
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 72.2 Architecture decision records (locked unless Account A approves a change)
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 83. Operating model: four Claude accounts
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 83.1 Roles
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 83.2 Contracts: the shared brain
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 83.3 Working agreement
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 93.4 The context pack (paste at the start of every chat)
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 93.5 Hand-offs: who waits for whom
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 104. Tools and services directory (by section)
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 124.1 Verified free-tier limits (checked 15 December 2026)
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 135. Game design document (mechanics)
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 135.1 Match structure (Hide and Seek, flagship)
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 135.2 Reveal (the 3-minute map drop)
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 135.3 Combat and balance (starting values)
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 145.4 Items and pickups
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 145.5 Zones and walls
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 145.6 Modes and scopes
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 155.7 Feedback the victim and shooter see
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 155.8 Fair play and anti-cheat
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 155.9 Safety rules built into the game
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 166. Technical architecture
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 166.1 What happens when a player fires (the hit pipeline)
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 176.2 Messages (protocol v1)
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 176.3 Reveal algorithm (server)
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 176.4 Clock, reconnects, failure handling
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 197. Map and campus data plan
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 197.1 Layers and properties
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 197.2 Building the data: step by step
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 207.3 Validator and editor (Account B builds these)
+=== PAGE 3 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 3Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 207.4 Special cases
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 207.5 What the node graph is used for
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 207.6 Map task timeline
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 218. Client app and on-device AI
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 218.1 Screens
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 218.2 Detection pipeline
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 218.3 Sensors
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 228.4 Teammate identification for item passing
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 228.5 PWA, performance and accessibility
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 228.6 Client task timeline
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 239. Backend, realtime and database
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 239.1 Worker routes
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 239.2 The MatchRoom Durable Object
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 239.3 Supabase schema (initial)
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 249.4 Security checklist
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 249.5 Backend task timeline
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 2510. Repository, setup and deployment
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 2510.1 Repository layout
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 2510.2 Week-0 setup checklist (about 3 hours)
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 2510.3 Local development loop
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 2610.4 Environments
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 2610.5 CI/CD
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 2610.6 Release and rollback
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 2610.7 Player onboarding (installation)
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 2711. Week-by-week roadmap
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 2711.1 Plan by phase and account
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 2711.2 Exit criteria per phase
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 2811.3 If time runs short: cut list (cut from the top)
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 2811.4 Weekly rhythm
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 2912. Testing and playtest plan
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 2912.1 Test layers
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 2912.2 Field test schedule
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 2912.3 Detection test protocol (Account A runs, D fixes)
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 2912.4 Device matrix and edge cases
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 3012.5 Bug triage
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 3113. Free-tier budget, limits and scaling
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 3113.1 Usage estimate for one 12-player match (25 minutes)
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 3113.2 Monthly cost
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 3113.3 Scaling triggers
+=== PAGE 4 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 4Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 3214. Risks, safety, privacy
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 3214.1 Risk register
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 3214.2 Safety and policy checklist (before FT5 and launch)
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 3214.3 Privacy by design
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 3315. Claude prompt library
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 3315.1 Account A (Designer and Producer)
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 3315.2 Account B (Cartographer)
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 3315.3 Account C (Backend engineer)
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 3315.4 Account D (Client and AI engineer)
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 3315.5 Cross-review and bug prompts
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 3416. Appendix
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 3416.1 Master checklist
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 3416.2 Glossary
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 3416.3 Link directory
+ .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  .  . 3516.4 Version 2 ideas (backlog)
+How to read this plan
+Items marked [verified 15 Dec 2026] were checked against public documentation or pricing pages on the
+date of this document. Anything else is from general knowledge: confirm limits on the vendor's site before you
+depend on them. Free tiers change often.
+=== PAGE 5 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 5Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+1. Vision and game pitch
+A phone-based, AR-style hide-and-seek gunfight played on your real campus. Players run around real paths.
+A live map shows zones, keypoints and periodic position reveals. When a player aims their phone camera at
+another player and presses FIRE, the other person's phone shows the damage (health bar, hit direction,
+vibration or sound, elimination screen). It is in the spirit of the old Father.io idea, but built as a free,
+browser-installable game.
+1.1 The game at a glance
+Item Decision for v1
+Flagship mode Hide and Seek: 4 Finders vs 8 Hiders (12 players)
+Position reveal Every 3 minutes the server shows each live Hider to the Finders as a fuzzy circle (about 25 m
+radius)
+Other modes Solo (free-for-all), Team Battle, Classic (full campus), Small Area (sub-zone with shrinking
+circle)
+Platform PWA (installable web app) on Android Chrome and iPhone Safari. No app store.
+Detection AI Runs on the phone (MediaPipe / TensorFlow.js person detector). No video leaves the device.
+Server Cloudflare Workers + Durable Objects (live match) and Supabase (accounts, history). Server
+decides all damage.
+Match length 3 min hide phase + 20 min hunt (configurable 10 to 30 min)
+Running cost $0 per month target. Optional: custom domain.
+Team You + 4 Claude accounts working as A (Design), B (Map), C (Backend), D (Client and AI)
+1.2 Core loop
+1 Host creates a room (6-character code). Players join, pick a name, grant camera, location and motion
+permissions.
+2 Server assigns roles (or teams), shows the rules card, then runs a 30-second countdown.
+3 Hide phase (3:00): Hiders move into hiding zones. Finders' screens are blacked out inside the start zone.
+4 Hunt phase (20:00): map pings every 3:00, fights with camera aiming, pickups at keypoints (health kits,
+ammo).
+5 Eliminated players become spectators. The match ends when all Hiders are out (Finders win) or the timer
+ends (Hiders win).
+6 Results screen with kills, accuracy, survival time. Match summary saved to Supabase.
+1.3 Design pillars
+ Fair and safe first. A phone game that makes people run must not hurt anyone. Safety lock, restricted
+zones, host pause button.
+ Works with bad GPS. Never let a 10 m GPS error decide a fight alone. The camera and a generous server
+check decide together.
+ Cheap to run. Every feature must fit inside free tiers. Send few, small messages.
+ Simple to learn. One screen for the map, one for the scope. Five-minute onboarding.
+ Playable by 12 friends in week 10. Cut features before cutting the date.
+=== PAGE 6 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 6Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+1.4 Not in version 1 (explicit non-goals)
+ Face recognition of any kind (privacy, weight, accuracy).
+ Indoor play and multi-floor maps (GPS is unreliable indoors; buildings are safe zones in v1).
+ App Store / Play Store releases, voice chat, more than about 50 concurrent players, realistic gun skins or
+sounds.
+1.5 Success criteria for v1.0
+Metric Target How measured
+Full 12-player match without crash 3 matches in a row Field test FT5 (week 10)
+Tap-to-damage latency under 400 ms on campus 4G/Wi-Fi
+(median)
+Timestamps in HIT_RESULT events
+Detection speed 10+ frames per second on a mid-range
+Android phone
+In-app FPS counter
+Detection recall in daylight at 15 m 85% or better 50-clip detection test (section 12)
+Legitimate shots rejected by server under 10% Compare claims vs. server decisions in
+logs
+Battery use over a 25-minute match under 25% (measure and tune) Phones logged before/after
+Monthly bill $0 Dashboards of Cloudflare and
+Supabase
+=== PAGE 7 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 7Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+2. Reality checks and locked decisions
+Some early assumptions in the idea need correcting before anyone writes code. These corrections save
+weeks.
+2.1 Assumptions vs. reality
+Assumption Reality Decision
+Upload a free Gemini
+model to a free VPS and
+use it for enemy
+detection.
+Gemini is an API, not a downloadable model, so
+there is nothing to upload. The free tier has the
+lowest request ceilings, which vary by model (see
+aistudio.google.com/rate-limit). Real-time aiming
+needs 10-15 checks per second per player; a cloud
+call per frame cannot work.
+Detection runs on the phone with
+MediaPipe / TF.js. Gemini is optional
+later for non-real-time tasks
+(post-match recap text).
+Combine 10 Supabase
+accounts into one big
+backend.
+Free Supabase allows 200 concurrent Realtime
+connections and 100 messages per second [verified
+15 Dec 2026]. At 12 players per match that is about
+15 matches at once. Pooling accounts is complex
+and likely against their terms.
+One Supabase project for accounts and
+history. Live game traffic goes through
+Cloudflare Durable Objects.
+GPS can tell who hit
+whom.
+Phone GPS is typically several meters off outdoors
+and worse between buildings.
+Camera detection gates firing; the
+server validates with wide tolerances
+and map line-of-sight.
+Build a native app. Two stores, review waits, fees, much more work. PWA first. Add to Home Screen. Wrap in
+Capacitor only if truly needed later.
+We need a free VPS. Workers and Durable Objects replace a server. Free
+VPS options come with card checks, capacity limits
+and rule changes.
+No VPS in v1. If ever needed, check
+Oracle Cloud Always Free terms at that
+time.
+Players will use the phone
+indoors too.
+GPS indoors is unreliable. Buildings are Safe zones (no combat) in
+v1.
+2.2 Architecture decision records (locked unless Account A approves a
+change)
+ID Decision Why
+D1 Client: Vite + TypeScript + Preact, packaged as a PWA Tiny bundle, fast on cheap phones, easy for Claude to
+generate
+D2 Map rendering: MapLibre GL JS with your own GeoJSON
+(no paid tiles); Turf.js for geometry on the client
+Heading-up rotation, vector layers, offline friendly
+D3 Live server: one Cloudflare Durable Object per match,
+WebSocket Hibernation API
+Free plan supports SQLite-backed DOs; one match =
+one room
+D4 Database/Auth: Supabase Postgres; anonymous join
+first, login later
+Fast start, leaderboards later
+D5 Detection: MediaPipe Object Detector (EfficientDet-Lite0)
+in a Web Worker; fallback TF.js COCO-SSD
+Runs offline on-device; person class is built in
+D6 Protocol: JSON over WebSocket validated by Zod
+schemas in a shared package
+Client and server can never drift apart
+D7 Server is authoritative for HP, ammo, items, phases and
+hit results
+Basic anti-cheat and fairness
+D8 Monorepo on GitHub (pnpm workspaces) One source of truth for four Claude accounts
+D9 Hosting: Cloudflare Pages for the PWA, Workers for the
+API; GitHub Pages as fallback
+Same dashboard, global edge, free
+=== PAGE 8 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 8Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+3. Operating model: four Claude accounts
+Separate Claude accounts do not share memory or chat history. The only way four accounts stay in sync is a
+shared GitHub repository and a small set of written contracts. Treat each account as a specialist engineer who
+starts every chat with a briefing pack.
+3.1 Roles
+Account Role Owns Main deliverables Does not touch
+A Designer and
+Producer
+Game rules, balance, UX
+flow, safety policy, docs,
+issue board, playtests
+01-game-rules.md, balance tables,
+wireframes brief, rules card, test plans,
+release notes, prompt packs
+Server code, map
+files, client code
+B Cartographer Campus map data and
+tools
+map schema, campus-v1.geojson,
+survey sheet, map editor page,
+validator CLI, LOS wall data
+Game rules, server
+logic
+C Backend
+engineer
+Cloudflare Worker,
+Durable Object,
+Supabase schema, bots,
+CI/deploy
+03-protocol.md, packages/shared
+types, apps/worker,
+supabase/migrations, bots/, GitHub
+Actions
+UI, map files
+D Client and AI
+engineer
+PWA, HUD, map view,
+camera, on-device
+detection, gestures,
+audio
+apps/client, detector worker,
+calibration, UX copy in the app, PWA
+install flow
+Server logic, rules
+3.2 Contracts: the shared brain
+A contract is a short, versioned file that two or more accounts must obey. Keep them in /docs/contracts.
+Contract file Written
+by
+Used by Contents
+00-brief.md A everyone One page: what the game is, current phase, glossary, decisions
+D1 to D9
+01-game-rules.md A B, C, D Phases, timers, damage table, items, zones, win conditions,
+safety rules
+02-map-schema.json +
+map-spec.md
+B A, C, D GeoJSON layers and properties (section 7)
+03-protocol.md +
+packages/shared
+C A, D Every WebSocket message, Zod schemas, error codes
+04-client-spec.md D A, C Screens, permission flow, sensor handling, detector output
+format
+3.3 Working agreement
+1 Contract first, code second. If your work needs something from another account, write it as a contract
+change request, not as a hidden assumption.
+2 Change process: open a GitHub Issue labelled CONTRACT-CHANGE. Account A approves, the owner edits
+the file and bumps its version (for example 03-protocol v1.2), everyone re-pastes the file in their next
+chat.
+3 One chat = one task. Paste the context pack, state the task, ask for complete files with paths, no
+placeholders. Commit to Git after each task.
+4 Branches: feature/<account>-<topic>. Pull request into main. GitHub Actions must be green before
+merge.
+5 Cross-review: paste another account's diff into your own chat and ask for a review against the contract.
+Fresh eyes catch mismatches.
+=== PAGE 9 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 9Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+6 Rhythm: Monday plan (A), Tuesday to Thursday build, Friday integration and field test, weekend rest or
+playtest.
+3.4 The context pack (paste at the start of every chat)
+ 00-brief.md (about 1 page)
+ The contract(s) relevant to the task
+ The GitHub Issue text for the task (goal, acceptance test)
+ Output of the repo file tree and only the files that will change
+ Keep the whole pack under roughly 15,000 tokens so the chat has room to work
+Practical tip
+Claude accounts have usage limits. Plan for them: keep chats focused, ask for whole files once rather than
+many small edits, and commit often. If one account is rate-limited, another account can continue the same task
+by pasting the same context pack and the latest commit diff.
+3.5 Hand-offs: who waits for whom
+Dependency Provider Consumer Needed by
+Message types + Zod schemas (even if stubbed) C D End of week 0
+Map schema v1 + tiny sample map (5 nodes, 2 zones) B C, D End of week 1
+Damage table, phases, timers A C Start of week 3
+Detector output format {hasTarget, head, estDist, conf} D C Start of week 5
+Wall layer with solid/glass kinds B C Start of week 3
+Final campus-v1.geojson B all End of week 8
+=== PAGE 10 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 10Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+4. Tools and services directory (by section)
+Every website and tool in the project, grouped by what it is used for. Acct shows which Claude account
+normally works with it.
+Section Tool Website Purpose Free-tier note Acct
+Game
+client
+Vite vitejs.dev Dev server and bundler Open source D
+TypeScript typescriptlang.org Typed code shared by client
+and server
+Open source C, D
+Preact preactjs.com Tiny UI library Open source D
+vite-plugin-pwa /
+Workbox
+vite-pwa-org.netlify.a
+pp
+Manifest, service worker,
+offline cache
+Open source D
+Phone
+sensors
+Geolocation API
+(watchPosition)
+developer.mozilla.org GPS position and accuracy Browser built-in,
+needs HTTPS
+D
+DeviceOrientation
+API
+developer.mozilla.org Compass heading and tilt.
+iPhone needs a permission
+tap.
+Browser built-in D
+Screen Wake Lock
+API
+developer.mozilla.org Keeps screen on during a
+match
+Browser built-in D
+getUserMedia developer.mozilla.org Rear camera video Browser built-in D
+Vibration API developer.mozilla.org Hit feedback on Android.
+Historically not on iPhone
+Safari: add sound and
+screen flash.
+Browser built-in D
+Map MapLibre GL JS maplibre.org Draw zones, nodes, players;
+rotate map
+Open source; no tile
+bill if you use your
+own GeoJSON
+B, D
+Turf.js turfjs.org Distance, bearing, polygon
+tests (client and validator)
+Open source B, D
+geojson.io geojson.io Fast first drafts of zones and
+nodes
+Free B
+QGIS qgis.org Precise editing, snapping,
+topology checks
+Free desktop app B
+OpenStreetMap +
+Overpass Turbo
+openstreetmap.org,
+overpass-turbo.eu
+Building outlines for
+reference (credit OSM,
+ODbL licence)
+Free, follow usage
+policy
+B
+GPX logger app Play Store / App Store Record survey walks and
+keypoint coordinates
+Several free apps B
+On-device
+AI
+MediaPipe Object
+Detector
+ai.google.dev/edge/m
+ediapipe
+Person detection in the
+browser
+Free, open source D
+TensorFlow.js
+(COCO-SSD)
+tensorflow.org/js Fallback detector Free D
+ONNX Runtime Web onnxruntime.ai Optional: YOLO-nano
+models
+Free D
+Roboflow Universe,
+Google Colab
+universe.roboflow.co
+m, colab.research.go
+ogle.com
+Datasets and free GPU time
+if you fine-tune a model
+Free tiers; check
+limits
+D
+OpenCV.js or plain
+Canvas
+docs.opencv.org Armband colour check
+(HSV)
+Open source D
+Live
+backend
+Cloudflare Workers
++ Durable Objects
+developers.cloudflare
+.com
+WebSocket rooms, match
+logic, timers
+Free plan,
+SQLite-backed DOs
+only [verified 15 Dec
+2026]
+C
+=== PAGE 11 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 11Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+Section Tool Website Purpose Free-tier note Acct
+Wrangler CLI developers.cloudflare
+.com/workers/wrangl
+er
+Develop and deploy
+Workers
+Free C
+Hono, Zod hono.dev, zod.dev Routing and message
+validation
+Open source C
+Database Supabase supabase.com Postgres, auth, row-level
+security
+Free: 2 active
+projects; pauses after
+7 idle days [verified
+15 Dec 2026]
+C
+Supabase CLI supabase.com/docs/g
+uides/cli
+Migrations as code Free C
+Hosting Cloudflare Pages pages.cloudflare.com Serve the PWA and map
+files
+Free; check current
+build limits
+C, D
+GitHub Pages
+(fallback)
+pages.github.com Alternative static host Free D
+Cloudflare Tunnel
+(cloudflared)
+developers.cloudflare
+.com/cloudflare-one
+HTTPS link from laptop to
+phone while testing
+Free D
+Dev enviro
+nment
+GitHub (Pro via
+Student Pack)
+github.com, educatio
+n.github.com/pack
+Repo, Issues, Projects
+board, Actions
+Pro free while a
+student [verified 15
+Dec 2026]
+all
+GitHub Codespaces github.com/features/
+codespaces
+Cloud VS Code with Node
+preinstalled
+Student: up to 180
+core-hours per month
+[verified 15 Dec
+2026]
+all
+GitHub Copilot
+Student (if active)
+github.com/features/
+copilot
+Inline completions in the
+editor
+Plan details change;
+check your account
+all
+Node.js 22 LTS,
+pnpm
+nodejs.org, pnpm.io Runtime and package
+manager
+Free all
+CI/CD GitHub Actions github.com/features/
+actions
+Test and deploy on every
+merge
+Free minutes for
+private repos; public
+repos generous
+C
+Vitest, Playwright vitest.dev,
+playwright.dev
+Unit and browser tests Open source C, D
+Design
+and assets
+Figma, Excalidraw figma.com,
+excalidraw.com
+Wireframes, flow diagrams Free tiers A
+Kenney,
+Game-icons.net
+kenney.nl,
+game-icons.net
+Icons and UI assets (check
+each licence)
+Free D
+sfxr.me, Freesound,
+Howler.js
+sfxr.me,
+freesound.org,
+howlerjs.com
+Sound effects and audio
+playback
+Free; per-file licences
+on Freesound
+D
+Monitorin
+g
+Cloudflare
+dashboard +
+wrangler tail
+dash.cloudflare.com Request counts, logs, errors Free C
+Sentry sentry.io Client crash reports Free developer plan;
+check limits
+D
+Workers Cron
+Triggers
+developers.cloudflare
+.com/workers/configu
+ration/cron-triggers
+Daily ping so Supabase
+never pauses
+Check free allowance C
+Feedback Google Forms forms.google.com Waiver, playtest feedback,
+bug reports from players
+Free A
+=== PAGE 12 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 12Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+4.1 Verified free-tier limits (checked 15 December 2026)
+Service Limit Why it matters here
+Supabase Realtime
+(Free)
+200 concurrent connections, 100 messages/s, 100
+channel joins/s, presence 20 messages/s, broadcast
+payload 256 KB
+We do not use it for live play, so this is
+headroom only
+Supabase projects
+(Free)
+2 active projects, 500 MB database, 5 GB
+bandwidth/month, 1 GB storage, 500k Edge Function
+calls/month, paused after 7 days of inactivity
+Plenty for match history; schedule a
+daily ping to prevent pausing
+Cloudflare Workers
+(Free)
+100,000 requests/day (resets 00:00 UTC), 10 ms CPU
+per request, 50 subrequests per request
+Keep per-message code light; one
+match is a few hundred requests
+Durable Objects (Free) Available with SQLite storage only; 100,000
+requests/day; incoming WebSocket messages count at
+a 20:1 ratio for billing; Hibernation API recommended
+12 players sending a position every 3 s
+costs about 720 billed requests per
+hour
+GitHub Student Pack GitHub Pro free while a student; Codespaces up to 180
+core-hours/month; partner offers change over time
+Use Codespaces as your free dev
+machine; browse the pack page for
+current offers
+Gemini API (Free tier) Lowest rate limits, varying by model; some preview
+models return 429/503 on free projects
+Not part of the real-time path
+=== PAGE 13 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 13Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+5. Game design document (mechanics)
+Owner: Account A. All numbers are starting values to tune in playtests. They live in
+packages/shared/balance.json so changing them never needs code edits.
+5.1 Match structure (Hide and Seek, flagship)
+Phase Time Finders (4) Hiders (8) Server does
+Lobby any Join with code, ready up Join with code, ready up Holds room, shows host
+settings
+Countdown 0:30 See rules card See rules card Assigns roles, picks spawn
+nodes far apart
+Hide 3:00 Screen blacked out in Start
+zone; leaving it triggers a
+warning
+Move into Hide zones; map
+shows own dot, hide zones,
+items nearby
+Locks combat, enforces
+Start zone
+Hunt 20:00 Map shows reveal pings; fight
+with scope
+Map shows own dot and blurred
+Finder radar; fight with scope
+Runs reveal timer, validates
+shots, spawns items
+Overtime last
+2:00
+Pings every 30 s Same Higher reveal frequency (or
+zone shrink in Small Area)
+End - Results Results Writes summary to
+Supabase, closes room
+5.2 Reveal (the 3-minute map drop)
+ First ping 3:00 after the hunt starts, then every 3:00 (configurable 1 to 5 min).
+ For each live Hider the server picks a random point within 15 m of the true position and sends a circle of
+radius 25 m around it. The Finders never receive exact enemy coordinates, only these circles.
+ Circles are shown for 20 seconds, then fade to a grey 'last seen' ghost for 60 seconds.
+ Hider radar (default ON): Hiders get a blurred (60 m radius) circle for each Finder at the same moment.
+Keeps hiding tense, not boring.
+ Teammates always see each other's exact dot (team trust, and the map shows relative location for health
+passing).
+5.3 Combat and balance (starting values)
+Role HP Weapon Body
+dmg
+Head
+dmg
+Magazine Reserve Fire
+interval
+Reloa
+d
+Max
+range
+Finder 100 Blaster Rifle 20 30 12 36 0.7 s 2.0 s 30 m
+Hider 100 Sidearm 15 22 8 16 0.9 s 1.6 s 20 m
+Solo / Team
+Battle
+100 Blaster Rifle 18 27 12 36 0.6 s 2.0 s 30 m
+ Damage falloff: 100% up to 15 m, falling linearly to 60% at max range.
+ Headshot: crosshair inside the top 22% of the detected person box counts as a head hit (damage
+multiplier shown above).
+ Range gate: a shot only counts if the detected box is large enough (box height at least 8% of frame),
+which roughly means within 30 m.
+ Spawn protection: 3 seconds in Solo and Team Battle.
+ Eliminated Hiders: become spectators who see the whole map but cannot talk to players in-game.
+ Respawn: none in Hide and Seek; 20 s at base in Team Battle; 10 s in Solo.
+=== PAGE 14 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 14Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+5.4 Items and pickups
+Item Effect Limits Spawns
+Health kit +35 HP over 3 seconds; cancelled if you take
+damage
+Carry max 2 Loot keypoints, respawn every 4
+min
+Ammo pack +24 reserve ammo Carry max 2 Loot keypoints, respawn every 4
+min
+Shield cell (v2) Absorbs 30 damage once Carry 1 Rare nodes (optional later)
+Pickups
+Items are hidden until you are within 60 m of a keypoint (fog of war). Walk within 8 m and tap PICK UP. The
+server checks your last position against the node.
+Passing items to a teammate (the swipe gesture)
+1 In the scope view, hold the item button and swipe up while the crosshair is on a teammate.
+2 The client sends PASS_ITEM with a candidate teammate id chosen by the detector, GPS bearing and
+armband colour (section 8.4). A manual 'pick from list' sheet is always available as a fallback.
+3 The server validates: both alive, same team, item available, teammate within 12 m (plus GPS tolerance of
+up to 20 m), 5-second cooldown.
+4 The teammate sees a toast, hears a sound and the item appears in their bag.
+5.5 Zones and walls
+Zone type Meaning Colour on map
+Start Finders' start area; locked during hide phase Blue
+Hide Hiders may enter; best cover Green
+Battle Normal play area; combat allowed Orange outline
+Safe (no-weapons) Hostels, labs, library, canteen, staff areas; firing disabled, players hidden
+from reveals
+Grey
+Restricted (danger) Roads, construction, water, electrical rooms; alarm and 5 s grace, then
+penalty or disqualification
+Red hatch
+Wall kind Blocks shots? Blocks walking? Camera sees
+through?
+Example
+solid Yes Yes No Brick wall, building facade
+glass No (shoot-through) Yes Yes Glass corridor, window wall
+fence No Yes Yes Mesh fence, railing
+The server draws a straight line from shooter to target on the map. If that line crosses a solid wall, the shot is
+rejected. Glass and fence walls let it through. Because the camera sees through glass, the detection claim and
+the server check agree.
+5.6 Modes and scopes
+Mode Players Win condition Respawn Notes
+Hide and Seek 4F vs 8H (host may set
+3 to 6 Finders)
+All Hiders out, or Hiders survive
+the timer
+None Flagship; reveals every 3 min
+Team Battle 2 teams of 3 to 8 First to 30 team kills or most
+kills at timer
+20 s at
+base
+Health/ammo passing
+enabled; armbands required
+Solo (free-for-all) 4 to 12 Most kills in 10 min 10 s No passing; spawn protection
+3 s
+ Scope = Classic (full campus): the entire map polygon is playable. Longer, more running.
+=== PAGE 15 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 15Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+ Scope = Small Area: host picks a sub-zone from the map (for example 'Main block + ground'). The play
+circle shrinks every 4 minutes to 70% of its radius; standing outside it deals 5 HP per second.
+{
+  "mode": "hide_seek",          // hide_seek | team_battle | solo
+  "scope": "classic",           // classic | small:<scopeId>
+  "mapId": "campus-v1",
+  "players": { "finders": 4, "hiders": 8 },
+  "timers": { "hideSec": 180, "huntSec": 1200, "revealEverySec": 180 },
+  "radar": { "hiderSeesFinders": true, "blurMeters": 60 },
+  "items": { "respawnSec": 240 },
+  "safety": { "fireDisabledAboveMps": 2.5, "pauseByHost": true }
+}
+5.7 Feedback the victim and shooter see
+ Victim: red edge vignette, health bar drops, directional arrow pointing toward the shooter (server sends
+shooter bearing), vibration on Android, short sound plus brief screen flash on iPhone. On death: 'Eliminated
+by NAME', then spectator view.
+ Shooter: white X on hit, red X on kill, damage number, kill feed entry.
+ Everyone: kill feed at the top, round timer, phase banner (HIDE PHASE, HUNT PHASE, OVERTIME).
+5.8 Fair play and anti-cheat
+Problem Defence
+Fake GPS or teleporting Server speed limit about 8 m/s sprint; jumps over 30 m between fixes are flagged
+and the player is shown to the host
+Shooting without a target FIRE needs a detector claim; server still checks bearing, distance and line of sight
+Rapid fire or modified client Server enforces fire interval, ammo and reload; unknown message types are
+dropped
+Seeing enemy positions in network
+traffic
+Server never sends exact enemy positions; only reveal circles
+Hiding with the screen off Wake Lock keeps the screen on; if the app is hidden for over 20 s the player is
+marked AWAY
+Griefing Host can kick, pause or end; rooms have a 6-character code and a 3-hour life
+5.9 Safety rules built into the game
+ Safety lock: FIRE and camera view are disabled while moving faster than about 2.5 m/s (jogging). Stop
+first, then aim. This also stops people running while staring at the screen.
+ Restricted zones (roads, stairs, construction) trigger a loud warning and a penalty.
+ Host PAUSE freezes all phones instantly; use it for any real emergency.
+ Daytime or well-lit play only. Players wear bright armbands. Tell campus security the date, area and
+time.
+ No realistic gun skins or sounds. Use a sci-fi or paint-ball style so bystanders are never alarmed.
+ Rules card shown before every match and a short waiver collected once (Google Form).
+=== PAGE 16 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 16Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+6. Technical architecture
+Owner: Account C (server) and Account D (client). Principle: phones are dumb senders of claims; the
+Durable Object is the referee.
+PLAYER PHONE (PWA)
+UI + MapLibre map
+Camera + on-device AI
+GPS + compass + wake lock
+Zod-validated messages
+CLOUDFLARE WORKER
+POST /api/rooms (create code)
+GET /api/rooms/:code/ws
+Rate limits, origin check
+Cron: daily Supabase ping
+DURABLE OBJECT: MatchRoom
+1 per match (12 players)
+Phases + alarm timers
+Hit validation + LOS
+Items, reveals, HP, ammo
+SUPABASE
+Postgres + RLS
+matches, players,
+events, leaderboard
+maps (optional)
+CLOUDFLARE PAGES
+Static PWA files
+campus-v1.geojson
+model .tflite + wasm
+Service worker cache
+GITHUB
+Monorepo + Issues
+Actions: test +
+deploy to Pages
+and Worker
+HTTPS
+upgrade
+WebSocket match summary loads app
+6.1 What happens when a player fires (the hit pipeline)
+1 The detector runs on camera frames about 10 to 15 times per second and keeps the latest result:
+{hasTarget, headZone, bboxHeightFrac, confidence}.
+2 Player taps FIRE. The client checks ammo, fire interval, reload state and the safety lock. If fine, it sends
+FIRE with sequence number, position, accuracy, compass heading and the detector claim.
+3 The Durable Object checks the shooter is alive, has ammo and is out of cooldown, and that sequence
+numbers only increase.
+4 For each enemy it computes distance and bearing from the shooter using last known positions,
+extrapolated up to 2 seconds with each player's recent velocity.
+5 A target is a candidate if distance is within weapon range plus tolerance and the bearing difference is
+inside the aiming cone (below).
+6 The line from shooter to candidate is tested against solid wall segments. Any crossing rejects the
+candidate.
+7 The best remaining candidate takes the hit. If the claim's estimated distance is within 40% (or 8 m) of the
+GPS distance, confidence is high; otherwise accept only if the geometry is very close.
+8 Server applies damage with falloff and headshot multiplier, updates HP, and sends HIT_RESULT to the
+shooter and DAMAGE (with shooter bearing) to the victim. Kills are broadcast as KILL_FEED.
+gpsErr = clamp( max(accShooter, accTarget), 5, 20 )          // meters
+cone   = clamp( atan2(1.0 + gpsErr, distance), 6deg, 40deg )  // aiming cone, wider when GPS is poor
+hit    = distance <= range + gpsErr
+         && abs(bearingToTarget - shooterHeading) <= cone
+         && !crossesSolidWall(shooterPos, targetPos)
+damage = base * falloff(distance) * (headClaim ? headMult : 1)
+falloff(d) = d <= 15 ? 1.0 : 1.0 - 0.4 * (d - 15) / (range - 15)
+=== PAGE 17 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 17Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+6.2 Messages (protocol v1)
+Type Direction Key fields Notes
+HELLO C to S playerId, name, token, protocolVersion First message after connecting
+JOIN_OK / ERROR S to C roomCode, you, config, mapHash Client compares mapHash with its
+cached map
+LOBBY_STATE S to C players[], host, settings Sent on every lobby change
+START / PHASE S to C phase, endsAt (server time) Clients sync clock via PING/PONG
+POS C to S lat, lng, acc, heading, speed, t Adaptive rate: server sends rateMs
+(1000 near enemies, 3000
+otherwise)
+STATE S to C hp, ammo, items, zoneFlags, teammates[] About 1 Hz; teammates exact,
+enemies never
+REVEAL S to C circles[{id,lat,lng,r,expiresAt}] Finders: Hider circles. Hiders: blurred
+Finder circles
+FIRE C to S seq, pos, acc, heading,
+claim{hasTarget,head,estDist,conf}
+Server validates everything
+HIT_RESULT S to shooter seq, outcome, dmg, head, kill outcome: hit, miss, rejected(reason)
+DAMAGE S to victim dmg, hp, shooterBearing, shooterName Triggers vignette, arrow, haptics
+ELIMINATED /
+KILL_FEED
+S to all victim, killer, weapon Victim becomes spectator
+PICKUP / USE_ITEM C to S nodeId or itemId Server checks distance to node
+PASS_ITEM /
+ITEM_RECEIVED
+C to S / S to
+C
+toPlayerId, itemType 5 s cooldown, 12 m range
+ZONE_WARN S to C zoneType, graceMs Restricted zone or outside play circle
+PAUSE / RESUME /
+END
+S to all reason, by Host controls; everything freezes
+// FIRE (client -> server)
+{ "t":"FIRE", "seq":412, "ts":1766000123456,
+  "pos":{"lat":26.27431,"lng":73.00924,"acc":6.5}, "heading":142.3,
+  "claim":{"hasTarget":true,"head":false,"estDist":14.2,"conf":0.81} }
+// DAMAGE (server -> victim)
+{ "t":"DAMAGE", "dmg":20, "hp":60, "shooterBearing":318, "shooterName":"Arjun" }
+6.3 Reveal algorithm (server)
+ A Durable Object alarm fires at hunt start + k x revealEvery.
+ For every live Hider not in a Safe zone: random offset within 15 m, circle radius 25 m, expiry 20 s.
+Safe-zone Hiders are omitted.
+ Send REVEAL to Finders (and blurred Finder circles to Hiders if radar is on). Then schedule the next alarm.
+ Log the reveal in the event stream for later fairness analysis.
+6.4 Clock, reconnects, failure handling
+ All timers use server time. Clients estimate offset with 5 PING/PONG round trips and show countdowns
+locally.
+ Each client stores playerId and a room token. If the socket drops it reconnects with backoff (1, 2, 4, 8 s) and
+receives the full STATE again.
+ A player disconnected over 45 s is marked AWAY; over 3 minutes, OUT (host can override).
+ The Durable Object writes a snapshot to its own SQLite storage at every phase change and every 10 s, so it
+can rebuild after hibernation or eviction.
+=== PAGE 18 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 18Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+ If the room object breaks, the host can press 'End match'; the summary so far is still saved.
+=== PAGE 19 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 19Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+7. Map and campus data plan
+Owner: Account B. The map serves four purposes: (1) display, (2) rules (zones), (3) navigation graph (nodes
+and edges), (4) line-of-sight (walls). You said you will handle the map content; this section defines what the
+data must contain so the game can use it.
+7.1 Layers and properties
+Layer Geometry Required properties Used for
+zones Polygon id, type (start | hide | battle | safe | restricted),
+name, rules{}
+Rules, colours, penalties, reveal
+exceptions
+walls LineString id, kind (solid | glass | fence), note Server line-of-sight; client wall
+drawing
+nodes Point id, kind (spawn | hide_spot | loot | landmark |
+objective | choke), name, tags[]
+Spawns, item placement,
+calibration landmarks, labels
+edges LineString or
+{from,to}
+id, from, to, kind (path | stairs | road), weight Bot simulator, spawn spreading,
+analytics
+scopes Polygon id, name, center, startRadiusM Classic and Small Area play areas
+meta - id, version, origin{lat,lng}, bbox, attribution, hash Version checks; local metric
+conversion
+{ "type":"FeatureCollection",
+  "meta":{ "id":"campus-v1","version":"1.0.0","origin":{"lat":26.2735,"lng":73.0090} },
+  "features":[
+   {"type":"Feature","properties":{"layer":"zones","id":"z_hide_01","type":"hide","name":"Garden"},
+    "geometry":{"type":"Polygon","coordinates":[[[73.0091,26.2736],[73.0097,26.2736],[73.0097,26.2731],[73.0
+        091,26.2736]]]}},
+   {"type":"Feature","properties":{"layer":"walls","id":"w_lab_01","kind":"glass"},
+    "geometry":{"type":"LineString","coordinates":[[73.0092,26.2734],[73.0095,26.2734]]}},
+   {"type":"Feature","properties":{"layer":"nodes","id":"n_loot_03","kind":"loot","name":"Canteen steps"},
+    "geometry":{"type":"Point","coordinates":[73.0094,26.2733]}} ] }
+Coordinates
+Sample coordinates above are placeholders only. Use WGS84 (longitude, latitude), 6 decimals (about 10 cm).
+The server converts to local meters around meta.origin with a simple equirectangular formula, which is
+accurate enough for a few kilometres.
+7.2 Building the data: step by step
+1 Reference outline. In Overpass Turbo, query your campus bounding box for buildings and paths; export
+GeoJSON. Credit OpenStreetMap contributors. Do not copy copyrighted satellite imagery into the app; use
+it only to help you trace.
+2 First draft in geojson.io. Draw zones, walls and nodes quickly. Save as campus-draft.geojson in the
+repo.
+3 Field survey (two people, clear sky, morning). With a GPX logger app, stand at each keypoint for 30
+seconds and log a waypoint. Walk the perimeter of each building and each path. Repeat the walk a second
+day and average. Aim for accuracy under 5 m before saving a point.
+4 Survey sheet columns: nodeId, kind, name, lat, lng, accuracy (m), time, photo filename, notes,
+line-of-sight notes (what is glass, what is solid).
+5 Clean up in QGIS. Snap wall ends together, fix self-intersections, apply the property schema.
+6 Validate with the CLI (below). Fix errors until it passes.
+7 Golden walk test. Two people walk a known route with the app open; compare dots to reality. Adjust
+points that are off by more than 8 m.
+=== PAGE 20 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 20Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+7.3 Validator and editor (Account B builds these)
+ validate-map CLI (Node + Turf): polygons closed and not self-intersecting; zones do not illegally overlap
+(restricted may not overlap start); every loot and hide node lies inside a battle or hide zone; graph
+connected; unique ids; walls longer than 0.5 m; required properties present; schema version matches.
+ Map editor page (MapLibre + Terra Draw): draw zones, walls and nodes, side panel for properties,
+import and export GeoJSON, colour legend. Published as a private tool.
+ Preview mode: loads the map in the same viewer component the game uses, so what you see is what
+players see.
+7.4 Special cases
+ Indoors and multi-floor buildings: mark as Safe zones in v1. Entrances can be nodes so players can
+pass through.
+ Narrow gaps between buildings: GPS multipath is worst here. Make them Hide zones with a wider
+aiming cone tolerance (rules.coneBonusDeg).
+ Glass walls: mark carefully. A wrongly marked solid wall will reject legitimate shots; a wrongly marked
+glass wall will allow wall shots.
+ Versioning: campus-v1.0.0, increment minor for added nodes, major for changed rules. The server sends
+mapHash; clients re-download on mismatch.
+7.5 What the node graph is used for
+ Choosing start and spawn nodes that are far apart.
+ Placing loot at least 40 m from each other.
+ Moving bot players realistically in load tests.
+ Post-match heat maps (which nodes were visited and where fights happened).
+ Showing nearby keypoint names in the HUD.
+7.6 Map task timeline
+Week Deliverable
+0 Survey plan, survey sheet, tool setup (QGIS, geojson.io, GPX logger)
+1 Schema v1, pilot area map (2 zones, 5 nodes, 3 walls), validator CLI v0
+2 to 3 Full wall layer with solid/glass kinds, edges, first golden walk
+4 to 6 Landmark nodes for compass calibration, loot nodes, scopes (Classic and 2 Small Areas)
+7 to 8 campus-v1.0.0 final, editor page, field fixes
+9 onward Fixes from playtests; optional second map
+=== PAGE 21 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 21Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+8. Client app and on-device AI
+Owner: Account D. Goal: a fast PWA that works on cheap phones.
+8.1 Screens
+Screen What it contains
+Permission wizard Camera, location, motion. Plain-language reasons. iPhone needs a tap to unlock compass access.
+Home Create room, Join with code, How to play, Install the app hint
+Lobby Player list, ready toggles, host settings (mode, scope, timers), start button
+Briefing Rules card, zone legend, safety rules, countdown
+Map view MapLibre map, heading-up toggle, own dot, teammates, reveal circles, items near you, timer,
+phase banner, compass
+Scope view Full-screen camera, crosshair, HP and ammo, FIRE (right thumb), RELOAD (left thumb), item wheel,
+compass strip, hit markers, kill feed
+Death / Spectate Eliminated message, spectate map with all players, leave button
+Results Winner, kills, accuracy, survival time, play again
+Auto switching: raising the phone upright (tilt over about 60 degrees from flat) opens the Scope view;
+lowering it returns to the map. A manual toggle always works.
+8.2 Detection pipeline
+1 Open the rear camera at 640x480 with getUserMedia. Copy frames to a 320x240 OffscreenCanvas.
+2 A Web Worker runs the MediaPipe Object Detector with an EfficientDet-Lite0 model (a few megabytes,
+cached by the service worker). Allow only the 'person' category, score threshold about 0.45, up to 5
+results, VIDEO running mode.
+3 Target 12 frames per second. If inference takes over 90 ms, drop to 8 fps and 256 px input automatically.
+4 Crosshair test: the screen centre must fall inside the person box shrunk by 10%. If several boxes match,
+take the largest.
+5 Head zone: the centre is in the top 22% of the box. Output: {hasTarget, head, bboxHeightFrac, conf}.
+6 Distance estimate: d is about (focalPx x 1.7 m) / boxHeightPx, where focalPx comes from a 10-metre
+calibration screen. Expect plus or minus 30%.
+7 The detector only runs in Scope view; in Map view the camera stops to save battery.
+8.3 Sensors
+ GPS: watchPosition with enableHighAccuracy. Drop fixes with accuracy worse than 40 m. Smooth with an
+accuracy-weighted filter. Snapping the dot to paths is allowed for display only, never for hit decisions.
+ Compass: on iPhone use webkitCompassHeading after requestPermission; on Android use the absolute
+orientation event. Smooth with a circular low-pass filter. Magnetometers drift near metal, so add a heading
+calibration: point the phone at a known landmark node and tap to store an offset.
+ Wake Lock: request on match start, re-request when the page becomes visible again.
+ Haptics: navigator.vibrate on Android; sound and screen flash everywhere.
+=== PAGE 22 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 22Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+8.4 Teammate identification for item passing
+1 The detector finds a person in the crosshair.
+2 Candidate teammates are scored by how well their GPS bearing and distance (from teammates[] in STATE)
+match the camera heading and estimated distance.
+3 The client samples the torso area of the person box and checks for the team armband or bib colour in HSV
+space.
+4 Final score = 0.6 x bearing fit + 0.4 x colour match. Above 0.5 the client sends PASS_ITEM; otherwise it
+opens the manual teammate list.
+5 Optional upgrade: a printed QR or marker on the back of the bib, read with a small QR library.
+8.5 PWA, performance and accessibility
+ Manifest with fullscreen display, portrait orientation, icons; service worker caches app shell, map, model
+and wasm files.
+ HTTPS is required for GPS and camera (Cloudflare Pages provides it). Install: iPhone Share, Add to Home
+Screen; Android Install app.
+ Budgets: app JavaScript under 350 KB gzipped (model and wasm separate); first load under 3 s on 4G; 60
+fps HUD.
+ Colour-blind-safe palette, large buttons, left-hand mode, sound cues for every visual cue, text size setting.
+8.6 Client task timeline
+Week Deliverable
+0 PWA skeleton deployed on Cloudflare Pages; WebSocket echo to Worker
+1 to 2 Permission wizard, lobby, map view with live dots and reveal circles
+3 to 4 Scope view with camera, FIRE and RELOAD, HUD, damage feedback, death screen, audio
+5 to 6 Detector worker, firing gate, headshot zone, FPS adaptation, calibration screens
+7 to 8 Item wheel, pickups, swipe-to-pass, armband ID and manual fallback
+9 to 10 Modes UI, results, battery and performance tuning, Sentry
+11 to 12 Install guide, polish, accessibility pass, v1.0
+=== PAGE 23 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 23Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+9. Backend, realtime and database
+Owner: Account C.
+9.1 Worker routes
+Route Purpose
+POST /api/rooms Create a room: returns a 6-character code (alphabet without 0, O, 1, I). Rooms expire after
+3 hours.
+GET /api/rooms/:code/ws Upgrades to WebSocket and forwards to that match's Durable Object
+GET /api/health Uptime check
+Scheduled (cron) Daily: run a tiny Supabase query to prevent pausing; delete matches older than 90 days
+9.2 The MatchRoom Durable Object
+ One object per room, accepting sockets with the WebSocket Hibernation API (acceptWebSocket,
+webSocketMessage, webSocketClose).
+ State: players, positions, HP, ammo, items, phase, timers. Persist a snapshot to SQLite at phase changes
+and every 10 s, and rebuild in the constructor.
+ Timers use Durable Object alarms (setAlarm) for phase changes, reveals, item respawns and zone
+shrinking.
+ 10 ms CPU limit on the free plan: write small custom functions (haversine, segment intersection) and
+avoid importing large libraries into the Worker. Pre-flatten wall segments into arrays at room start.
+ Rate limit: 20 messages per second per connection, max 16 players per room, drop invalid JSON and
+unknown types.
+ At match end, POST the summary to Supabase using a service-role key stored as a Worker secret. Never
+ship that key in the client.
+// wrangler.jsonc (Account C should follow the current Cloudflare docs; newer config styles exist)
+{
+  "name": "campus-game-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [ { "name": "MATCH_ROOM", "class_name": "MatchRoom" } ] },
+  "migrations": [ { "tag": "v1", "new_sqlite_classes": ["MatchRoom"] } ],
+  "triggers": { "crons": ["0 3 * * *"] }
+}
+9.3 Supabase schema (initial)
+create table profiles (id uuid primary key default gen_random_uuid(), display_name text not null,
+                       created_at timestamptz default now());
+create table maps (id text primary key, name text, version text, geojson jsonb, created_at timestamptz
+    default now());
+create table matches (id uuid primary key default gen_random_uuid(), code text, mode text, scope text,
+                      map_id text references maps(id), config jsonb, started_at timestamptz, ended_at
+                          timestamptz,
+                      winner text);
+create table match_players (match_id uuid references matches(id) on delete cascade, player_id uuid,
+                      display_name text, role text, team text, kills int default 0, deaths int default 0,
+                      shots int default 0, hits int default 0, damage int default 0, survived_seconds int,
+                      primary key (match_id, player_id));
+create table match_events (id bigserial primary key, match_id uuid references matches(id) on delete cascade,
+                      t_ms int, type text, payload jsonb);   -- kills, pickups, passes, reveals only
+alter table matches enable row level security;  -- same for the other tables
+-- Reads: public leaderboard view. Writes: service role from the Worker only.
+ No raw GPS tracks are stored. Only key events and totals, which keeps data small and privacy-friendly.
+ Estimated size: about 100 events plus 12 player rows per match, far below the 500 MB database limit.
+=== PAGE 24 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 24Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+ Leaderboards: a SQL view over match_players (kills, accuracy, survival).
+9.4 Security checklist
+ Secrets only in Worker secrets (wrangler secret put) and GitHub Actions secrets; the Supabase anon key is
+public but protected by row-level security.
+ Validate every incoming message with Zod; reject on schema mismatch with an ERROR message.
+ Check the Origin header on WebSocket upgrades; short-lived room tokens.
+ No exact enemy coordinates ever leave the server. Logs must not contain precise positions.
+ Dependabot or weekly npm audit in CI.
+9.5 Backend task timeline
+Week Deliverable
+0 Cloudflare and Supabase accounts, Worker + DO echo, shared package with message stubs
+1 to 2 Rooms, lobby, POS relay, phases, reveal alarms, reconnect, bot simulator v0
+3 to 4 FIRE validation, HP and ammo, LOS, kill feed, elimination, replay tool
+5 to 6 Claim cross-check, tolerance tuning from logs, extrapolation
+7 to 8 Items, pickups, passing, teams, respawns
+9 Solo, Team Battle, Small Area shrink, Supabase summaries, leaderboard view
+10 Load test with bots, rate limits, security review
+11 to 12 Production deploy, monitoring, rollback drill
+=== PAGE 25 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 25Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+10. Repository, setup and deployment
+10.1 Repository layout
+campus-gunfight/
+  apps/
+    client/            # Vite + Preact PWA            (Account D)
+    worker/            # Cloudflare Worker + MatchRoom (Account C)
+    map-editor/        # Map editor page              (Account B)
+  packages/
+    shared/            # Zod schemas, types, balance.json, geometry helpers (C owns, D uses)
+  maps/                # campus-v1.geojson + survey sheets (Account B)
+  bots/                # load-test and simulator       (Account C)
+  supabase/migrations/ # SQL migrations                (Account C)
+  docs/
+    contracts/         # 00-brief, 01-rules, 02-map, 03-protocol, 04-client (see section 3)
+    playtests/         # reports                        (Account A)
+  .github/workflows/   # ci.yml, deploy.yml
+  AGENTS.md            # rules every Claude chat must follow (naming, style, 'output full files')
+10.2 Week-0 setup checklist (about 3 hours)
+# Step Where Who
+1 Verify your GitHub Student Pack and Pro status; create a private repo (or a
+public one for unlimited free CI)
+education.github.com/pack,
+github.com
+You
+2 Open the repo in a Codespace; install Node 22 and pnpm; set up pnpm
+workspaces
+github.com/codespaces C
+3 Create a Cloudflare account (free); note Account ID; log in with wrangler
+login
+dash.cloudflare.com C
+4 Create the Supabase project (free), save URL, anon key and service-role
+key in a password manager
+supabase.com C
+5 Create GitHub Actions secrets: CLOUDFLARE_API_TOKEN,
+CLOUDFLARE_ACCOUNT_ID, SUPABASE_ACCESS_TOKEN,
+SUPABASE_DB_PASSWORD
+Repo Settings, Secrets C
+6 Create Cloudflare Pages project connected to the repo (build: pnpm build,
+output: apps/client/dist)
+Pages dashboard D
+7 Scaffold the Worker (npm create cloudflare@latest) and add the
+MatchRoom Durable Object with an echo
+terminal C
+8 Add the GitHub Project board with columns: Backlog, This week, In
+progress, Review, Done; label issues A/B/C/D
+github.com A
+9 Commit AGENTS.md and 00-brief.md; create the first four issues, one per
+account
+repo A
+10 Open the deployed PWA on your phone over HTTPS and confirm the echo
+test works
+phone all
+10.3 Local development loop
+pnpm install
+pnpm --filter worker dev        # wrangler dev (local Durable Objects)
+pnpm --filter client dev        # vite dev server on :5173
+cloudflared tunnel --url http://localhost:5173   # HTTPS URL to open on your phone
+pnpm test                       # Vitest unit tests
+pnpm bots --players 12 --map maps/campus-v1.geojson   # simulate a full match
+=== PAGE 26 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 26Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+10.4 Environments
+Environmen
+t
+Client API Database
+dev (local) localhost via tunnel wrangler dev Supabase local or a
+separate dev schema
+staging campus-game-staging.pages.dev
+(branch preview)
+campus-game-api-staging.workers.d
+ev
+Same Supabase project,
+staging schema
+prod your .pages.dev address (or custom
+domain)
+campus-game-api.workers.dev Supabase public schema
+10.5 CI/CD
+# .github/workflows/deploy.yml (sketch for Account C to complete)
+name: deploy
+on: { push: { branches: [main] } }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint && pnpm test && pnpm --filter shared validate-map
+  deploy-worker:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter worker exec wrangler deploy
+        env: { CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }} }
+# Pages deploys automatically from the Cloudflare Git integration.
+# Database: supabase db push runs from a separate, manually triggered workflow.
+10.6 Release and rollback
+1 Tag the release (v0.3.0). CI deploys the Worker and Pages.
+2 Run the 5-minute smoke test: create room, join with 2 phones, start, fire, pickup, end.
+3 Rollback: redeploy the previous tag (wrangler deployments or Pages 'rollback to previous deployment');
+database changes must be backward compatible for one version.
+4 Post the release notes (Account A) in the players' group chat with the install steps and the rules card.
+10.7 Player onboarding (installation)
+ Open the game link in Safari (iPhone) or Chrome (Android).
+ iPhone: Share, Add to Home Screen. Android: menu, Install app.
+ Open from the home-screen icon, grant camera, location and motion permissions, set the name, join with
+the room code.
+ Check: GPS accuracy under 10 m shown in settings; compass calibrated; sound on; Do Not Disturb on;
+battery above 50%.
+=== PAGE 27 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 27Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+11. Week-by-week roadmap
+Assumes about 10 to 12 hours per week of your own time and parallel work across four accounts. Twelve
+weeks including week 0. If exams interrupt, apply the cut list in 11.3.
+11.1 Plan by phase and account
+Phase / weeks A: Design B: Map C: Backend D: Client + AI
+0.
+Foundations
+Week 0
+Brief, AGENTS.md,
+rules v0.1, issues,
+board
+Survey plan, tools,
+sheet
+Accounts, Worker + DO
+echo, shared stubs
+PWA skeleton on Pages,
+WebSocket echo
+1. Live map
+and lobby
+Weeks 1 to 2
+GDD v1, wireframes,
+UX flow, rules card
+Schema v1, pilot
+map, validator v0
+Rooms, lobby, POS relay,
+phases, reveal alarms,
+reconnect, bots v0
+Permission wizard, lobby,
+map view, live dots, reveal
+circles
+2. Combat
+core (no AI)
+Weeks 3 to 4
+Balance v1, feedback
+spec, FT2 plan
+Wall layer
+(solid/glass), edges
+FIRE validation,
+HP/ammo, LOS, kill feed,
+elimination
+Scope view with camera,
+crosshair, FIRE/RELOAD,
+HUD, damage feedback,
+death screen, audio
+3. On-device
+AI
+Weeks 5 to 6
+Detection test protocol
+and clip log
+Landmark nodes for
+compass calibration
+Claim cross-check,
+tolerance tuning, replay
+tool
+Detector worker, firing
+gate, headshot zone,
+distance estimate, FPS
+adaptation, calibration
+4. Items and
+teams
+Weeks 7 to 8
+Item and team
+balance, armband
+spec
+Loot nodes, spawns,
+campus-v1.0.0
+Items, pickup, pass,
+teams, respawn
+Item wheel, swipe-to-pass,
+armband ID, manual
+fallback
+5. Modes and
+polish
+Week 9
+Mode tuning, results
+design, tutorial text
+Scopes (Classic,
+Small Areas), fixes
+Solo, Team Battle, shrink
+zone, Supabase
+summaries, leaderboard
+Mode UI, results, stats,
+onboarding tutorial
+6. Hardening
+Week 10
+Safety review with
+campus admin, FT5
+12-player test
+Map fixes from test Load test, rate limits,
+security review
+Battery and performance
+tuning, Sentry,
+accessibility pass
+7. Launch
+Weeks 11 to 12
+Beta event, feedback
+form, bug triage,
+release notes, v2
+backlog
+Second map or fixes Production deploy,
+monitoring, rollback drill
+Install guide, final polish,
+v1.0 tag
+11.2 Exit criteria per phase
+Phase You can move on when...
+0 A phone on mobile data opens the PWA from the internet and an echo message reaches the Durable Object and
+returns.
+1 4 real phones plus 8 bots in one room: everyone sees correct dots (within GPS error), phases switch on time, a
+3-minute reveal appears on Finders' maps, reconnect works after airplane mode.
+2 Aim at a friend, press FIRE, the friend's phone shows damage in under 400 ms median; a shot through a solid
+wall is rejected; a shot through glass works; death and spectate work.
+3 Firing requires a detected person; 85% recall in daylight at 15 m on two different phones; 10+ fps on a
+mid-range Android; false positives under 1 per minute on empty scenes.
+4 A health kit is picked up, passed to a teammate by swipe, and received; ammo and respawn timers follow the
+rules; no duplicate items after reconnects.
+5 All three modes and both scopes run from host settings; match results are in Supabase; leaderboard view works.
+6 3 consecutive 12-player matches without crash; 50 bot rooms (600 simulated players) run without errors;
+battery target met; campus admin has approved.
+7 Production matches run for a week; no P0 bugs open; install guide tested by someone who has never seen the
+game.
+=== PAGE 28 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 28Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+11.3 If time runs short: cut list (cut from the top)
+1 Shield cell and any new items; headshots; Hider radar.
+2 Solo mode and Small Area shrink.
+3 Armband colour ID (keep manual teammate list).
+4 Leaderboard and profiles (keep match summary only).
+5 Team Battle (keep Hide and Seek only). Never cut: safety lock, restricted zones, host pause, server-side
+hit validation.
+11.4 Weekly rhythm
+Day Activity
+Monday Account A posts the week's goals as issues; each account receives its context pack
+Tue to Thu Build in separate chats and branches; one task per chat; commit each task
+Friday Integration: merge PRs, deploy to staging, 30-minute field test, collect notes
+Weekend Rest, or run a friendly playtest; Account A logs feedback as issues
+=== PAGE 29 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 29Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+12. Testing and playtest plan
+12.1 Test layers
+Layer Tool What it covers Owner
+Unit Vitest Haversine, bearing, cone, falloff, segment intersection,
+cooldowns, Zod schemas, balance loader
+C, D
+Integration Vitest with the Workers test
+pool (or Miniflare)
+A full room lifecycle against a local Durable Object C
+Bot
+simulation
+bots/ Node script 12 to 600 fake players walking the node graph with GPS noise
+of about 4 m, random firing, random disconnects
+C
+Replay Replay tool Re-run recorded FIRE events against new server rules to
+compare outcomes
+C
+Browser Playwright Lobby flow, permissions denied, reconnect UI, install prompt D
+Field Real phones GPS, compass, camera detection, battery, safety A organises
+12.2 Field test schedule
+Test Week People Goal
+FT1 2 4 Walk the pilot map: dot accuracy, drift, reveal timing, reconnect
+FT2 4 6 Combat without AI: latency, wall and glass behaviour, damage feedback
+FT3 6 4 to 6 Detection in sun, shade, evening, backlight; distances 5, 10, 20, 30 m
+FT4 8 6 to 8 Items, passing, team colours
+FT5 10 12 Full Hide and Seek, 3 matches back to back; battery and heat
+FT6 11 15 to 20 Public beta; feedback form
+12.3 Detection test protocol (Account A runs, D fixes)
+ Record 50 short clips (or live trials) with a volunteer standing at 5, 10, 20 and 30 m; front-lit, backlit, shade;
+standing, partly behind a pillar, with a crowd behind.
+ Log per trial: detected yes/no, FPS, latency, head-zone correct yes/no, phone model.
+ Metrics: recall by distance; false positives per minute on empty scenes (walk the campus aiming at
+nothing); median and worst frame time.
+ Decide model size from results: EfficientDet-Lite0 first; Lite2 or YOLO-nano only if recall is poor and FPS
+allows.
+12.4 Device matrix and edge cases
+ Phones: recent iPhone (Safari), a mid-range Android (Chrome), a low-end Android.
+ Cases: permission denied, GPS off, airplane mode and back, screen lock, incoming call, app switch, battery
+saver, poor 4G, Wi-Fi to 4G handoff, clock offset, two players with the same name.
+ Safety cases: entering restricted zone, safety lock triggering when jogging, host pause during an active
+fight.
+=== PAGE 30 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 30Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+12.5 Bug triage
+Priority Definition Response
+P0 Safety issue, crash that ends a match, data leak Stop playtests; fix first
+P1 Breaks gameplay: shots not registering, wrong phase, items
+duplicating
+Fix this week
+P2 Annoyance: UI glitches, wrong sound, slow load Batch fix
+P3 Ideas and polish Backlog for v2
+=== PAGE 31 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 31Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+13. Free-tier budget, limits and scaling
+13.1 Usage estimate for one 12-player match (25 minutes)
+Item Estimate Notes
+Position messages 12 players x 1 per 3 s x 1500 s = about 6,000; up to
+14,400 if rate is 1 per 1.25 s
+Adaptive rate: faster only when
+enemies are near
+Fire and other messages About 1,500 Shots, pickups, passes, heartbeats
+Billed Durable Object
+requests
+(6,000 + 1,500) / 20 = about 375 (worst case about
+800)
+20:1 ratio for incoming WebSocket
+messages [verified 15 Dec 2026]
+Worker requests About 20 (create, 12 upgrades, health) Static files are served by Pages
+Supabase rows written About 12 players + 100 events + 1 match Via one POST at the end
+Capacity per day on free
+plan
+100,000 requests per day gives roughly 100 or more
+matches a day
+Far above what a campus group
+plays
+13.2 Monthly cost
+Item Cost Note
+Cloudflare Workers, Durable Objects,
+Pages
+$0 Free plan
+Supabase $0 Free project; daily ping keeps it awake
+GitHub Pro, Codespaces, Actions $0 Student benefits, verify each term that you
+remain eligible
+Domain (optional) About $10 to $15 per
+year
+Not needed: *.pages.dev works
+AI $0 On-device models
+13.3 Scaling triggers
+If this happens Do this
+Worker or Durable Object requests approach
+100,000 per day
+Reduce POS rate (3 s to 4 s), batch messages, then consider the paid
+Workers plan (check current price)
+Supabase database nears 500 MB Delete old events, drop the payload column on old rows, archive to CSV
+More than 15 simultaneous matches This is a good problem. Move heavy writes to batches; consider paid tiers
+Supabase pausing Check the cron ping ran; wake the project from the dashboard
+Model download too slow on 4G Cache with the service worker on first run; offer an 'install before event'
+reminder on Wi-Fi
+You need a real VM someday Check the GitHub Student Pack and free cloud tiers at that time; do not
+plan on it now
+=== PAGE 32 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 32Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+14. Risks, safety, privacy
+14.1 Risk register
+Risk Likelihoo
+d
+Impact Mitigation Owner
+GPS drift between buildings High Medium Wide cone, camera gating, Hide zones in gaps, survey
+carefully
+B, C
+Detector fails in backlight or
+dusk
+Medium Medium Daytime rule, model upgrade path, manual 'trust'
+fallback in Solo
+D
+iPhone PWA limits (no
+vibration, background limits)
+High Low Sound and flash feedback; Wake Lock; keep screen on D
+A player gets hurt while
+running
+Medium High Safety lock, restricted zones, rules card, daylight,
+first-aid kit, pause button
+A
+Campus authorities or
+bystanders object
+Medium High Written permission, notify security, no realistic gun look
+or sound, armbands
+A
+Free tier limits hit Low Medium Usage dashboards; adaptive message rate; scaling
+triggers
+C
+Supabase project pauses Medium Low Daily cron ping C
+Scope creep High High Cut list, phases with exit criteria, Account A owns scope A
+Four accounts drift apart High High Contracts, shared package, Friday integration,
+cross-reviews
+A
+Cheating Low Low Server authority, no enemy positions sent, host kick C
+Battery drain Medium Medium Camera only in Scope view, adaptive FPS, dim HUD, test
+early
+D
+Exams and time High High Weekly goals, cut list, 12-week plan has slack in weeks
+9 to 12
+you
+14.2 Safety and policy checklist (before FT5 and launch)
+ Written permission from the campus authority; map restricted zones with them.
+ Short waiver (Google Form) with emergency contact; no minors without guardian consent.
+ Armbands (Finders and Hiders different colours; Team Battle one colour per team).
+ A first-aid kit and one person who is not playing (marshal) with the host phone for PAUSE.
+ No play during lectures, exams, at night, or in bad weather.
+ Announce the date and area to security beforehand; avoid anything that looks like a real weapon.
+14.3 Privacy by design
+ Camera frames never leave the phone. Detection happens locally. The server never receives images or
+video.
+ Location is used only during a match. Exact positions are never stored in the database; only event
+summaries.
+ Players see a short consent screen: what is collected, why, and how to delete their data. Provide a
+delete-my-data request path.
+ Do not use face recognition or identify people by appearance beyond armband colour.
+ Follow your country's privacy and student-data rules. This plan is not legal advice.
+=== PAGE 33 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 33Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+15. Claude prompt library
+Paste the context pack (section 3.4) first, then the account's starter prompt, then the task. Replace the text
+in angle brackets.
+15.1 Account A (Designer and Producer)
+You are the game designer and producer for a campus hide-and-seek gunfight PWA game.
+Read the brief and 01-game-rules.md below. Rules: keep every number in balance.json; never invent
+server or client code; when something changes, output the updated contract file in full with a
+version bump and a changelog. Optimise for safety, simplicity and 12 players. Task: <task>.
+Output: complete markdown files with paths, plus a list of questions for accounts B, C, D.
+15.2 Account B (Cartographer)
+You are the map and geodata engineer. Follow 02-map-schema.json exactly (WGS84, 6 decimals).
+You build GeoJSON data, a validator CLI (Node + Turf) and a map editor page (MapLibre + Terra Draw).
+Never change game rules; if the rules need a new property, write a CONTRACT-CHANGE request.
+Task: <task>. Output: complete files with paths, test commands, and a short QA checklist.
+15.3 Account C (Backend engineer)
+You are the backend engineer: Cloudflare Worker + Durable Object (SQLite, WebSocket Hibernation),
+Supabase (SQL migrations, RLS), TypeScript, Zod. Constraints: Cloudflare free plan (10 ms CPU,
+100k requests/day), server authoritative, never send exact enemy positions, validate every message.
+Use the current Cloudflare docs for config syntax. Task: <task>.
+Output: complete files with paths, Vitest tests, wrangler/CI changes, and the updated 03-protocol.md.
+15.4 Account D (Client and AI engineer)
+You are the client engineer: Vite + TypeScript + Preact PWA, MapLibre, MediaPipe Object Detector in a
+Web Worker, Geolocation, DeviceOrientation (iOS permission tap), Wake Lock. Phones are mid-range.
+Budgets: JS under 350 KB gz, 10+ fps detection. Use the shared Zod types from packages/shared.
+Task: <task>. Output: complete files with paths, how to test on a phone over HTTPS, and a list of
+anything you need from accounts B or C.
+15.5 Cross-review and bug prompts
+CROSS-REVIEW: Here is 03-protocol.md v1.2 and a diff from account <X>. Review the diff strictly against
+the contract. List mismatches, missing validation, security issues, and CPU-cost risks. Do not rewrite
+unrelated code.
+BUG REPORT: Environment (phone, OS, browser), steps, expected, actual, match code, time, relevant log lines
+(no precise GPS). Find the most likely cause, propose the smallest fix, and add a regression test.
+=== PAGE 34 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 34Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+16. Appendix
+16.1 Master checklist
+Done Item
+[ ] Student Pack verified; GitHub repo and Project board created
+[ ] Cloudflare, Supabase accounts; secrets stored; Pages connected
+[ ] Contracts 00 to 04 written and versioned
+[ ] Pilot map and validator passing
+[ ] Phase 1 exit test (FT1) passed
+[ ] Phase 2 exit test (FT2) passed
+[ ] Detection test protocol results recorded (FT3)
+[ ] Items and teams tested (FT4)
+[ ] Campus permission and waiver done
+[ ] 12-player test passed 3 times (FT5)
+[ ] Rules card poster, install guide, feedback form ready
+[ ] v1.0 tagged; retrospective held; v2 backlog written
+16.2 Glossary
+Term Meaning
+PWA Progressive Web App: a website you can install like an app
+Durable Object A Cloudflare object with its own memory and storage that handles one room's WebSockets
+Hibernation API Lets a Durable Object sleep between messages to save cost
+RLS Row-Level Security in Postgres/Supabase
+LOS Line of sight between shooter and target
+Reveal Periodic fuzzy position of Hiders sent to Finders
+Cone Allowed angle between where you aim and where the target is
+Context pack The set of files pasted into a new Claude chat
+Contract A versioned file that several accounts must obey
+FT Field test
+16.3 Link directory
+Area Links
+Accounts and hosting github.com, education.github.com/pack, dash.cloudflare.com,
+developers.cloudflare.com/durable-objects, supabase.com, pages.cloudflare.com
+Client vitejs.dev, preactjs.com, vite-pwa-org.netlify.app, maplibre.org, turfjs.org,
+developer.mozilla.org
+AI ai.google.dev/edge/mediapipe, tensorflow.org/js, onnxruntime.ai, universe.roboflow.com,
+colab.research.google.com
+Map tools geojson.io, qgis.org, overpass-turbo.eu, openstreetmap.org
+Testing and ops vitest.dev, playwright.dev, sentry.io, github.com/features/actions
+Design and audio figma.com, excalidraw.com, kenney.nl, game-icons.net, sfxr.me, freesound.org, howlerjs.com
+=== PAGE 35 ===
+CAMPUS HIDE & SEEK GUNFIGHT  |  Master Roadmap
+Page 35Zero-budget build plan  |  verified against public docs on 15 Dec 2026 where marked
+Area Links
+Gemini API limits
+(reference only)
+aistudio.google.com/rate-limit
+16.4 Version 2 ideas (backlog)
+ Revive mechanic (downed state, teammate holds to revive).
+ Shield cell, traps, decoys, scan pulse.
+ Indoor mode with Bluetooth beacons or QR checkpoints.
+ Second campus map and a map marketplace for friends.
+ Spectator live view for a screen at the event.
+ Wrap as an app with Capacitor for stronger background sensors and haptics.
+ Optional Gemini-written match recaps and highlight text.
