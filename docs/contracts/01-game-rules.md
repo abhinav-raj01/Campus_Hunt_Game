@@ -1,4 +1,4 @@
-# 01 - Game rules (v0.1 DRAFT)
+# 01 - Game rules (v0.2 DRAFT)
 
 Owner: Account A. Consumers: B (map), C (server), D (client).
 Keywords MUST / MUST NOT / SHOULD are used in the RFC sense. All numbers come from `packages/shared/balance.json` (key names in `code`). Rule ids (R-xx) are referenced by issues and tests.
@@ -32,18 +32,23 @@ Keywords MUST / MUST NOT / SHOULD are used in the RFC sense. All numbers come fr
 
 ## 4. Combat
 ### 4.1 Weapons and damage
-- **R-40** Weapon by role: Finder `blaster_rifle`, Hider `sidearm`, Team Battle and Solo `blaster_rifle_dm`. Stats in `weapons.*`. Starting HP 100 (`roles.*.hp`).
+- **R-40** **Loadout:** every player carries two weapons, `rifle` (slot 1) and `sidearm` (slot 2), in every mode. Stats in `weapons.*`; starting ammo per role in `roles.*.reserveAmmo` (Hiders get less rifle ammo). Starting HP 100 (`roles.*.hp`).
+- **R-40a** **One-button swap:** a single control cycles slot 1 <-> slot 2. A swap takes `weaponSwap.swapMs`; FIRE is ignored during a swap; a swap cancels an unfinished reload. Each weapon keeps its own magazine and reserve.
 - **R-41** Damage = `base * falloff(distance)`, where base is `bodyDmg` (or `headDmg` for a headshot), and `falloff(d) = 1` for `d <= damage.falloffStartM`, else linearly down to `damage.falloffMinMultiplier` at weapon range. Round to an integer.
 - **R-42** Headshot: the client claim's `head` flag, set when the crosshair is in the top `damage.headZoneTopFraction` of the detected person box.
-### 4.2 Firing preconditions (server MUST check all)
-A FIRE is rejected unless: shooter alive; phase is HUNT or OVERTIME and not PAUSED; shooter not in a Safe zone; ammo in magazine > 0; not reloading; time since last shot >= `fireIntervalMs`; `pos.spd <= safety.fireDisabledAboveMps`; sequence number greater than the last; claim present with `hasTarget = true`, `conf >= hitValidation.claimMinConf`, `bboxH >= minBboxHeightFraction`, and `ageMs <= hitValidation.claimMaxAgeMs`.
+### 4.2 Aiming model and firing
+- **R-46 Aiming model:** the player aims **manually** by pointing the phone camera at the target. The on-device AI does not aim for the player; it only reports whether a person is under the crosshair (the claim). The server then validates the hit.
+- **R-46a FIRE is always available** (with or without a lock). A FIRE that passes the preconditions below always consumes ammo; whether it hits depends on R-46b.
+- **Preconditions (server MUST check all):** shooter alive; phase HUNT or OVERTIME and not PAUSED; shooter not in a Safe zone; ammo in magazine > 0; not reloading; not swapping; time since last shot >= `fireIntervalMs`; `pos.spd <= safety.fireDisabledAboveMps`; sequence number greater than the last. Otherwise the FIRE is rejected with a reason and consumes nothing.
+- **R-46b Hit needs a valid claim (AI online):** a shot can hit only if `claim.hasTarget = true`, `conf >= hitValidation.claimMinConf`, `bboxH >= hitValidation.minBboxHeightFraction` and `ageMs <= hitValidation.claimMaxAgeMs`. No valid claim = `miss` (ammo spent).
+- **R-47 AI OFFLINE fallback:** if the camera AI cannot run, the client sends `claim.ai = "offline"` and shows an "AI OFFLINE - manual aim" chip. If the host allows it (`fallback.enabled`, host may disable in LOBBY), the server resolves the shot with geometry only (section 4.3, no `estDistM` check), with the aiming cone capped at `fallback.coneMaxDeg`, damage multiplied by `fallback.damageMultiplier`, no headshots, and marks the result `mode: "manual"`. Players using the fallback are shown to the host.
 ### 4.3 Hit resolution
 1. For each enemy (not same team, alive, not in a Safe zone, not spawn-protected) take the last known position, extrapolated up to `maxExtrapolationMs` using recent velocity.
 2. `gpsErr = clamp(max(accShooter, accTarget), gpsErrClampM[0], gpsErrClampM[1])`.
 3. Within range if `distance <= weaponRange + gpsErr` (`rangeToleranceUsesGpsErr`).
 4. Aiming cone: `cone = clamp(atan2(coneBaseM + gpsErr, distance), coneMinDeg, coneMaxDeg)`. Candidate if `|bearingToTarget - shooterHeading| <= cone`.
 5. Line of sight: reject if the segment shooter-target crosses any **solid** wall. `glass` and `fence` walls do not block.
-6. If the claim's `estDistM` is present and differs from GPS distance by more than `estDistTolerancePct` AND more than `estDistToleranceM`, accept only if the bearing difference is within half the cone.
+6. (AI online only) If the claim's `estDistM` is present and differs from GPS distance by more than `estDistTolerancePct` AND more than `estDistToleranceM`, accept only if the bearing difference is within half the cone.
 7. Pick the candidate with the smallest bearing difference. Apply damage (R-41). Otherwise the result is `miss`.
 - **R-43** Server replies HIT_RESULT to the shooter and DAMAGE (with `shooterBearing`) to the victim. KILL_FEED goes to everyone on a kill.
 - **R-44** Reload: takes `reloadMs`; the magazine fills from reserve by `min(missing, reserve)`. Switching items does not cancel reload.
@@ -104,7 +109,7 @@ A FIRE is rejected unless: shooter alive; phase is HUNT or OVERTIME and not PAUS
 - **R-S1** **Safety lock:** FIRE and the Scope view are disabled while speed is above `safety.fireDisabledAboveMps` (2.5 m/s).
 - **R-S2** Restricted zones always warn and penalise (R-60). Roads, stairs and construction MUST be mapped as `restricted` or `safe`.
 - **R-S3** Host PAUSE must always work and reach every connected phone within 2 seconds.
-- **R-S4** No realistic gun art or sounds. Use a sci-fi/paintball style.
+- **R-S4** **Weapon presentation:** in-app weapon art MAY look realistic (like any shooter game), but: no real-world brand or model names or logos; shot and reload sounds MUST be synthetic/stylised, never real gunfire recordings, with a volume cap and a headphones recommendation on the rules card (sound is what can alarm people nearby); NO physical gun-shaped props - players use phones and armbands only.
 - **R-S5** The rules card (below) must be shown and acknowledged before every match.
 - **R-S6** Recommend daylight play, armbands, a non-playing marshal, and informing campus security.
 
@@ -123,8 +128,17 @@ A FIRE is rejected unless: shooter alive; phase is HUNT or OVERTIME and not PAUS
 7. Do not point your phone at people who are not playing.
 8. Your camera never uploads video. Your location is only used during the match.
 
-## 14. Open items (to decide before Week 3)
-Scoring and MVP formula; whether Hiders see Finder radar by default (currently ON); minimum players for non-test matches; revive and shield (v2); penalty tuning in field tests; start-zone exit rule wording after FT2.
+## 14. Client HUD rules (design contract, landscape)
+- **R-H1** In-game orientation is **landscape**.
+- **R-H2** Required elements: squad strip (top-left), timer + reveal countdown + kills (top-centre), radar (top-right), reticle (centre), weapon swap button directly above the health bar (bottom-centre), Scope and Medic (bottom-left), Reload and FIRE (bottom-right). No distance-travelled stat.
+- **R-H3** Reticle states: **idle** (thin white reticle, FIRE dim); **spotted** (enemy in view, faint magenta brackets); **locked** (crosshair on enemy: bright magenta brackets, BODY LOCK or HEAD LOCK with distance, FIRE glows); **teammate** (cyan brackets with name, FIRE stays dim, item pass enabled).
+- **R-H4** On every FIRE: muzzle flash (about 150 ms), small recoil, shot sound; on a hit confirmation: white hit marker and damage number; on a kill: red marker.
+- **R-H5** Visual effects MUST use only transform and opacity (no blur, no large shadows) and MUST be disabled when the OS reduce-motion setting is on.
+- **R-H6** Colours: cyan = you and teammates; magenta = enemy, lock, FIRE; red = damage and low health.
+
+## 15. Open items (to decide before Week 3)
+Scoring and MVP formula; Hider radar default (currently ON); minimum players for non-test matches; revive and shield (v2); field-test tuning of penalties (adopted as proposed in v0.2); fallback numbers after FT3.
 
 ## Changelog
+- v0.2 (Dec 2026): two-weapon loadout with one-button swap; manual aiming model, FIRE always available, hit needs a valid claim; AI-offline fallback; R-S4 relaxed for in-app art, strict on sound and props; landscape HUD rules; penalties adopted.
 - v0.1 (Dec 2026): first draft from the Master Roadmap section 5.
