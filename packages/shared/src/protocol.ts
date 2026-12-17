@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { WeaponKeySchema } from "./balance.js";
 
 export const PROTOCOL_VERSION = 1 as const;
 export const ECHO_ROOM_CODE = "ECHO00" as const;
@@ -43,6 +44,7 @@ export const RoomConfigSchema = z.object({
   huntSec: z.number().int().positive(),
   revealEverySec: z.number().int().positive(),
   hiderSeesFinders: z.boolean(),
+  allowAiFallback: z.boolean().optional(),
 });
 export type RoomConfig = z.infer<typeof RoomConfigSchema>;
 
@@ -75,12 +77,13 @@ export type EchoClientMessage = z.infer<typeof EchoClientMessageSchema>;
 
 export const FireClaimSchema = z.object({
   v: z.literal(1),
+  ai: z.enum(["online", "offline"]).default("online"),
   hasTarget: z.boolean(),
-  head: z.boolean(),
+  head: z.boolean().default(false),
   estDistM: z.number().finite().nonnegative().optional(),
-  conf: z.number().finite().min(0).max(1),
-  bboxH: z.number().finite().min(0).max(1),
-  ageMs: z.number().finite().nonnegative(),
+  conf: z.number().finite().min(0).max(1).default(0),
+  bboxH: z.number().finite().min(0).max(1).default(0),
+  ageMs: z.number().finite().nonnegative().default(0),
 });
 export type FireClaim = z.infer<typeof FireClaimSchema>;
 
@@ -93,6 +96,13 @@ export const FireMessageSchema = z.object({
   claim: FireClaimSchema,
 });
 export type FireMessage = z.infer<typeof FireMessageSchema>;
+
+export const SwapWeaponMessageSchema = z.object({
+  t: z.literal("SWAP_WEAPON"),
+  seq: z.number().int().nonnegative(),
+  to: WeaponKeySchema.optional(),
+});
+export type SwapWeaponMessage = z.infer<typeof SwapWeaponMessageSchema>;
 
 export const PassItemMessageSchema = z.object({
   t: z.literal("PASS_ITEM"),
@@ -111,6 +121,7 @@ export const ClientMessageSchema = z.discriminatedUnion("t", [
   PingMessageSchema,
   EchoClientMessageSchema,
   FireMessageSchema,
+  SwapWeaponMessageSchema,
   PassItemMessageSchema,
 ]);
 export type ClientMessage = z.infer<typeof ClientMessageSchema>;
@@ -153,11 +164,25 @@ export const EchoServerMessageSchema = z.object({
 });
 export type EchoServerMessage = z.infer<typeof EchoServerMessageSchema>;
 
+export const HitResultMessageSchema = z.object({
+  t: z.literal("HIT_RESULT"),
+  seq: z.number().int().nonnegative(),
+  outcome: z.enum(["hit", "miss", "rejected"]),
+  mode: z.enum(["ai", "manual"]),
+  reason: z.string().optional(),
+  dmg: z.number().int().nonnegative(),
+  head: z.boolean(),
+  kill: z.boolean(),
+  targetId: z.string().uuid().optional(),
+});
+export type HitResultMessage = z.infer<typeof HitResultMessageSchema>;
+
 export const ServerMessageSchema = z.discriminatedUnion("t", [
   JoinOkMessageSchema,
   ErrorMessageSchema,
   PongMessageSchema,
   EchoServerMessageSchema,
+  HitResultMessageSchema,
 ]);
 export type ServerMessage = z.infer<typeof ServerMessageSchema>;
 

@@ -1,14 +1,26 @@
 import { z } from "zod";
 import rawBalance from "../balance.json" with { type: "json" };
 
+export const WeaponKeySchema = z.enum(["rifle", "sidearm"]);
+export type WeaponKey = z.infer<typeof WeaponKeySchema>;
+
 const WeaponStatsSchema = z.object({
   bodyDmg: z.number().int().positive(),
   headDmg: z.number().int().positive(),
   magSize: z.number().int().positive(),
-  reserveAmmo: z.number().int().nonnegative(),
   fireIntervalMs: z.number().int().positive(),
   reloadMs: z.number().int().positive(),
   rangeM: z.number().positive(),
+});
+
+const RoleReserveAmmoSchema = z.object({
+  rifle: z.number().int().nonnegative(),
+  sidearm: z.number().int().nonnegative(),
+});
+
+const RoleLoadoutConfigSchema = z.object({
+  hp: z.number().int().positive(),
+  reserveAmmo: RoleReserveAmmoSchema,
 });
 
 export const BalanceSchema = z.object({
@@ -40,14 +52,14 @@ export const BalanceSchema = z.object({
     excludeSafeZone: z.boolean(),
   }),
   roles: z.object({
-    finder: z.object({ hp: z.number().int().positive(), weapon: z.string().min(1) }),
-    hider: z.object({ hp: z.number().int().positive(), weapon: z.string().min(1) }),
-    free: z.object({ hp: z.number().int().positive(), weapon: z.string().min(1) }),
+    finder: RoleLoadoutConfigSchema,
+    hider: RoleLoadoutConfigSchema,
+    free: RoleLoadoutConfigSchema,
+    loadout: z.array(WeaponKeySchema).min(1),
   }),
   weapons: z.object({
-    blaster_rifle: WeaponStatsSchema,
+    rifle: WeaponStatsSchema,
     sidearm: WeaponStatsSchema,
-    blaster_rifle_dm: WeaponStatsSchema,
   }),
   damage: z.object({
     falloffStartM: z.number().nonnegative(),
@@ -148,6 +160,21 @@ export const BalanceSchema = z.object({
     rateLimitMsgPerSec: z.number().int().positive(),
     disconnectAwaySec: z.number().int().positive(),
     disconnectOutSec: z.number().int().positive(),
+  }),
+  weaponSwap: z.object({
+    swapMs: z.number().int().positive(),
+    cancelsReload: z.boolean(),
+  }),
+  fireRules: z.object({
+    fireWithoutLock: z.boolean(),
+    consumeAmmoOnMiss: z.boolean(),
+  }),
+  fallback: z.object({
+    enabled: z.boolean(),
+    hostCanDisable: z.boolean(),
+    coneMaxDeg: z.number().positive(),
+    damageMultiplier: z.number().positive().max(1),
+    allowHeadshots: z.boolean(),
   }),
 });
 
