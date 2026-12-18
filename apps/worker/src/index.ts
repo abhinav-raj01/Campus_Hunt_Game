@@ -8,6 +8,7 @@ import {
 } from "@campus/shared";
 import { buildCorsHeaders, isOriginAllowed } from "./cors.js";
 import type { Env } from "./env.js";
+import { runDailySupabaseMaintenance } from "./supabase.js";
 
 export { MatchRoom } from "./matchRoom.js";
 
@@ -107,10 +108,10 @@ app.get("/api/rooms/:code/ws", async (c) => {
 export default {
   fetch: app.fetch,
   async scheduled(
-    _controller: ScheduledController,
-    _env: Env,
+    controller: ScheduledController,
+    env: Env,
     _ctx: ExecutionContext,
   ): Promise<void> {
-    // Issue #9 will wire the daily Supabase keepalive query and 90-day cleanup in PR 2.
+    await runDailySupabaseMaintenance(env, controller.scheduledTime);
   },
 };
