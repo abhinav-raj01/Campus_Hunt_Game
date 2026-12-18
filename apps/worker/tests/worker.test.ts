@@ -346,7 +346,7 @@ describe("Worker HTTP & MatchRoom Durable Object", () => {
     }
 
     const swapErrPromise = nextMessage(ws);
-    ws.send(JSON.stringify({ t: "SWAP_WEAPON", seq: 1 }));
+    ws.send(JSON.stringify({ t: "SWAP_WEAPON", seq: 1, ts: 1766000123999 }));
     const swapErr = parseServerMessage((await swapErrPromise).data);
     expect(swapErr.success).toBe(true);
     if (swapErr.success && swapErr.data.t === "ERROR") {

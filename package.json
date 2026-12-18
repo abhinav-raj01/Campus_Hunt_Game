@@ -13,7 +13,7 @@
     "format": "prettier --write .",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
-    "validate-map": "pnpm --filter @campus/shared --if-present validate-map"
+    "validate-map": "pnpm --filter @campus/validate-map --if-present validate"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -59,6 +59,7 @@ Week 0 uses room code `ECHO00`, which auto-initializes in echo mode (`mapHash: n
      "config": null
    }
    ```
+   In match rooms, `config` includes `allowManualAim` (boolean, default `true`, maps to `fallback.enabled`, editable by host in `LOBBY` only).
 
 ---
 
@@ -74,12 +75,37 @@ Week 0 uses room code `ECHO00`, which auto-initializes in echo mode (`mapHash: n
 
 ---
 
-## 4. Combat & Item Messages (Synced with `01-game-rules.md` v0.2)
+## 4. Combat, State & Item Messages (`CHANGE-001`, `01-game-rules.md` v0.2)
 
-Active in match gameplay (Weeks 2–8); Zod schemas & types are exported in `@campus/shared`.
+Zod schemas and inferred TypeScript types are exported from `@campus/shared`.
 
-### `FIRE` (C -> S)
-Sent whenever the player taps FIRE (`R-46a`: accepted with or without an AI lock; always spends 1 ammo if preconditions pass).
+### `SWAP_WEAPON` (C -> S, `R-40a`)
+Cycles active weapon slot (`1 rifle <-> 2 sidearm`). Blocks `FIRE` for `balance.weaponSwap.swapMs` (400 ms), cancels an unfinished reload when `balance.weaponSwap.cancelsReload` is true, and updates `weapon` / `other` in the next `STATE`. Rejected while dead or `PAUSED`. `to` may be omitted to toggle.
+```json
+{ "t": "SWAP_WEAPON", "seq": 415, "ts": 1766000123999 }
+```
+
+### `STATE` (S -> C, ~1 Hz)
+Includes current active weapon slot (`weapon`) and inactive slot (`other`) for the HUD swap button (`CHANGE-001`):
+```json
+{
+  "t": "STATE",
+  "hp": 100,
+  "alive": true,
+  "weapon": { "slot": 1, "id": "rifle", "mag": 12, "reserve": 36, "reloading": false, "swapUntil": 0 },
+  "other": { "id": "sidearm", "mag": 8, "reserve": 16 },
+  "items": { "health_kit": 1, "ammo_pack": 0 },
+  "posRateMs": 3000,
+  "zoneFlags": { "currentZoneType": "battle", "inGrace": false, "graceEndsAt": null },
+  "role": "finder",
+  "team": "finder",
+  "teammates": [],
+  "serverTs": 1766000124000
+}
+```
+
+### `FIRE` (C -> S, `R-46a`, `R-46b`, `R-47`)
+Sent whenever the player taps FIRE (with or without an AI lock). Spends 1 ammo if preconditions pass; hit resolution depends on `claim`.
 
 - **AI online (`claim.ai = "online"`, default):**
   ```json
@@ -101,34 +127,24 @@ Sent whenever the player taps FIRE (`R-46a`: accepted with or without an AI lock
     }
   }
   ```
-- **AI offline fallback (`claim.ai = "offline"`, `R-47`):**
+- **AI offline fallback (`claim.ai = "offline"`, `R-47`):** `hasTarget`, `conf`, and `bboxH` may be omitted (defaulting to `false`/`0`):
   ```json
   {
     "t": "FIRE",
-    "seq": 413,
+    "seq": 416,
     "ts": 1766000124456,
     "pos": { "lat": 26.2735, "lng": 73.009, "acc": 6.5, "spd": 0.4 },
     "heading": 142.3,
-    "claim": {
-      "v": 1,
-      "ai": "offline",
-      "hasTarget": false
-    }
+    "claim": { "v": 1, "ai": "offline", "hasTarget": false, "ageMs": 0 }
   }
   ```
-  When `fallback.enabled` (and not disabled by host via `RoomConfig.allowAiFallback`), the server resolves geometry-only with cone capped at `fallback.coneMaxDeg`, damage `* fallback.damageMultiplier`, no headshots, and returns `mode: "manual"` in `HIT_RESULT`.
-
-### `SWAP_WEAPON` (C -> S, `R-40a`)
-One-button weapon swap cycling slot 1 (`rifle`) <-> slot 2 (`sidearm`). Takes `balance.weaponSwap.swapMs` (400 ms) and cancels an unfinished reload. `to` may be omitted to toggle or specified explicitly (`"rifle" | "sidearm"`).
-```json
-{ "t": "SWAP_WEAPON", "seq": 414 }
-```
+  When `config.allowManualAim` (`fallback.enabled`) is true, the server resolves geometry-only with cone capped at `fallback.coneMaxDeg` (15 deg), damage `* fallback.damageMultiplier` (0.7), no headshots, and replies with `mode: "manual"` in `HIT_RESULT`.
 
 ### `HIT_RESULT` (S -> Shooter, `R-43`, `R-47`)
 ```json
 {
   "t": "HIT_RESULT",
-  "seq": 413,
+  "seq": 416,
   "outcome": "hit",
   "mode": "manual",
   "dmg": 14,
@@ -137,8 +153,8 @@ One-button weapon swap cycling slot 1 (`rifle`) <-> slot 2 (`sidearm`). Takes `b
   "targetId": "<uuid>"
 }
 ```
-- `outcome`: `"hit" | "miss" | "rejected"` (`reason` included when `"rejected"`).
-- `mode`: `"ai"` (normal claim-gated shot) or `"manual"` (`claim.ai = "offline"` geometry fallback).
+- `outcome`: `"hit" | "miss" | "rejected"` (`reason` is **required** when `outcome` is `"rejected"`). A shot passing preconditions with no valid claim is `"miss"` (ammo spent), not `"rejected"`.
+- `mode`: `"ai"` or `"manual"`.
 
 ### `PASS_ITEM` (C -> S)
 ```json
@@ -156,7 +172,7 @@ One-button weapon swap cycling slot 1 (`rifle`) <-> slot 2 (`sidearm`). Takes `b
 
 ## 5. Planned Week 1–4 Messages (To Be Added in Week 1 PR)
 - **C -> S:** `READY`, `SET_SETTINGS`, `START_MATCH`, `HOST_CTRL`, `POS`, `RELOAD`, `PICKUP`, `USE_ITEM`.
-- **S -> C:** `LOBBY_STATE`, `PHASE`, `STATE`, `REVEAL`, `DAMAGE`, `KILL_FEED`, `ELIMINATED`, `ITEM_RECEIVED`, `ZONE_WARN`, `MATCH_END`.
+- **S -> C:** `LOBBY_STATE`, `PHASE`, `REVEAL`, `DAMAGE`, `KILL_FEED`, `ELIMINATED`, `ITEM_RECEIVED`, `ZONE_WARN`, `MATCH_END`.
 
 ---
 
@@ -190,5 +206,5 @@ One-button weapon swap cycling slot 1 (`rifle`) <-> slot 2 (`sidearm`). Takes `b
 ---
 
 ## Changelog
-- **v0.2 (Dec 2026, CONTRACT-CHANGE):** Synced with `01-game-rules.md` v0.2 and `balance.json` v0.2.0 (`roles.loadout` + `rifle`/`sidearm`); added `SWAP_WEAPON` (C -> S), `claim.ai: "online" | "offline"` + optional fields on `FIRE`, `HIT_RESULT` (S -> C) with `mode: "ai" | "manual"`, and `RoomConfig.allowAiFallback`.
+- **v0.2 (Dec 2026, CHANGE-001):** Implemented all of `CHANGE-001`: `balance.json` v0.2.0 schema, `SWAP_WEAPON` (with `ts`), `STATE` (`weapon` + `other` slots), `FIRE.claim.ai`, `HIT_RESULT` (`mode: "ai" | "manual"`, required `reason` when `rejected`), and `RoomConfig.allowManualAim`.
 - **v0.1 (Dec 2026):** Initial Week-0 protocol: HTTP room routes, Origin/CORS rules, `pv = 1` handshake (`HELLO` / `JOIN_OK` / `ERROR` / `PING` / `PONG` / `ECHO`), close codes `4001..4006`, reconnect contract, and `FIRE` / `PASS_ITEM` stubs.

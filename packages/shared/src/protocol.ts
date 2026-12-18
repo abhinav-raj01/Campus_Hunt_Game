@@ -44,7 +44,7 @@ export const RoomConfigSchema = z.object({
   huntSec: z.number().int().positive(),
   revealEverySec: z.number().int().positive(),
   hiderSeesFinders: z.boolean(),
-  allowAiFallback: z.boolean().optional(),
+  allowManualAim: z.boolean().default(true),
 });
 export type RoomConfig = z.infer<typeof RoomConfigSchema>;
 
@@ -78,7 +78,7 @@ export type EchoClientMessage = z.infer<typeof EchoClientMessageSchema>;
 export const FireClaimSchema = z.object({
   v: z.literal(1),
   ai: z.enum(["online", "offline"]).default("online"),
-  hasTarget: z.boolean(),
+  hasTarget: z.boolean().default(false),
   head: z.boolean().default(false),
   estDistM: z.number().finite().nonnegative().optional(),
   conf: z.number().finite().min(0).max(1).default(0),
@@ -100,6 +100,7 @@ export type FireMessage = z.infer<typeof FireMessageSchema>;
 export const SwapWeaponMessageSchema = z.object({
   t: z.literal("SWAP_WEAPON"),
   seq: z.number().int().nonnegative(),
+  ts: z.number().finite(),
   to: WeaponKeySchema.optional(),
 });
 export type SwapWeaponMessage = z.infer<typeof SwapWeaponMessageSchema>;
@@ -164,17 +165,84 @@ export const EchoServerMessageSchema = z.object({
 });
 export type EchoServerMessage = z.infer<typeof EchoServerMessageSchema>;
 
-export const HitResultMessageSchema = z.object({
-  t: z.literal("HIT_RESULT"),
-  seq: z.number().int().nonnegative(),
-  outcome: z.enum(["hit", "miss", "rejected"]),
-  mode: z.enum(["ai", "manual"]),
-  reason: z.string().optional(),
-  dmg: z.number().int().nonnegative(),
-  head: z.boolean(),
-  kill: z.boolean(),
-  targetId: z.string().uuid().optional(),
+export const StateWeaponSchema = z.object({
+  slot: z.union([z.literal(1), z.literal(2)]),
+  id: WeaponKeySchema,
+  mag: z.number().int().nonnegative(),
+  reserve: z.number().int().nonnegative(),
+  reloading: z.boolean(),
+  swapUntil: z.number().finite(),
 });
+export type StateWeapon = z.infer<typeof StateWeaponSchema>;
+
+export const StateOtherWeaponSchema = z.object({
+  id: WeaponKeySchema,
+  mag: z.number().int().nonnegative(),
+  reserve: z.number().int().nonnegative(),
+});
+export type StateOtherWeapon = z.infer<typeof StateOtherWeaponSchema>;
+
+export const StateMessageSchema = z.object({
+  t: z.literal("STATE"),
+  hp: z.number().int().min(0).max(100),
+  alive: z.boolean(),
+  weapon: StateWeaponSchema,
+  other: StateOtherWeaponSchema,
+  items: z.object({
+    health_kit: z.number().int().nonnegative(),
+    ammo_pack: z.number().int().nonnegative(),
+  }),
+  posRateMs: z.number().int().positive(),
+  zoneFlags: z.object({
+    currentZoneType: z.enum(["start", "hide", "battle", "safe", "restricted"]).nullable(),
+    inGrace: z.boolean(),
+    graceEndsAt: z.number().finite().nullable(),
+  }),
+  role: z.enum(["finder", "hider", "free"]).optional(),
+  team: z.enum(["finder", "hider", "red", "blue", "solo"]).optional(),
+  teammates: z.array(
+    z.object({
+      id: z.string().uuid(),
+      name: z.string().min(1),
+      lat: z.number().finite().min(-90).max(90),
+      lng: z.number().finite().min(-180).max(180),
+      alive: z.boolean(),
+      hp: z.number().int().min(0).max(100),
+    }),
+  ),
+  shrinkCircle: z
+    .object({
+      lat: z.number().finite().min(-90).max(90),
+      lng: z.number().finite().min(-180).max(180),
+      radiusM: z.number().positive(),
+      nextShrinkAt: z.number().finite().nullable(),
+    })
+    .optional(),
+  serverTs: z.number().finite(),
+});
+export type StateMessage = z.infer<typeof StateMessageSchema>;
+
+export const HitResultMessageSchema = z
+  .object({
+    t: z.literal("HIT_RESULT"),
+    seq: z.number().int().nonnegative(),
+    outcome: z.enum(["hit", "miss", "rejected"]),
+    mode: z.enum(["ai", "manual"]),
+    reason: z.string().min(1).optional(),
+    dmg: z.number().int().nonnegative(),
+    head: z.boolean(),
+    kill: z.boolean(),
+    targetId: z.string().uuid().optional(),
+  })
+  .superRefine((val, ctx) => {
+    if (val.outcome === "rejected" && !val.reason) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["reason"],
+        message: "reason is required when outcome is 'rejected'",
+      });
+    }
+  });
 export type HitResultMessage = z.infer<typeof HitResultMessageSchema>;
 
 export const ServerMessageSchema = z.discriminatedUnion("t", [
@@ -182,6 +250,7 @@ export const ServerMessageSchema = z.discriminatedUnion("t", [
   ErrorMessageSchema,
   PongMessageSchema,
   EchoServerMessageSchema,
+  StateMessageSchema,
   HitResultMessageSchema,
 ]);
 export type ServerMessage = z.infer<typeof ServerMessageSchema>;
