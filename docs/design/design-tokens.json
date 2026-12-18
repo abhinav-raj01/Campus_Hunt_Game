@@ -1,0 +1,28 @@
+{
+  "version": "1.0.0",
+  "stage": { "width": 844, "height": 390, "orientation": "landscape", "scale": "fit stage to screen with a single CSS transform; keep safe-area margins" },
+  "color": {
+    "bg": ["#0F3A5E", "#071A2E", "#02060E"],
+    "cyan": "#38D6FF", "ice": "#DFF7FF", "muted": "#7FC4DE", "text": "#DFF7FF",
+    "magenta": "#FF3D81", "magentaSoft": "#FF7BA8", "fireFill": ["#D12F72", "#8E1B52", "#3E0C33"],
+    "panel": "rgba(3,14,28,.66)", "line": "rgba(56,214,255,.6)",
+    "meaning": { "cyan": "you and teammates", "magenta": "enemy, lock, FIRE, low health", "white": "reticle" }
+  },
+  "font": { "display": "Orbitron 600/700 (numbers, titles)", "ui": "Rajdhani 500/600/700 (labels, buttons)", "micro": "Rajdhani 600, 9px, letter-spacing .2em, uppercase" },
+  "motion": { "muzzleFlashMs": 140, "recoilMs": 160, "firePulseMs": 1800, "radarSweepMs": 6000, "fireRingSpinMs": 40000, "rule": "transform and opacity only; disable under prefers-reduced-motion; no blur, no large shadows" },
+  "touch": { "minHitArea": 44, "note": "Weapon swap is 38 px tall visually; give it a 48 px invisible hit area" },
+  "layout": {
+    "squad": { "left": 18, "top": 14, "w": 154, "h": 46 },
+    "topBar": { "left": 304, "top": 14, "w": 236, "h": 36 },
+    "radar": { "right": 18, "top": 12, "size": 118 },
+    "killFeed": { "right": 18, "top": 136 },
+    "weaponSwap": { "left": 18, "top": 176, "w": 140, "h": 38 },
+    "scope": { "left": 27, "top": 277, "size": 86 },
+    "medic": { "left": 139, "top": 318, "size": 54 },
+    "health": { "left": 297, "top": 340, "w": 250, "h": 38 },
+    "reload": { "left": 744, "top": 176, "size": 46 },
+    "fire": { "left": 690, "top": 244, "size": 104, "buttonInset": 10 },
+    "reticle": { "centerX": 422, "centerY": 195, "box": 124 },
+    "gun": { "left": 272, "top": 252, "w": 300, "h": 150, "recoilPx": 6 }
+  }
+}

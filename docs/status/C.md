@@ -1,18 +1,20 @@
 # Status - Account C
-Updated: 2026-12-16
+Updated: 2026-12-18
 
 ## Done
-- Issue #4: Root monorepo setup (`package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `.nvmrc`, `.gitignore`, ESLint/Prettier, `.github/workflows/ci.yml` + manual `deploy.yml`).
-- Issue #5: `@campus/shared` (`packages/shared`) with Zod v4 schemas for `ClientMessage` / `ServerMessage` (`HELLO`, `JOIN_OK`, `ERROR`, `PING`, `PONG`, `ECHO`, plus locked `FIRE` and `PASS_ITEM` stubs), `balance.json` Zod loader (`BALANCE`), geometry helpers (`haversineDistanceM`, `bearingDeg`, `angleDiffDeg`, `toLocalMeters`), and Vitest suite.
-- Issue #6: `apps/worker` (`@campus/worker`) Hono API (`GET /api/health`, `POST /api/rooms`, `GET /api/rooms/:code/ws`) + SQLite-backed `MatchRoom` Durable Object using WebSocket Hibernation API (`ECHO00` echo room, reconnect token validation, 20 msg/s rate limit, Origin/CORS allowlist) + Vitest Workers pool tests.
-- Issue #7: `docs/contracts/03-protocol.md` v0.1 documenting handshake, close codes `4001..4006`, reconnect flow, and CORS/Origin rules.
+- PR #1 merged to `main` (`6c784415`): root monorepo setup, `@campus/shared`, `@campus/worker` (`ECHO00` DO), and `03-protocol.md` v0.1.
+- Branch `feature/c-ci-workflows` (`97f26b6`): added `"maps/*"` to `pnpm-workspace.yaml`, updated `validate-map` to `@campus/validate-map`, and added `.github/workflows/ci.yml` + `deploy.yml` (waiting on `workflow` scope to push).
+- Branch `feature/c-protocol-v0.2`: updated `@campus/shared` (`BalanceSchema` v0.2.0 for `roles.loadout`, `roles.*.reserveAmmo`, `weapons.rifle`/`sidearm`, `weaponSwap`, `fireRules`, `fallback`; `SWAP_WEAPON`, `FIRE.claim.ai`, `HIT_RESULT` with `mode: "ai" | "manual"`), updated `apps/worker` `MatchRoom` switch, and bumped `docs/contracts/03-protocol.md` to v0.2.
 
 ## Next
-- PR 2 (Issues #8, #9, #12): Supabase schema/RLS migration (`supabase/migrations/`), daily cron ping to Supabase, and Cloudflare Pages wiring once Cloudflare/Supabase accounts are provisioned.
-- Week 1 (Issues #19–#22): Full lobby state, POS relay + adaptive rate, phase machine, reveal alarms, AWAY/OUT handling, and `bots` v0 simulator.
+- Merge PR #2 (`feature/a-rules-v0.2`) and `feature/c-protocol-v0.2` -> `main` together.
+- Push & merge `feature/c-ci-workflows` once `gh auth refresh -s workflow` is done.
+- PR 2 (Issues #8, #9, #12): Supabase schema/RLS migration (`supabase/migrations/`), daily cron ping, and Cloudflare Pages hookup.
 
 ## Blocked
-- Live Worker deploy (`wrangler deploy`), `supabase db push` (#8), live cron (#9), and Pages project (#12) wait on Cloudflare & Supabase account setup and repo secrets.
+- Pushing `.github/workflows/*` waits on `gh auth refresh -s workflow`.
+- Live Worker deploy (`wrangler deploy`), `supabase db push` (#8), live cron (#9), and Pages project (#12) wait on `wrangler login` & Supabase project setup.
 
 ## Questions for other accounts
-- **Note for Account D:** Once PR 1 is merged to `main`, root files + `@campus/shared` are ready on `main`. See `docs/contracts/03-protocol.md` v0.1 for the `pv = 1` handshake, `ECHO00`, close codes `4001..4006`, and `VITE_WS_BASE` / `VITE_API_BASE` CORS expectations.
+- **For Account A:** Please confirm `HIT_RESULT.mode` (`"ai" | "manual"`), `FIRE.claim.ai` (`"online" | "offline"`), and `SWAP_WEAPON` (`{ t: "SWAP_WEAPON", seq, to?: "rifle" | "sidearm" }`) in `03-protocol.md` v0.2.
+- **For Account D:** Once PR #2 + `feature/c-protocol-v0.2` land on `main`, import `SwapWeaponMessage`, `HitResultMessage`, `WeaponKey`, and updated `FireClaim` (`ai: "online" | "offline"`) from `@campus/shared`.

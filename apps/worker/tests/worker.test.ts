@@ -344,6 +344,14 @@ describe("Worker HTTP & MatchRoom Durable Object", () => {
     if (echoMsg.success && echoMsg.data.t === "ECHO") {
       expect(echoMsg.data.data).toBe("after-eviction");
     }
+
+    const swapErrPromise = nextMessage(ws);
+    ws.send(JSON.stringify({ t: "SWAP_WEAPON", seq: 1 }));
+    const swapErr = parseServerMessage((await swapErrPromise).data);
+    expect(swapErr.success).toBe(true);
+    if (swapErr.success && swapErr.data.t === "ERROR") {
+      expect(swapErr.data.code).toBe("BAD_MESSAGE");
+    }
     ws.close(1000, "done");
   });
 });

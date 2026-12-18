@@ -37,3 +37,14 @@ Create these on GitHub (Issues tab). Labels: `A`, `B`, `C`, `D`, `week-0`, `week
 
 ## Decisions needed before Week 3
 Lock `balance.json`; approve restricted-zone and start-zone penalties; choose scoring/MVP formula; confirm Hider radar default.
+
+## Added after Week-0 review (v0.2)
+| # | Title | Label | Acceptance test |
+|---|---|---|---|
+| 26 | Implement CHANGE-001 in `@campus/shared` and `03-protocol.md` v0.2: SWAP_WEAPON, STATE weapon fields, HIT_RESULT.mode, FIRE claim.ai, balance schema v0.2 | C | Zod schemas + Vitest pass; Account D can import the types |
+| 27 | Server: FIRE always accepted, hit needs a valid claim, AI-offline fallback (rules R-46, R-47) | C | Bot test: no-claim shot is a miss and spends ammo; offline claim resolves as manual |
+| 28 | Client contract alignment: shared messages, balance.json import, Web Worker detector, reconnect backoff | D | Client talks to the ECHO00 room using `@campus/shared` types |
+| 29 | Apply HUD reskin from `docs/design/` (tokens, theme CSS, components, gun, reticle states, muzzle flash) | D | Matches the design canvas; smooth on a mid-range phone; reduce-motion respected |
+| 30 | Map: pilot-v0.geojson + schema draft; export script from the JIET planner data | B | C can load pilot map and compute `mapHash` |
+| 31 | Remaining screens: lobby, briefing + rules-card ack, full map, warnings, pause, death, results, sidearm view | A | Boards in the design canvas + spec in `docs/design/` |
+| 32 | Decide repo visibility and map data source (traced screenshots vs OpenStreetMap + survey) | owner | Decision logged in `docs/status/A.md` |

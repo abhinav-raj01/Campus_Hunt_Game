@@ -354,6 +354,7 @@ export class MatchRoom extends DurableObject<Env> {
         });
         return;
       case "FIRE":
+      case "SWAP_WEAPON":
       case "PASS_ITEM":
         this.sendMessage(ws, {
           t: "ERROR",

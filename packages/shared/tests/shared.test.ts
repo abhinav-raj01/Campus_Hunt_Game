@@ -12,16 +12,25 @@ import {
   toLocalMeters,
 } from "../src/index.js";
 
-describe("@campus/shared balance", () => {
-  it("loads and validates balance.json", () => {
-    expect(BALANCE.version).toBe("0.1.0");
+describe("@campus/shared balance v0.2.0", () => {
+  it("loads and validates balance.json v0.2.0", () => {
+    expect(BALANCE.version).toBe("0.2.0");
+    expect(BALANCE.roles.loadout).toEqual(["rifle", "sidearm"]);
+    expect(BALANCE.roles.finder.reserveAmmo.rifle).toBe(36);
+    expect(BALANCE.roles.hider.reserveAmmo.rifle).toBe(12);
+    expect(BALANCE.weapons.rifle.magSize).toBe(12);
+    expect(BALANCE.weapons.sidearm.magSize).toBe(8);
+    expect(BALANCE.weaponSwap.swapMs).toBe(400);
+    expect(BALANCE.fireRules.fireWithoutLock).toBe(true);
+    expect(BALANCE.fallback.enabled).toBe(true);
+    expect(BALANCE.fallback.coneMaxDeg).toBe(15);
     expect(BALANCE.match.maxPlayersPerRoom).toBe(16);
     expect(BALANCE.safety.fireDisabledAboveMps).toBe(2.5);
     expect(BALANCE.network.rateLimitMsgPerSec).toBe(20);
   });
 });
 
-describe("@campus/shared protocol v1", () => {
+describe("@campus/shared protocol v1 (03-protocol v0.2)", () => {
   const uuid1 = "11111111-1111-4111-8111-111111111111";
   const uuid2 = "22222222-2222-4222-8222-222222222222";
 
@@ -57,8 +66,8 @@ describe("@campus/shared protocol v1", () => {
     expect(CLOSE_CODES.RATE_LIMIT).toBe(4006);
   });
 
-  it("parses exact FIRE and PASS_ITEM stubs", () => {
-    const fire = parseClientMessage({
+  it("parses FIRE (AI online lock, no-lock miss, and AI offline fallback), SWAP_WEAPON, and PASS_ITEM", () => {
+    const fireWithLock = parseClientMessage({
       t: "FIRE",
       seq: 412,
       ts: 1766000123456,
@@ -74,7 +83,33 @@ describe("@campus/shared protocol v1", () => {
         ageMs: 90,
       },
     });
-    expect(fire.success).toBe(true);
+    expect(fireWithLock.success).toBe(true);
+    if (fireWithLock.success && fireWithLock.data.t === "FIRE") {
+      expect(fireWithLock.data.claim.ai).toBe("online");
+    }
+
+    const fireOffline = parseClientMessage({
+      t: "FIRE",
+      seq: 413,
+      ts: 1766000124456,
+      pos: { lat: 26.2735, lng: 73.009, acc: 6.5, spd: 0.4 },
+      heading: 142.3,
+      claim: {
+        v: 1,
+        ai: "offline",
+        hasTarget: false,
+      },
+    });
+    expect(fireOffline.success).toBe(true);
+    if (fireOffline.success && fireOffline.data.t === "FIRE") {
+      expect(fireOffline.data.claim.ai).toBe("offline");
+    }
+
+    const swapToggle = parseClientMessage({ t: "SWAP_WEAPON", seq: 414 });
+    expect(swapToggle.success).toBe(true);
+
+    const swapExplicit = parseClientMessage({ t: "SWAP_WEAPON", seq: 415, to: "sidearm" });
+    expect(swapExplicit.success).toBe(true);
 
     const pass = parseClientMessage({
       t: "PASS_ITEM",
@@ -86,7 +121,7 @@ describe("@campus/shared protocol v1", () => {
     expect(pass.success).toBe(true);
   });
 
-  it("parses JOIN_OK, ERROR, PONG, ECHO server messages", () => {
+  it("parses JOIN_OK, ERROR, PONG, ECHO, and HIT_RESULT server messages", () => {
     const joinOk = parseServerMessage({
       t: "JOIN_OK",
       pv: 1,
@@ -120,6 +155,18 @@ describe("@campus/shared protocol v1", () => {
       serverTs: 1050,
     });
     expect(echo.success).toBe(true);
+
+    const hitManual = parseServerMessage({
+      t: "HIT_RESULT",
+      seq: 413,
+      outcome: "hit",
+      mode: "manual",
+      dmg: 14,
+      head: false,
+      kill: false,
+      targetId: uuid2,
+    });
+    expect(hitManual.success).toBe(true);
   });
 
   it("rejects unknown message types", () => {

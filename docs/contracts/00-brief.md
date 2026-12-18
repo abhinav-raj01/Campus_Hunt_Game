@@ -1,4 +1,4 @@
-# 00 - Project brief (v0.1)
+# 00 - Project brief (v0.2)
 
 **Working title:** Campus Hunt
 **One line:** A phone-based AR-style hide-and-seek gunfight played on a real campus, running on free tiers.
@@ -22,6 +22,11 @@ D1 Vite + TypeScript + Preact PWA. D2 MapLibre with own GeoJSON. D3 Durable Obje
 
 ## Roles
 A Designer and Producer (rules, balance, UX, issues). B Cartographer (map). C Backend (Worker, DO, Supabase, bots). D Client and AI (PWA, camera, detector).
+
+## Decisions added in v0.2
+- In-game HUD is landscape. Everyone carries a rifle and a sidearm with a one-button swap. Aiming is manual; the on-device AI only confirms a person is under the crosshair; FIRE always works; AI-offline fallback exists (rules R-46, R-47).
+- Weapon art may look realistic; shot sounds must be synthetic (rules R-S4).
+- Map: JIET campus, local-metre draft exists; Account B converts it to the schema GeoJSON.
 
 ## Current phase
 Week 0 - Foundations. Goal: a phone on mobile data opens the PWA and an echo message round-trips to the Durable Object.
