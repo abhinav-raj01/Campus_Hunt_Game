@@ -30,7 +30,7 @@ describe("@campus/shared balance v0.2.0", () => {
   });
 });
 
-describe("@campus/shared protocol v1 (03-protocol v0.2)", () => {
+describe("@campus/shared protocol v1 (03-protocol v0.2 / CHANGE-001)", () => {
   const uuid1 = "11111111-1111-4111-8111-111111111111";
   const uuid2 = "22222222-2222-4222-8222-222222222222";
 
@@ -66,7 +66,7 @@ describe("@campus/shared protocol v1 (03-protocol v0.2)", () => {
     expect(CLOSE_CODES.RATE_LIMIT).toBe(4006);
   });
 
-  it("parses FIRE (AI online lock, no-lock miss, and AI offline fallback), SWAP_WEAPON, and PASS_ITEM", () => {
+  it("parses FIRE (AI online lock, no-claim miss, AI offline fallback), SWAP_WEAPON, and PASS_ITEM", () => {
     const fireWithLock = parseClientMessage({
       t: "FIRE",
       seq: 412,
@@ -88,27 +88,52 @@ describe("@campus/shared protocol v1 (03-protocol v0.2)", () => {
       expect(fireWithLock.data.claim.ai).toBe("online");
     }
 
-    const fireOffline = parseClientMessage({
+    const fireNoLock = parseClientMessage({
       t: "FIRE",
       seq: 413,
+      ts: 1766000123999,
+      pos: { lat: 26.2735, lng: 73.009, acc: 6.5, spd: 0.4 },
+      heading: 142.3,
+      claim: {
+        v: 1,
+        ai: "online",
+        hasTarget: false,
+        ageMs: 0,
+      },
+    });
+    expect(fireNoLock.success).toBe(true);
+
+    const fireOffline = parseClientMessage({
+      t: "FIRE",
+      seq: 414,
       ts: 1766000124456,
       pos: { lat: 26.2735, lng: 73.009, acc: 6.5, spd: 0.4 },
       heading: 142.3,
       claim: {
         v: 1,
         ai: "offline",
-        hasTarget: false,
+        ageMs: 0,
       },
     });
     expect(fireOffline.success).toBe(true);
     if (fireOffline.success && fireOffline.data.t === "FIRE") {
       expect(fireOffline.data.claim.ai).toBe("offline");
+      expect(fireOffline.data.claim.hasTarget).toBe(false);
     }
 
-    const swapToggle = parseClientMessage({ t: "SWAP_WEAPON", seq: 414 });
+    const swapToggle = parseClientMessage({
+      t: "SWAP_WEAPON",
+      seq: 415,
+      ts: 1766000123999,
+    });
     expect(swapToggle.success).toBe(true);
 
-    const swapExplicit = parseClientMessage({ t: "SWAP_WEAPON", seq: 415, to: "sidearm" });
+    const swapExplicit = parseClientMessage({
+      t: "SWAP_WEAPON",
+      seq: 416,
+      ts: 1766000124200,
+      to: "sidearm",
+    });
     expect(swapExplicit.success).toBe(true);
 
     const pass = parseClientMessage({
@@ -121,18 +146,56 @@ describe("@campus/shared protocol v1 (03-protocol v0.2)", () => {
     expect(pass.success).toBe(true);
   });
 
-  it("parses JOIN_OK, ERROR, PONG, ECHO, and HIT_RESULT server messages", () => {
+  it("parses JOIN_OK (with allowManualAim), ERROR, PONG, ECHO, STATE weapon fields, and HIT_RESULT", () => {
     const joinOk = parseServerMessage({
       t: "JOIN_OK",
       pv: 1,
-      roomCode: "ECHO00",
+      roomCode: "ABC234",
       you: { id: uuid1, name: "Arjun", isHost: true },
       token: "tok-123",
       serverTs: 1766000123456,
-      mapHash: null,
-      config: null,
+      mapHash: "sha256:abc",
+      config: {
+        mode: "hide_seek",
+        scope: "classic",
+        mapId: "campus-v1",
+        hideSec: 180,
+        huntSec: 1200,
+        revealEverySec: 180,
+        hiderSeesFinders: true,
+      },
     });
     expect(joinOk.success).toBe(true);
+    if (joinOk.success && joinOk.data.t === "JOIN_OK") {
+      expect(joinOk.data.config?.allowManualAim).toBe(true);
+    }
+
+    const stateMsg = parseServerMessage({
+      t: "STATE",
+      hp: 100,
+      alive: true,
+      weapon: {
+        slot: 1,
+        id: "rifle",
+        mag: 12,
+        reserve: 36,
+        reloading: false,
+        swapUntil: 0,
+      },
+      other: {
+        id: "sidearm",
+        mag: 8,
+        reserve: 16,
+      },
+      items: { health_kit: 1, ammo_pack: 0 },
+      posRateMs: 3000,
+      zoneFlags: { currentZoneType: "battle", inGrace: false, graceEndsAt: null },
+      role: "finder",
+      team: "finder",
+      teammates: [],
+      serverTs: 1766000124000,
+    });
+    expect(stateMsg.success).toBe(true);
 
     const err = parseServerMessage({
       t: "ERROR",
@@ -167,6 +230,29 @@ describe("@campus/shared protocol v1 (03-protocol v0.2)", () => {
       targetId: uuid2,
     });
     expect(hitManual.success).toBe(true);
+
+    const rejectedWithoutReason = parseServerMessage({
+      t: "HIT_RESULT",
+      seq: 414,
+      outcome: "rejected",
+      mode: "ai",
+      dmg: 0,
+      head: false,
+      kill: false,
+    });
+    expect(rejectedWithoutReason.success).toBe(false);
+
+    const rejectedWithReason = parseServerMessage({
+      t: "HIT_RESULT",
+      seq: 414,
+      outcome: "rejected",
+      mode: "ai",
+      reason: "SWAPPING",
+      dmg: 0,
+      head: false,
+      kill: false,
+    });
+    expect(rejectedWithReason.success).toBe(true);
   });
 
   it("rejects unknown message types", () => {

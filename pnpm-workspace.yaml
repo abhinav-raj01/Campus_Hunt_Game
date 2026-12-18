@@ -1,6 +1,7 @@
 packages:
   - "apps/*"
   - "packages/*"
+  - "maps/*"
   - "bots"
 allowBuilds:
   esbuild: true
