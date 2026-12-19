@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.2.1",
   "status": "DRAFT - starting values, tune after field tests. Lock before Week 3.",
   "match": {
     "minPlayers": 4,
@@ -18,7 +18,8 @@
       1800
     ],
     "overtimeSec": 120,
-    "roomTtlHours": 3
+    "roomTtlHours": 3,
+    "testMatchRecordsStats": false
   },
   "reveal": {
     "everySec": 180,
@@ -101,7 +102,8 @@
     "claimMinConf": 0.45,
     "minBboxHeightFraction": 0.08,
     "estDistTolerancePct": 40,
-    "estDistToleranceM": 8
+    "estDistToleranceM": 8,
+    "maxGpsAgeMs": 10000
   },
   "items": {
     "health_kit": {
@@ -158,14 +160,22 @@
         8
       ],
       "killLimit": 30,
-      "durationSec": 900
+      "durationSec": 900,
+      "durationSecRange": [
+        600,
+        1800
+      ]
     },
     "solo": {
       "playersRange": [
         4,
         12
       ],
-      "durationSec": 600
+      "durationSec": 600,
+      "durationSecRange": [
+        300,
+        900
+      ]
     }
   },
   "safety": {
