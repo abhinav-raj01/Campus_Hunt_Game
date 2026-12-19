@@ -1,4 +1,4 @@
-# 01 - Game rules (v0.2 DRAFT)
+# 01 - Game rules (v0.2.1 DRAFT)
 
 Owner: Account A. Consumers: B (map), C (server), D (client).
 Keywords MUST / MUST NOT / SHOULD are used in the RFC sense. All numbers come from `packages/shared/balance.json` (key names in `code`). Rule ids (R-xx) are referenced by issues and tests.
@@ -43,7 +43,7 @@ Keywords MUST / MUST NOT / SHOULD are used in the RFC sense. All numbers come fr
 - **R-46b Hit needs a valid claim (AI online):** a shot can hit only if `claim.hasTarget = true`, `conf >= hitValidation.claimMinConf`, `bboxH >= hitValidation.minBboxHeightFraction` and `ageMs <= hitValidation.claimMaxAgeMs`. No valid claim = `miss` (ammo spent).
 - **R-47 AI OFFLINE fallback:** if the camera AI cannot run, the client sends `claim.ai = "offline"` and shows an "AI OFFLINE - manual aim" chip. If the host allows it (`fallback.enabled`, host may disable in LOBBY), the server resolves the shot with geometry only (section 4.3, no `estDistM` check), with the aiming cone capped at `fallback.coneMaxDeg`, damage multiplied by `fallback.damageMultiplier`, no headshots, and marks the result `mode: "manual"`. Players using the fallback are shown to the host.
 ### 4.3 Hit resolution
-1. For each enemy (not same team, alive, not in a Safe zone, not spawn-protected) take the last known position, extrapolated up to `maxExtrapolationMs` using recent velocity.
+1. For each enemy (not same team, alive, not in a Safe zone, not spawn-protected) take the last known position, extrapolated up to `maxExtrapolationMs` using recent velocity. Ignore any enemy whose last GPS fix is older than `hitValidation.maxGpsAgeMs` (stale targets cannot be hit; see R-94).
 2. `gpsErr = clamp(max(accShooter, accTarget), gpsErrClampM[0], gpsErrClampM[1])`.
 3. Within range if `distance <= weaponRange + gpsErr` (`rangeToleranceUsesGpsErr`).
 4. Aiming cone: `cone = clamp(atan2(coneBaseM + gpsErr, distance), coneMinDeg, coneMaxDeg)`. Candidate if `|bearingToTarget - shooterHeading| <= cone`.
@@ -100,6 +100,12 @@ Keywords MUST / MUST NOT / SHOULD are used in the RFC sense. All numbers come fr
 - **R-92** Host can PAUSE/RESUME, kick, and end the match. If the host leaves, the longest-connected player becomes host.
 - **R-93** PAUSE freezes timers, reveals, damage and zone penalties for everyone immediately.
 
+- **R-94** **Stale GPS:** a player whose last fix is older than `hitValidation.maxGpsAgeMs` (10 s) cannot be hit, is shown to the host as GPS LOST, and follows R-90/R-91 (AWAY, then OUT). Switching location off therefore never makes a player safe.
+- **R-95** **Test match:** the host may set `config.testMatch = true` in LOBBY. Only then may a match start with fewer than `match.minPlayers` players (at least `match.testMatchMinPlayers`). Without the flag, START_MATCH is rejected with reason `NOT_ENOUGH_PLAYERS`. Test matches are labelled in the database and do not count toward leaderboards (`match.testMatchRecordsStats` = false).
+- **R-96** **Mode timers:** `hide_seek` uses `match.huntSec` (range `match.huntSecRange`); `team_battle` and `solo` use `modes.<mode>.durationSec` (ranges in `modes.<mode>.durationSecRange`). The host may override the main duration in LOBBY within the range; the server validates it.
+- **R-97** **AI status:** the client reports `CLIENT_STATUS {ai:"online"|"offline"}` whenever the detector state changes. The server keeps `aiOffline` per player and shows it only to the host (lobby and in-match player list).
+- **R-98** **Rules acknowledgement:** each player sends `ACK_RULES`; the match cannot leave COUNTDOWN until every connected player has acknowledged (`safety.rulesCardAckRequired`).
+
 ## 10. Fair play
 - **R-A1** Speed above `antiCheat.maxSpeedMps` or a jump over `teleportFlagM` between fixes: flag the player and notify the host; do not silently eliminate.
 - **R-A2** Unknown message types and invalid JSON are dropped; more than `network.rateLimitMsgPerSec` messages per second: RATE_LIMIT error, then close.
@@ -140,5 +146,6 @@ Keywords MUST / MUST NOT / SHOULD are used in the RFC sense. All numbers come fr
 Scoring and MVP formula; Hider radar default (currently ON); minimum players for non-test matches; revive and shield (v2); field-test tuning of penalties (adopted as proposed in v0.2); fallback numbers after FT3.
 
 ## Changelog
+- v0.2.1: stale-GPS rule, explicit test-match flag, mode timer overrides, AI-offline host visibility, rules acknowledgement (answers to Account C's questions).
 - v0.2 (Dec 2026): two-weapon loadout with one-button swap; manual aiming model, FIRE always available, hit needs a valid claim; AI-offline fallback; R-S4 relaxed for in-app art, strict on sound and props; landscape HUD rules; penalties adopted.
 - v0.1 (Dec 2026): first draft from the Master Roadmap section 5.
