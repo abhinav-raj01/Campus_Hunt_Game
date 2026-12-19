@@ -1,4 +1,4 @@
-# 04 - Client spec (v0.6, DRAFT) - owner: Account D
+# 04 - Client spec (v0.7, DRAFT) - owner: Account D
 
 Status: draft for issue #13. Visual design (colours, fonts, HUD style) belongs to Account A; this file covers behaviour only.
 If anything conflicts with `01-game-rules.md` or `03-protocol.md`, those win.
@@ -39,16 +39,16 @@ GPS `watchPosition` (drop fixes worse than 40 m; speed from the API or from fix 
 `bboxH` = box height / frame height; `ageMs` = time since the frame was captured; `estDistM` = focal(0.8 x frame width) x 1.7 m / box height in pixels (+-30%). FIRE also carries `pos {lat,lng,acc,spd}` and `heading`.
 - Privacy: frames never leave the phone.
 
-## 5. Network (against 03-protocol.md v0.1)
+## 5. Network (against 03-protocol.md v0.3)
 - Endpoint `VITE_WS_BASE/api/rooms/<CODE>/ws` (default `ws://127.0.0.1:8787`; phones need a second tunnel for the Worker). `VITE_API_BASE` for HTTP.
 - Handshake: `HELLO {pv:1, playerId (uuid kept in localStorage), name, token|null, clientTs}` -> `JOIN_OK`; the resume token is kept in sessionStorage per room.
-- Keepalive: `PING` every 10 s; RTT and clock offset (`serverTs - (clientTs + rtt/2)`) come from `PONG`.
+- Keepalive: `PING` every `network.pingIntervalMs` (10 s); RTT and clock offset (`serverTs - (clientTs + rtt/2)`) come from `PONG`.
 - Every incoming frame goes through `parseServerMessage`; every outgoing frame through `ClientMessageSchema` (invalid messages are not sent).
 - Close codes: 4001/4002/4003/4005 are final (no retry); 4004 with a saved token drops the token and retries; 4006 and network drops retry after 1, 2, 4, 8 s.
 - `FIRE` and `PASS_ITEM` are built by `src/game/fire.ts` and unit-tested against the shared schemas. FIRE needs a GPS fix (`pos` is required); demo mode substitutes the origin.
-- Not in protocol v0.1, so NOT sent to the Worker yet (held back in `PENDING_TYPES`): `POS`, `RELOAD`, `PICKUP`, `USE_ITEM`, `READY`, `SET_SETTINGS`, `START_MATCH`, `HOST_CTRL`. Server events `PHASE`, `STATE`, `REVEAL`, `HIT_RESULT`, `DAMAGE`, `KILL_FEED`, `ELIMINATED`, `ITEM_RECEIVED`, `ZONE_WARN`, `MATCH_END` are typed locally exactly as C planned and only the offline `MockTransport` produces them (`?room=CODE` switches to the real server).
-- FIRE requires a GPS fix (C): accuracy <= 40 m and not older than 10 s (C: longer lets drift break wall line-of-sight; to become `hitValidation.maxGpsAgeMs`). Without one the button stays on but shows "Waiting for GPS fix" and nothing is sent. Position is lightly smoothed (accuracy-weighted). Mock GPS exists only when `import.meta.env.DEV`.
-- There is no score message, so Kills / Team score are derived from `KILL_FEED` (killer = me or a teammate counts for "us").
+- Gameplay messages (`POS` adaptive at `STATE.posRateMs`, `RELOAD`, `USE_ITEM`, `SWAP_WEAPON`, `CLIENT_STATUS`) and server events (`LOBBY_STATE`, `PHASE`, `STATE`, `REVEAL`, `HIT_RESULT`, `DAMAGE`, `KILL_FEED`, `ELIMINATED`, `ITEM_RECEIVED`, `ZONE_WARN`, `MATCH_END`) all use the schemas from `@campus/shared` v0.3.
+- FIRE requires a GPS fix (C): accuracy <= 40 m and not older than `hitValidation.maxGpsAgeMs` (10 s). Without one the button stays on but shows "Waiting for GPS fix" (or "GPS stale") and nothing is sent. Position is lightly smoothed (accuracy-weighted). Mock GPS exists only when `import.meta.env.DEV`.
+- Kills and team score update authoritatively from `STATE.score` in live matches, falling back to `KILL_FEED` derivation in offline demo mode.
 - Dev page `?echo` (issue #11): connects to `ECHO00`, shows state, RTT, offset and a raw frame log, sends `ECHO`.
 
 ## 6. Open questions
@@ -56,6 +56,7 @@ See `docs/status/D.md`.
 
 ## Changelog
 - v0.1 draft.
+- v0.7: Aligned client network/state/balance with `03-protocol.md` v0.3 and `balance.json` v0.2.1 (`maxGpsAgeMs`, adaptive `POS`, `CLIENT_STATUS`, `STATE.score`, all `@campus/shared` message schemas).
 - v0.6: CHANGE-001 messages: real `STATE` (both weapons, items, teammates, swap window; validated), `SWAP_WEAPON {seq, ts, to}`; GPS reuse limit 10 s (C's recommendation); "GPS stale" label.
 - v0.5: protocol v0.2 (`claim.ai`, `SWAP_WEAPON {seq,to}`, `HIT_RESULT.mode`), balance v0.2 keys, and Account A's HUD design pack applied.
 - v0.4: server events and pending client messages now mirror Account C's planned shapes; GPS rule (fix <= 40 m and <= 15 s old, mock GPS dev-only); scores derived from KILL_FEED.
