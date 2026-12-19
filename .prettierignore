@@ -3,6 +3,9 @@ dist/
 .wrangler/
 coverage/
 pnpm-lock.yaml
+apps/client/public/mediapipe/
+apps/client/public/models/
+*.geojson
 AGENTS.md
 README.md
 extracted_master_roadmap.txt

@@ -8,7 +8,8 @@ import {
 
 export type ZoneType = "start" | "hide" | "battle" | "safe" | "restricted";
 export type WallKind = "solid" | "glass" | "fence";
-export type NodeKind = "spawn" | "hide_spot" | "loot" | "landmark" | "objective" | "choke" | "junction";
+export type NodeKind =
+  "spawn" | "hide_spot" | "loot" | "landmark" | "objective" | "choke" | "junction";
 export type EdgeKind = "path" | "stairs" | "road";
 
 export interface MapMeta {

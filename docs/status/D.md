@@ -1,11 +1,16 @@
 # Status - Account D
-Updated: 2026-12-19 (CHANGE-001 STATE/SWAP_WEAPON applied, GPS 10 s)
+Updated: 2026-12-20 (aligned with @campus/shared protocol v0.3 & balance.json v0.2.1; ESLint/Prettier fixed)
 
 ## Done
+- Protocol v0.3 + balance v0.2.1 alignment:
+  - Removed `PENDING_TYPES` gate and local hand-rolled event shapes in `apps/client/src/game/{net,types,state,balance}.ts`; `WsTransport` now sends & receives all `@campus/shared` v0.3 messages (`POS`, `RELOAD`, `USE_ITEM`, `PICKUP`, `READY`, `ACK_RULES`, `SET_SETTINGS`, `START_MATCH`, `HOST_CTRL`, `CLIENT_STATUS`, `LOBBY_STATE`, `PHASE`, `STATE`, `REVEAL`, `DAMAGE`, `KILL_FEED`, `ELIMINATED`, `ITEM_RECEIVED`, `ZONE_WARN`, `MATCH_END`).
+  - `GPS_MAX_AGE_MS` and `PING_MS` read directly from `BALANCE.hitValidation.maxGpsAgeMs` and `BALANCE.network.pingIntervalMs`.
+  - Adaptive `POS` loop dynamically adjusts to `STATE.posRateMs` (`1000` / `3000 ms`); `STATE.score` updates `kills` & `teamScore` authoritatively; `CLIENT_STATUS` reports AI online/offline and tab visibility changes (R-97).
+  - Fixed ESLint (`sw.js`, `setup.mjs`, `app.tsx`, `state.ts`) and Prettier formatting across `apps/client`. 19 tests pass.
 - CHANGE-001: real `STATE` (both weapons, items, swap window) drives HP, ammo of both weapons, slot and swap lock; `SWAP_WEAPON` now carries `ts`; GPS reuse limit 10 s with a "GPS stale" label. 17 tests pass.
 - Protocol/balance v0.2: `claim.ai`, `SWAP_WEAPON {seq,to}`, `HIT_RESULT.mode` come from `@campus/shared`; weapons `rifle`/`sidearm`, loadout and per-role reserve from `balance.json`; swap cancels reload and ignores FIRE for `swapMs`.
 - HUD reskin from `docs/design` (A's pack): 844x390 stage scaled with one transform, squad hexes, top bar, radar, weapon swap, health bar, reticle states, held rifle + muzzle flash/recoil, ring buttons, FIRE with pulse only while locked. Transform/opacity only; reduced-motion respected. No distance stat. 15 tests pass.
-- Local server-event types and the mock server now mirror C's planned messages (PHASE, STATE, REVEAL, HIT_RESULT, DAMAGE, KILL_FEED, ELIMINATED, ITEM_RECEIVED, ZONE_WARN, MATCH_END); pending client messages (POS, RELOAD, USE_ITEM, PICKUP, SWAP_WEAPON) are held back from the real Worker until they are in @campus/shared.
+- Local server-event types and the mock server now mirror C's protocol v0.3 schemas (`LOBBY_STATE`, `PHASE`, `STATE`, `REVEAL`, `HIT_RESULT`, `DAMAGE`, `KILL_FEED`, `ELIMINATED`, `ITEM_RECEIVED`, `ZONE_WARN`, `MATCH_END`) imported directly from `@campus/shared`.
 - GPS rule from C: FIRE needs a fresh fix (<= 40 m, <= 15 s old), shows "Waiting for GPS fix"; mock GPS dev-only; positions lightly smoothed. 15 tests pass.
 - Rules v0.2 (A): two weapon slots with ONE swap button (Rifle <-> Sidearm, `SWAP_WEAPON`); FIRE always enabled (no lock -> claim `hasTarget:false`); AI-offline chip + `ai:"offline"` claim; effects reworked to transform/opacity only (no blur, no big shadows, 150 ms flash). Colours/look NOT touched; waiting for the reskin pack. 12 tests pass.
 - Landscape HUD ported to `apps/client` (Vite + Preact + TS): camera, lock logic, Fire/Reload/Gun 1-2/Scope/Medic, team panel, scores, travel, mini map, hit/damage feedback, demo mode with an offline mock server.
@@ -28,6 +33,4 @@ Updated: 2026-12-19 (CHANGE-001 STATE/SWAP_WEAPON applied, GPS 10 s)
 ## Questions for other accounts
 1. (A) R-H2 puts the weapon swap above the health bar, but design-tokens.json / the style guide put it left-middle. I followed the tokens. Which is right?
 2. (A) Sidearm view art is TODO (rifle shown smaller). The reveal countdown is estimated on the client (no server value). Add `nextRevealAt`?
-3. (A/C) Score: waiting for `score` in STATE (C's proposal for protocol v0.3). The top bar shows only my kills until then. Please also add `hitValidation.maxGpsAgeMs` (I use 10 s).
-4. (C) Still held back from the real Worker (not in @campus/shared): POS, RELOAD, USE_ITEM, PICKUP. The PHASE, REVEAL, DAMAGE, KILL_FEED, ELIMINATED, ITEM_RECEIVED, ZONE_WARN and MATCH_END events exist only as local mock shapes.
-5. (owner) Pages URL for C's `ALLOWED_ORIGINS`: not created yet (issue #12). `pnpm-lock.yaml` is part of my PR.
+3. (owner) Pages URL for C's `ALLOWED_ORIGINS`: not created yet (issue #12).
