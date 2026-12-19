@@ -6,6 +6,13 @@ Updated: 2026-12-19
 - Pilot uses only OpenStreetMap node positions (Mess, Bus Parking verified against OSM; Canteen is a way centroid). Zone and wall shapes are synthetic test geometry, labelled as such. Walls are one solid, one glass, one fence so C can test shot pass-through (briefing asked for 3 solid).
 - Verified: C's `flattenCampusMap`, `findZoneTypeAt`, `crossesSolidWall` read the pilot; hash recomputed independently in Python matches.
 
+## Update 2026-12-20
+- `maps/campus-v1.geojson` (draft-unverified, 325 KB): 79 building `safe` zones + `solid` walls, restricted zones (NH-62, hospital, 2 bus yards, 2 parking lots with guessed extents, 2 gate buffers), start zone (Cricket Ground), 7 hide zones, 4 spawns, 8 hide spots, 12 loot, 5 landmarks, scopes `classic`, `small_core`, `small_west`, walking graph (88 nodes, 101 edges, connected). `meta.source` = "traced from map screenshots, unverified"; `meta.status` = "draft-unverified".
+- Moved to the outside edge (old position in `origLngLat`): Central Library (40), Canteen (83), Near Bus Parking (89), West Crossing (64). Dropped (inside restricted zones): planner nodes 3, 26, 30, 45, 46, 52, 65, 90, 93.
+- Validator: node inside a building footprint or restricted zone is an error (names the node); draft warning; zone overlap, graph, edge-crossing and completeness warnings. 13 tests pass.
+- Planner page updated with a Plan tab and map overlay of the proposal. List: `maps/PROPOSAL-campus-v1.md`.
+- Waiting on owner: approval of the proposal (start zone, hide, loot, scopes) and the open decisions at the end of the proposal file.
+
 ## Next
 - #32 decision (repo visibility and data source) unblocks the real map: planner data to `campus-v1` conversion (export script), then game layers, walls, validator extensions, golden GPS walk.
 

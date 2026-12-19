@@ -72,3 +72,93 @@ test("server helpers (C) read the pilot: zones, LOS and walls", () => {
   assert.equal(flat.solidWalls.length, 1);
   assert.equal(flat.allWalls.length, 3);
 });
+
+// ---------------------------------------------------------------- campus-v1 (draft)
+const campusPath = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "campus-v1.geojson");
+const loadCampus = () => JSON.parse(readFileSync(campusPath, "utf8"));
+const byId = (m, id) => m.features.find((f) => f.properties.id === id);
+const centroid = (ring) => {
+  const pts = ring.slice(0, -1);
+  return [
+    pts.reduce((s, p) => s + p[0], 0) / pts.length,
+    pts.reduce((s, p) => s + p[1], 0) / pts.length,
+  ];
+};
+
+test("campus-v1 has no errors and warns that it is a draft", async () => {
+  const r = await validateMap(loadCampus());
+  assert.deepEqual(r.errors, []);
+  assert.ok(r.warnings.some((w) => /meta\.status is draft-unverified/.test(w)));
+  assert.ok(!r.warnings.some((w) => /only \d+ (spawn|hide)/.test(w)));
+});
+
+test("campus-v1 meta states its source honestly", () => {
+  const m = loadCampus();
+  assert.equal(m.meta.source, "traced from map screenshots, unverified");
+  assert.equal(m.meta.status, "draft-unverified");
+});
+
+test("a node moved into a building fails and names the node", async () => {
+  const m = loadCampus();
+  const safe = m.features.find(
+    (f) => f.properties.layer === "zones" && f.properties.type === "safe",
+  );
+  byId(m, "n_landmark_canteen").geometry.coordinates = centroid(safe.geometry.coordinates[0]).map(
+    (v) => Math.round(v * 1e6) / 1e6,
+  );
+  const r = await validateMap(await reseal(m));
+  assert.ok(
+    r.errors.some((e) => e.includes("n_landmark_canteen") && /building footprint/.test(e)),
+    r.errors.join("\n"),
+  );
+});
+
+test("a node moved into a restricted zone fails and names the node", async () => {
+  const m = loadCampus();
+  const nh = byId(m, "z_restricted_nh62");
+  byId(m, "n_loot_01").geometry.coordinates = centroid(nh.geometry.coordinates[0]).map(
+    (v) => Math.round(v * 1e6) / 1e6,
+  );
+  const r = await validateMap(await reseal(m));
+  assert.ok(
+    r.errors.some((e) => e.includes("n_loot_01") && /restricted zone/.test(e)),
+    r.errors.join("\n"),
+  );
+});
+
+test("a hide_spot inside the start zone fails", async () => {
+  const m = loadCampus();
+  byId(m, "n_hide_01").geometry.coordinates = byId(m, "n_spawn_01").geometry.coordinates;
+  const r = await validateMap(await reseal(m));
+  assert.ok(
+    r.errors.some((e) => e.includes("n_hide_01") && /start zone/.test(e)),
+    r.errors.join("\n"),
+  );
+});
+
+test("server helpers (C) read campus-v1: start, hide, safe, restricted, walls", () => {
+  const m = loadCampus();
+  const flat = flattenCampusMap(m);
+  const at = (id) => {
+    const [lng, lat] = byId(m, id).geometry.coordinates;
+    return findZoneTypeAt(flat, { lat, lng });
+  };
+  assert.equal(at("n_spawn_01"), "start");
+  assert.equal(at("n_hide_01"), "hide");
+  assert.equal(at("n_loot_01"), "battle");
+  const nh = byId(m, "z_restricted_nh62");
+  const [nlng, nlat] = centroid(nh.geometry.coordinates[0]);
+  assert.equal(findZoneTypeAt(flat, { lat: nlat, lng: nlng }), "restricted");
+  const safe = m.features.find((f) => f.properties.id === "z_safe_bld_043");
+  const [slng, slat] = centroid(safe.geometry.coordinates[0]);
+  assert.equal(findZoneTypeAt(flat, { lat: slat, lng: slng }), "safe");
+  const segs = m.features
+    .filter((f) => f.properties.layer === "walls" && f.properties.kind === "solid")
+    .reduce((n, f) => n + f.geometry.coordinates.length - 1, 0);
+  assert.equal(flat.solidWalls.length, segs);
+  // a shot from far west of a building through its centre to far east is blocked
+  const w = safe.geometry.coordinates[0].map((p) => p[0]);
+  const west = { lat: slat, lng: Math.min(...w) - 0.0004 };
+  const east = { lat: slat, lng: Math.max(...w) + 0.0004 };
+  assert.equal(crossesSolidWall(flat, west, east), true);
+});
