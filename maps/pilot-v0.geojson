@@ -1,0 +1,182 @@
+{
+  "type": "FeatureCollection",
+  "meta": {
+    "id": "pilot-v0",
+    "version": "0.1.0",
+    "origin": {
+      "lat": 26.149342,
+      "lng": 73.045585
+    },
+    "bbox": [73.045865, 26.146905, 73.049495, 26.149432],
+    "attribution": "Node positions: (c) OpenStreetMap contributors, ODbL 1.0. Zone and wall shapes: synthetic pilot test geometry, not survey data.",
+    "hash": "a9918a2f35b90e1cd97cd32bc3c4424cf44cee8cc13125e46bca8e48c024b226"
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "zones",
+        "id": "z_battle_01",
+        "type": "battle",
+        "name": "Pilot play area (synthetic)",
+        "rules": {}
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [73.046265, 26.146986],
+            [73.048705, 26.146986],
+            [73.049105, 26.147347],
+            [73.049105, 26.148936],
+            [73.048705, 26.149297],
+            [73.046265, 26.149297],
+            [73.045865, 26.148936],
+            [73.045865, 26.147347],
+            [73.046265, 26.146986]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "zones",
+        "id": "z_restricted_01",
+        "type": "restricted",
+        "name": "Pilot highway strip, stand-in for NH-62 (synthetic)",
+        "rules": {}
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [73.048935, 26.146905],
+            [73.049495, 26.146905],
+            [73.049495, 26.149432],
+            [73.048935, 26.149432],
+            [73.048935, 26.146905]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "walls",
+        "id": "w_pilot_01",
+        "kind": "solid",
+        "note": "PILOT synthetic solid wall between Mess and Volleyball Court"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [73.046127, 26.14809],
+          [73.046447, 26.14809]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "walls",
+        "id": "w_pilot_02",
+        "kind": "glass",
+        "note": "PILOT synthetic glass wall south of Central Library"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [73.04728, 26.148739],
+          [73.04768, 26.148739]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "walls",
+        "id": "w_pilot_03",
+        "kind": "fence",
+        "note": "PILOT synthetic fence north of Canteen"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [73.047237, 26.147737],
+          [73.047637, 26.147737]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "nodes",
+        "id": "n_landmark_mess",
+        "kind": "landmark",
+        "name": "JIET Mess",
+        "tags": ["osm:node/13483505553", "food"]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [73.046267, 26.148221]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "nodes",
+        "id": "n_landmark_canteen",
+        "kind": "landmark",
+        "name": "JIET Canteen",
+        "tags": ["osm:way/1502223850", "food"]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [73.047437, 26.147511]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "nodes",
+        "id": "n_landmark_volleyball",
+        "kind": "landmark",
+        "name": "Volleyball Court",
+        "tags": ["sport"]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [73.046279, 26.147959]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "nodes",
+        "id": "n_landmark_bus_parking",
+        "kind": "landmark",
+        "name": "JIET Bus Parking",
+        "tags": ["osm:node/13483505554", "parking"]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [73.048708, 26.147348]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "nodes",
+        "id": "n_landmark_library",
+        "kind": "landmark",
+        "name": "Central Library",
+        "tags": ["calibration"]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [73.04748, 26.148938]
+      }
+    }
+  ]
+}
