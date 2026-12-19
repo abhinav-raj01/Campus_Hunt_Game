@@ -1,0 +1,30 @@
+/* Campus Hunt HUD theme v1.0 (Account A), copied from docs/design/reskin/hud-theme.css. Effects: transform/opacity only.
+   D changes: .hud-stage is transparent (the live camera is behind it) and ignores pointer events except on controls. */
+:root{--cyan:#38D6FF;--ice:#DFF7FF;--muted:#7FC4DE;--mag:#FF3D81;--mag-soft:#FF7BA8;--panel:rgba(3,14,28,.66)}
+.hud-stage{position:relative;width:844px;height:390px;overflow:hidden;transform-origin:0 0;font-family:'Rajdhani','Arial Narrow',sans-serif;color:var(--ice);
+ pointer-events:none}
+.hud-stage *{box-sizing:border-box}
+.hud-a{position:absolute}
+.hud-vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 60%,rgba(0,3,10,.6) 100%)}
+.mi{font:600 9px/1 'Rajdhani';letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.o{font-family:'Orbitron',sans-serif;font-weight:700}
+.ic{fill:none;stroke:#8FE8FF;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cb{position:absolute;border:0;background:none;padding:0;cursor:pointer;color:var(--ice);font:inherit;pointer-events:auto;touch-action:none}
+.cb>*{position:absolute}
+.cb::before{content:"";position:absolute;inset:-6px} /* 44-48 px hit area */
+.hbar{background:repeating-linear-gradient(-62deg,rgba(56,214,255,.18) 0 5px,transparent 5px 9px)}
+.hfill{background:repeating-linear-gradient(-62deg,var(--cyan) 0 5px,transparent 5px 9px)}
+.hfill.low{background:repeating-linear-gradient(-62deg,var(--mag) 0 5px,transparent 5px 9px)} /* below 35% */
+/* animation hooks */
+.sweep{animation:spin 6s linear infinite;will-change:transform}
+.ring-spin{animation:spin 40s linear infinite;will-change:transform}
+.fire-pulse{animation:pulse 1.8s ease-out infinite;will-change:transform,opacity} /* only while locked */
+.rc{transform-origin:50% 100%}
+.go .rc{animation:recoil .16s ease-out}          /* add class "go" to .hud-stage for ~160 ms on each FIRE */
+.go .fl{animation:flash .14s ease-out}
+.fl{opacity:0;pointer-events:none}                 /* muzzle flash layer, hidden when idle */
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%{transform:scale(.92);opacity:.7}100%{transform:scale(1.22);opacity:0}}
+@keyframes recoil{0%{transform:translateY(0)}30%{transform:translateY(7px)}100%{transform:translateY(0)}}
+@keyframes flash{0%{opacity:1;transform:scale(.6)}100%{opacity:0;transform:scale(1.5)}}
+@media (prefers-reduced-motion:reduce){.sweep,.ring-spin,.fire-pulse,.go .rc,.go .fl{animation:none}}
