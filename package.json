@@ -13,6 +13,7 @@
     "format": "prettier --write .",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
+    "bots": "pnpm --filter @campus/bots build && pnpm --filter @campus/bots start --",
     "validate-map": "pnpm --filter @campus/validate-map --if-present validate"
   },
   "devDependencies": {

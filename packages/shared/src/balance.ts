@@ -75,6 +75,7 @@ export const BalanceSchema = z.object({
     coneMaxDeg: z.number().positive(),
     rangeToleranceUsesGpsErr: z.boolean(),
     maxExtrapolationMs: z.number().int().nonnegative(),
+    maxGpsAgeMs: z.number().int().positive().default(10000),
     claimMaxAgeMs: z.number().int().positive(),
     claimMinConf: z.number().min(0).max(1),
     minBboxHeightFraction: z.number().min(0).max(1),
@@ -134,10 +135,16 @@ export const BalanceSchema = z.object({
       teamSizeRange: z.tuple([z.number().int().positive(), z.number().int().positive()]),
       killLimit: z.number().int().positive(),
       durationSec: z.number().int().positive(),
+      durationSecRange: z
+        .tuple([z.number().int().positive(), z.number().int().positive()])
+        .default([600, 1800]),
     }),
     solo: z.object({
       playersRange: z.tuple([z.number().int().positive(), z.number().int().positive()]),
       durationSec: z.number().int().positive(),
+      durationSecRange: z
+        .tuple([z.number().int().positive(), z.number().int().positive()])
+        .default([300, 900]),
     }),
   }),
   safety: z.object({

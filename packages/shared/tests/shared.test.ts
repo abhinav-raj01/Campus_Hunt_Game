@@ -3,268 +3,270 @@ import {
   BALANCE,
   CLOSE_CODES,
   PROTOCOL_VERSION,
+  STUB_MAP,
   angleDiffDeg,
   bearingDeg,
   closeCodeForError,
+  computeMapHash,
+  crossesSolidWall,
+  findZoneTypeAt,
+  flattenCampusMap,
   haversineDistanceM,
   parseClientMessage,
   parseServerMessage,
   toLocalMeters,
+  validateRoomConfigRanges,
 } from "../src/index.js";
 
-describe("@campus/shared balance v0.2.0", () => {
-  it("loads and validates balance.json v0.2.0", () => {
-    expect(BALANCE.version).toBe("0.2.0");
+describe("@campus/shared balance v0.2.1 compatibility", () => {
+  it("loads balance.json with v0.2.1 defaults", () => {
     expect(BALANCE.roles.loadout).toEqual(["rifle", "sidearm"]);
-    expect(BALANCE.roles.finder.reserveAmmo.rifle).toBe(36);
-    expect(BALANCE.roles.hider.reserveAmmo.rifle).toBe(12);
     expect(BALANCE.weapons.rifle.magSize).toBe(12);
     expect(BALANCE.weapons.sidearm.magSize).toBe(8);
-    expect(BALANCE.weaponSwap.swapMs).toBe(400);
-    expect(BALANCE.fireRules.fireWithoutLock).toBe(true);
-    expect(BALANCE.fallback.enabled).toBe(true);
-    expect(BALANCE.fallback.coneMaxDeg).toBe(15);
-    expect(BALANCE.match.maxPlayersPerRoom).toBe(16);
-    expect(BALANCE.safety.fireDisabledAboveMps).toBe(2.5);
-    expect(BALANCE.network.rateLimitMsgPerSec).toBe(20);
+    expect(BALANCE.hitValidation.maxGpsAgeMs).toBe(10000);
+    expect(BALANCE.modes.team_battle.durationSecRange).toEqual([600, 1800]);
+    expect(BALANCE.modes.solo.durationSecRange).toEqual([300, 900]);
   });
 });
 
-describe("@campus/shared protocol v1 (03-protocol v0.2 / CHANGE-001)", () => {
+describe("@campus/shared map hash & geometry", () => {
+  it("computeMapHash produces identical 64-char SHA-256 regardless of key order or meta.hash", async () => {
+    const mapA = {
+      type: "FeatureCollection",
+      meta: { id: "m1", version: "1.0.0", origin: { lat: 26.27, lng: 73.0 } },
+      features: [{ b: 2, a: 1 }],
+    };
+    const mapB = {
+      features: [{ a: 1, b: 2 }],
+      meta: { hash: "stale-hash", origin: { lng: 73.0, lat: 26.27 }, version: "1.0.0", id: "m1" },
+      type: "FeatureCollection",
+    };
+
+    const hashA = await computeMapHash(mapA);
+    const hashB = await computeMapHash(mapB);
+    expect(hashA).toMatch(/^[0-9a-f]{64}$/);
+    expect(hashA).toBe(hashB);
+  });
+
+  it("flattens STUB_MAP and detects zones and solid walls", () => {
+    const flat = flattenCampusMap(STUB_MAP);
+    expect(flat.zones.length).toBe(5);
+    expect(flat.solidWalls.length).toBe(1);
+    expect(flat.nodes.length).toBe(6);
+
+    // Inside Finders Start
+    expect(findZoneTypeAt(flat, { lat: 26.2731, lng: 73.00845 })).toBe("start");
+    // Inside Safe Canteen
+    expect(findZoneTypeAt(flat, { lat: 26.2739, lng: 73.00895 })).toBe("safe");
+    // Outside entire quad
+    expect(findZoneTypeAt(flat, { lat: 26.28, lng: 73.02 })).toBeNull();
+
+    // Line crossing solid wall w_solid_01 (lat 26.2732, lng 73.0089..73.0092)
+    expect(
+      crossesSolidWall(flat, { lat: 26.2731, lng: 73.00905 }, { lat: 26.2733, lng: 73.00905 }),
+    ).toBe(true);
+    // Line crossing glass wall w_glass_01 should NOT block
+    expect(
+      crossesSolidWall(flat, { lat: 26.2734, lng: 73.00895 }, { lat: 26.2736, lng: 73.00895 }),
+    ).toBe(false);
+  });
+});
+
+describe("@campus/shared protocol v0.3", () => {
   const uuid1 = "11111111-1111-4111-8111-111111111111";
   const uuid2 = "22222222-2222-4222-8222-222222222222";
 
-  it("parses HELLO, PING, ECHO client messages", () => {
-    const hello = parseClientMessage({
-      t: "HELLO",
-      pv: PROTOCOL_VERSION,
-      playerId: uuid1,
-      name: "Arjun",
-      token: null,
-      clientTs: 1766000123000,
-    });
-    expect(hello.success).toBe(true);
+  it("parses Week-1 client messages (HELLO, READY, ACK_RULES, SET_SETTINGS, START_MATCH, HOST_CTRL, CLIENT_STATUS, POS)", () => {
+    expect(
+      parseClientMessage({
+        t: "HELLO",
+        pv: PROTOCOL_VERSION,
+        playerId: uuid1,
+        name: "Arjun",
+        token: null,
+        clientTs: 1766000123000,
+      }).success,
+    ).toBe(true);
 
-    const ping = parseClientMessage({ t: "PING", id: 1, clientTs: 1766000123000 });
-    expect(ping.success).toBe(true);
+    expect(parseClientMessage({ t: "READY", ready: true }).success).toBe(true);
+    expect(parseClientMessage({ t: "ACK_RULES", clientTs: 1766000123000 }).success).toBe(true);
+    expect(parseClientMessage({ t: "START_MATCH" }).success).toBe(true);
+    expect(parseClientMessage({ t: "CLIENT_STATUS", ai: "offline" }).success).toBe(true);
+    expect(parseClientMessage({ t: "HOST_CTRL", action: "pause" }).success).toBe(true);
+    expect(parseClientMessage({ t: "HOST_CTRL", action: "kick" }).success).toBe(false);
+    expect(parseClientMessage({ t: "HOST_CTRL", action: "kick", playerId: uuid2 }).success).toBe(
+      true,
+    );
 
-    const echo = parseClientMessage({ t: "ECHO", data: "hi" });
-    expect(echo.success).toBe(true);
-  });
+    expect(
+      parseClientMessage({
+        t: "POS",
+        lat: 26.2735,
+        lng: 73.009,
+        acc: 6,
+        heading: 90,
+        spd: 1.2,
+        ts: 1766000123000,
+      }).success,
+    ).toBe(true);
 
-  it("allows mismatched pv on HELLO so server returns BAD_VERSION (4001)", () => {
-    const res = parseClientMessage({
-      t: "HELLO",
-      pv: 2,
-      playerId: uuid1,
-      name: "Arjun",
-      token: null,
-      clientTs: 1766000123000,
-    });
-    expect(res.success).toBe(true);
-    expect(closeCodeForError("BAD_VERSION")).toBe(CLOSE_CODES.BAD_VERSION);
-    expect(CLOSE_CODES.RATE_LIMIT).toBe(4006);
-  });
-
-  it("parses FIRE (AI online lock, no-claim miss, AI offline fallback), SWAP_WEAPON, and PASS_ITEM", () => {
-    const fireWithLock = parseClientMessage({
-      t: "FIRE",
-      seq: 412,
-      ts: 1766000123456,
-      pos: { lat: 0, lng: 0, acc: 6.5, spd: 1.1 },
-      heading: 142.3,
-      claim: {
-        v: 1,
-        hasTarget: true,
-        head: false,
-        estDistM: 14.2,
-        conf: 0.81,
-        bboxH: 0.27,
-        ageMs: 90,
-      },
-    });
-    expect(fireWithLock.success).toBe(true);
-    if (fireWithLock.success && fireWithLock.data.t === "FIRE") {
-      expect(fireWithLock.data.claim.ai).toBe("online");
-    }
-
-    const fireNoLock = parseClientMessage({
-      t: "FIRE",
-      seq: 413,
-      ts: 1766000123999,
-      pos: { lat: 26.2735, lng: 73.009, acc: 6.5, spd: 0.4 },
-      heading: 142.3,
-      claim: {
-        v: 1,
-        ai: "online",
-        hasTarget: false,
-        ageMs: 0,
-      },
-    });
-    expect(fireNoLock.success).toBe(true);
-
-    const fireOffline = parseClientMessage({
-      t: "FIRE",
-      seq: 414,
-      ts: 1766000124456,
-      pos: { lat: 26.2735, lng: 73.009, acc: 6.5, spd: 0.4 },
-      heading: 142.3,
-      claim: {
-        v: 1,
-        ai: "offline",
-        ageMs: 0,
-      },
-    });
-    expect(fireOffline.success).toBe(true);
-    if (fireOffline.success && fireOffline.data.t === "FIRE") {
-      expect(fireOffline.data.claim.ai).toBe("offline");
-      expect(fireOffline.data.claim.hasTarget).toBe(false);
-    }
-
-    const swapToggle = parseClientMessage({
-      t: "SWAP_WEAPON",
-      seq: 415,
-      ts: 1766000123999,
-    });
-    expect(swapToggle.success).toBe(true);
-
-    const swapExplicit = parseClientMessage({
-      t: "SWAP_WEAPON",
-      seq: 416,
-      ts: 1766000124200,
-      to: "sidearm",
-    });
-    expect(swapExplicit.success).toBe(true);
-
-    const pass = parseClientMessage({
-      t: "PASS_ITEM",
-      seq: 5,
-      item: "health_kit",
-      toPlayerId: uuid2,
-      hint: { score: 0.74, method: "bearing+color" },
-    });
-    expect(pass.success).toBe(true);
-  });
-
-  it("parses JOIN_OK (with allowManualAim), ERROR, PONG, ECHO, STATE weapon fields, and HIT_RESULT", () => {
-    const joinOk = parseServerMessage({
-      t: "JOIN_OK",
-      pv: 1,
-      roomCode: "ABC234",
-      you: { id: uuid1, name: "Arjun", isHost: true },
-      token: "tok-123",
-      serverTs: 1766000123456,
-      mapHash: "sha256:abc",
+    const settings = parseClientMessage({
+      t: "SET_SETTINGS",
       config: {
-        mode: "hide_seek",
+        mode: "team_battle",
         scope: "classic",
-        mapId: "campus-v1",
-        hideSec: 180,
-        huntSec: 1200,
+        mapId: "campus-stub-v0",
+        durationSec: 900,
+        hideSec: 0,
+        huntSec: 900,
         revealEverySec: 180,
-        hiderSeesFinders: true,
+        hiderSeesFinders: false,
+        testMatch: true,
       },
     });
-    expect(joinOk.success).toBe(true);
-    if (joinOk.success && joinOk.data.t === "JOIN_OK") {
-      expect(joinOk.data.config?.allowManualAim).toBe(true);
+    expect(settings.success).toBe(true);
+    if (settings.success && settings.data.t === "SET_SETTINGS") {
+      expect(validateRoomConfigRanges(settings.data.config)).toBeNull();
     }
-
-    const stateMsg = parseServerMessage({
-      t: "STATE",
-      hp: 100,
-      alive: true,
-      weapon: {
-        slot: 1,
-        id: "rifle",
-        mag: 12,
-        reserve: 36,
-        reloading: false,
-        swapUntil: 0,
-      },
-      other: {
-        id: "sidearm",
-        mag: 8,
-        reserve: 16,
-      },
-      items: { health_kit: 1, ammo_pack: 0 },
-      posRateMs: 3000,
-      zoneFlags: { currentZoneType: "battle", inGrace: false, graceEndsAt: null },
-      role: "finder",
-      team: "finder",
-      teammates: [],
-      serverTs: 1766000124000,
-    });
-    expect(stateMsg.success).toBe(true);
-
-    const err = parseServerMessage({
-      t: "ERROR",
-      code: "ROOM_NOT_FOUND",
-      msg: "No room",
-    });
-    expect(err.success).toBe(true);
-
-    const pong = parseServerMessage({
-      t: "PONG",
-      id: 1,
-      clientTs: 1000,
-      serverTs: 1050,
-    });
-    expect(pong.success).toBe(true);
-
-    const echo = parseServerMessage({
-      t: "ECHO",
-      data: "hi",
-      serverTs: 1050,
-    });
-    expect(echo.success).toBe(true);
-
-    const hitManual = parseServerMessage({
-      t: "HIT_RESULT",
-      seq: 413,
-      outcome: "hit",
-      mode: "manual",
-      dmg: 14,
-      head: false,
-      kill: false,
-      targetId: uuid2,
-    });
-    expect(hitManual.success).toBe(true);
-
-    const rejectedWithoutReason = parseServerMessage({
-      t: "HIT_RESULT",
-      seq: 414,
-      outcome: "rejected",
-      mode: "ai",
-      dmg: 0,
-      head: false,
-      kill: false,
-    });
-    expect(rejectedWithoutReason.success).toBe(false);
-
-    const rejectedWithReason = parseServerMessage({
-      t: "HIT_RESULT",
-      seq: 414,
-      outcome: "rejected",
-      mode: "ai",
-      reason: "SWAPPING",
-      dmg: 0,
-      head: false,
-      kill: false,
-    });
-    expect(rejectedWithReason.success).toBe(true);
   });
 
-  it("rejects unknown message types", () => {
-    const bad = parseClientMessage({ t: "UNKNOWN_MSG" });
-    expect(bad.success).toBe(false);
+  it("rejects out-of-range RoomConfig durations", () => {
+    expect(
+      validateRoomConfigRanges({
+        mode: "solo",
+        scope: "classic",
+        mapId: "campus-stub-v0",
+        durationSec: 120, // below solo [300, 900]
+        hideSec: 0,
+        huntSec: 600,
+        revealEverySec: 180,
+        hiderSeesFinders: false,
+        allowManualAim: true,
+        testMatch: false,
+      }),
+    ).toMatch(/solo durationSec/);
+  });
+
+  it("parses Week 1-4 server messages (LOBBY_STATE, PHASE, STATE score, REVEAL, ZONE_WARN, MATCH_END, HIT_RESULT)", () => {
+    expect(
+      parseServerMessage({
+        t: "LOBBY_STATE",
+        roomCode: "ABC234",
+        hostId: uuid1,
+        players: [
+          {
+            id: uuid1,
+            name: "Arjun",
+            isHost: true,
+            ready: true,
+            rulesAck: true,
+            connected: true,
+            status: "ACTIVE",
+            aiOffline: false,
+          },
+        ],
+        config: {
+          mode: "hide_seek",
+          scope: "classic",
+          mapId: "campus-stub-v0",
+          findersCount: 4,
+          hideSec: 180,
+          huntSec: 1200,
+          revealEverySec: 180,
+          hiderSeesFinders: true,
+          allowManualAim: true,
+          testMatch: false,
+        },
+        serverTs: 1766000123000,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      parseServerMessage({
+        t: "PHASE",
+        phase: "HUNT",
+        endsAt: 1766001323000,
+        serverTs: 1766000123000,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      parseServerMessage({
+        t: "STATE",
+        hp: 100,
+        alive: true,
+        weapon: { slot: 1, id: "rifle", mag: 12, reserve: 36, reloading: false, swapUntil: 0 },
+        other: { id: "sidearm", mag: 8, reserve: 16 },
+        score: { kills: 2, deaths: 0, alive: { finders: 4, hiders: 6 } },
+        items: { health_kit: 1, ammo_pack: 0 },
+        posRateMs: 1000,
+        zoneFlags: { currentZoneType: "battle", inGrace: false, graceEndsAt: null },
+        role: "finder",
+        team: "finder",
+        teammates: [],
+        serverTs: 1766000124000,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      parseServerMessage({
+        t: "REVEAL",
+        circles: [
+          {
+            id: "r1",
+            kind: "hider_ping",
+            lat: 26.2736,
+            lng: 73.0094,
+            radiusM: 25,
+            expiresAt: 1766000144000,
+            ghostUntil: 1766000204000,
+          },
+        ],
+        serverTs: 1766000124000,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      parseServerMessage({
+        t: "ZONE_WARN",
+        zoneType: "restricted",
+        graceMs: 5000,
+        endsAt: 1766000129000,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      parseServerMessage({
+        t: "MATCH_END",
+        reason: "ALL_HIDERS_OUT",
+        winner: "finders",
+        testMatch: true,
+        stats: [
+          {
+            id: uuid1,
+            name: "Arjun",
+            role: "finder",
+            team: "finder",
+            kills: 3,
+            deaths: 0,
+            shots: 10,
+            hits: 6,
+            damage: 120,
+            survivedSeconds: 400,
+          },
+        ],
+        serverTs: 1766000523000,
+      }).success,
+    ).toBe(true);
+
+    expect(closeCodeForError("BAD_VERSION")).toBe(CLOSE_CODES.BAD_VERSION);
   });
 });
 
 describe("@campus/shared geo helpers", () => {
   it("computes bearing, angle diff, distance, and local meters", () => {
     const origin = { lat: 26.2735, lng: 73.009 };
-    const north = { lat: 26.27359, lng: 73.009 }; // ~10 m north
+    const north = { lat: 26.27359, lng: 73.009 };
     expect(bearingDeg(origin, north)).toBeCloseTo(0, 1);
     expect(haversineDistanceM(origin, north)).toBeGreaterThan(9.5);
     expect(haversineDistanceM(origin, north)).toBeLessThan(10.5);

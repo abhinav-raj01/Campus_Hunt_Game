@@ -5,9 +5,14 @@ import {
   PROTOCOL_VERSION,
   ROOM_CODE_ALPHABET,
   ROOM_CODE_LENGTH,
+  parseCreateRoomBody,
+  validateRoomConfigRanges,
+  type CreateRoomBody,
+  type RoomConfig,
 } from "@campus/shared";
 import { buildCorsHeaders, isOriginAllowed } from "./cors.js";
 import type { Env } from "./env.js";
+import { staticMapLoader } from "./mapLoader.js";
 import { runDailySupabaseMaintenance } from "./supabase.js";
 
 export { MatchRoom } from "./matchRoom.js";
@@ -27,6 +32,30 @@ function generateRoomCode(): string {
       return code;
     }
   }
+}
+
+function buildInitialConfig(body: CreateRoomBody): RoomConfig {
+  const mode = body?.mode ?? "hide_seek";
+  const durationSec =
+    mode === "team_battle"
+      ? BALANCE.modes.team_battle.durationSec
+      : mode === "solo"
+        ? BALANCE.modes.solo.durationSec
+        : BALANCE.match.huntSec;
+
+  return {
+    mode,
+    scope: body?.scope ?? "classic",
+    mapId: body?.mapId ?? "campus-stub-v0",
+    findersCount: mode === "hide_seek" ? BALANCE.match.hideSeekDefaultFinders : undefined,
+    durationSec,
+    hideSec: mode === "hide_seek" ? BALANCE.match.hideSec : 0,
+    huntSec: mode === "hide_seek" ? BALANCE.match.huntSec : durationSec,
+    revealEverySec: BALANCE.reveal.everySec,
+    hiderSeesFinders: BALANCE.reveal.hiderRadar,
+    allowManualAim: body?.allowManualAim ?? BALANCE.fallback.enabled,
+    testMatch: body?.testMatch ?? false,
+  };
 }
 
 const app = new Hono<{ Bindings: Env }>();
@@ -67,6 +96,41 @@ app.get("/api/health", (c) => {
 });
 
 app.post("/api/rooms", async (c) => {
+  let rawBody: unknown = undefined;
+  const contentLength = c.req.header("Content-Length");
+  if (contentLength && Number(contentLength) > 0) {
+    try {
+      rawBody = await c.req.json();
+    } catch {
+      return c.json({ error: "Invalid JSON body" }, 400);
+    }
+  } else {
+    const text = await c.req.text();
+    if (text.trim().length > 0) {
+      try {
+        rawBody = JSON.parse(text);
+      } catch {
+        return c.json({ error: "Invalid JSON body" }, 400);
+      }
+    }
+  }
+
+  const parsedBody = parseCreateRoomBody(rawBody);
+  if (!parsedBody.success) {
+    return c.json({ error: "Invalid room configuration" }, 400);
+  }
+
+  const config = buildInitialConfig(parsedBody.data);
+  const rangeError = validateRoomConfigRanges(config);
+  if (rangeError) {
+    return c.json({ error: rangeError }, 400);
+  }
+
+  const map = await staticMapLoader.getMap(config.mapId);
+  if (!map) {
+    return c.json({ error: `Unknown mapId: ${config.mapId}` }, 400);
+  }
+
   const roomCode = generateRoomCode();
   const expiresAtMs = Date.now() + BALANCE.match.roomTtlHours * 3600 * 1000;
   const id = c.env.MATCH_ROOM.idFromName(roomCode);
@@ -75,10 +139,10 @@ app.post("/api/rooms", async (c) => {
   await stub.fetch("https://room/internal/init", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ roomCode, mode: "match", expiresAtMs }),
+    body: JSON.stringify({ roomCode, mode: "match", expiresAtMs, config }),
   });
 
-  return c.json({ roomCode, expiresAt: expiresAtMs }, 201);
+  return c.json({ roomCode, expiresAt: expiresAtMs, mapHash: map.mapHash, config }, 201);
 });
 
 app.get("/api/rooms/:code/ws", async (c) => {
