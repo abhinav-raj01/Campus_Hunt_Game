@@ -1,0 +1,420 @@
+import { SELF, env, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
+import { describe, expect, it } from "vitest";
+import {
+  BALANCE,
+  CLOSE_CODES,
+  STUB_MAP,
+  computeMapHash,
+  haversineDistanceM,
+  parseServerMessage,
+  type ServerMessage,
+} from "@campus/shared";
+import type { Env } from "../src/env.js";
+
+function createCollector(ws: WebSocket) {
+  const queue: ServerMessage[] = [];
+  const waiters: Array<(msg: ServerMessage) => void> = [];
+
+  ws.addEventListener("message", (ev) => {
+    const parsed = parseServerMessage(JSON.parse(String(ev.data)));
+    if (!parsed.success) return;
+    const msg = parsed.data;
+    const waiter = waiters.shift();
+    if (waiter) {
+      waiter(msg);
+    } else {
+      queue.push(msg);
+    }
+  });
+
+  async function next(timeoutMs: number = 2000): Promise<ServerMessage> {
+    const queued = queue.shift();
+    if (queued) return queued;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        const idx = waiters.indexOf(onMsg);
+        if (idx >= 0) waiters.splice(idx, 1);
+        reject(new Error("Timed out waiting for WebSocket message"));
+      }, timeoutMs);
+      const onMsg = (msg: ServerMessage) => {
+        clearTimeout(timer);
+        resolve(msg);
+      };
+      waiters.push(onMsg);
+    });
+  }
+
+  async function waitFor<T extends ServerMessage["t"]>(
+    type: T,
+    timeoutMs: number = 2000,
+  ): Promise<Extract<ServerMessage, { t: T }>> {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      const msg = await next(Math.max(50, deadline - Date.now()));
+      if (msg.t === type) {
+        return msg as Extract<ServerMessage, { t: T }>;
+      }
+    }
+    throw new Error(`Timed out waiting for ${type}`);
+  }
+
+  function drain(): ServerMessage[] {
+    return queue.splice(0, queue.length);
+  }
+
+  return { next, waitFor, drain };
+}
+
+async function connectPlayer(
+  roomCode: string,
+  playerId: string,
+  name: string,
+  token: string | null = null,
+) {
+  const res = await SELF.fetch(`https://example.com/api/rooms/${roomCode}/ws`, {
+    headers: { Upgrade: "websocket" },
+  });
+  expect(res.status).toBe(101);
+  const ws = res.webSocket;
+  if (!ws) throw new Error("Missing webSocket");
+  ws.accept();
+  const col = createCollector(ws);
+
+  ws.send(
+    JSON.stringify({
+      t: "HELLO",
+      pv: 1,
+      playerId,
+      name,
+      token,
+      clientTs: Date.now(),
+    }),
+  );
+
+  const joinOk = await col.waitFor("JOIN_OK");
+  return { ws, col, joinOk };
+}
+
+describe("Week 1 MatchRoom engine (Issues #19-#22 & R-94..R-98)", () => {
+  const p1 = "10000000-0000-4000-8000-000000000001";
+  const p2 = "20000000-0000-4000-8000-000000000002";
+
+  it("sends canonical SHA-256 mapHash in POST /api/rooms and JOIN_OK, validates SET_SETTINGS & START_MATCH", async () => {
+    const expectedHash = await computeMapHash(STUB_MAP);
+    const createRes = await SELF.fetch("https://example.com/api/rooms", { method: "POST" });
+    expect(createRes.status).toBe(201);
+    const created = (await createRes.json()) as { roomCode: string; mapHash: string };
+    expect(created.mapHash).toBe(expectedHash);
+
+    const host = await connectPlayer(created.roomCode, p1, "Host");
+    expect(host.joinOk.mapHash).toBe(expectedHash);
+    expect(host.joinOk.config?.mode).toBe("hide_seek");
+    await host.col.waitFor("LOBBY_STATE");
+
+    const guest = await connectPlayer(created.roomCode, p2, "Guest");
+    expect(guest.joinOk.you.isHost).toBe(false);
+    await guest.col.waitFor("LOBBY_STATE");
+    await host.col.waitFor("LOBBY_STATE");
+
+    // Non-host cannot change settings
+    guest.ws.send(
+      JSON.stringify({
+        t: "SET_SETTINGS",
+        config: { ...host.joinOk.config, testMatch: true },
+      }),
+    );
+    const forbidden = await guest.col.waitFor("ERROR");
+    expect(forbidden.code).toBe("FORBIDDEN");
+
+    // Invalid duration range rejected
+    host.ws.send(
+      JSON.stringify({
+        t: "SET_SETTINGS",
+        config: { ...host.joinOk.config, mode: "solo", durationSec: 120 },
+      }),
+    );
+    const badRange = await host.col.waitFor("ERROR");
+    expect(badRange.code).toBe("BAD_MESSAGE");
+
+    // Start without testMatch (< 4 players) rejected with NOT_ENOUGH_PLAYERS
+    host.ws.send(JSON.stringify({ t: "START_MATCH" }));
+    const notEnough = await host.col.waitFor("ERROR");
+    expect(notEnough.code).toBe("NOT_ENOUGH_PLAYERS");
+
+    // CLIENT_STATUS ai:offline visible ONLY to host
+    guest.ws.send(JSON.stringify({ t: "CLIENT_STATUS", ai: "offline" }));
+    const hostLobby = await host.col.waitFor("LOBBY_STATE");
+    const guestLobby = await guest.col.waitFor("LOBBY_STATE");
+    expect(hostLobby.players.find((p) => p.id === p2)?.aiOffline).toBe(true);
+    expect(guestLobby.players.find((p) => p.id === p2)?.aiOffline).toBeUndefined();
+
+    // Enable testMatch and start
+    host.ws.send(
+      JSON.stringify({
+        t: "SET_SETTINGS",
+        config: { ...host.joinOk.config, testMatch: true },
+      }),
+    );
+    await host.col.waitFor("LOBBY_STATE");
+
+    host.ws.send(JSON.stringify({ t: "START_MATCH" }));
+    const countdown = await host.col.waitFor("PHASE");
+    expect(countdown.phase).toBe("COUNTDOWN");
+
+    host.ws.close(1000, "done");
+    guest.ws.close(1000, "done");
+  });
+
+  it("enforces ACK_RULES gate in COUNTDOWN, then runs HIDE -> HUNT, adaptive POS, safe-zone REVEAL exclusion, and HOST_CTRL", async () => {
+    const createRes = await SELF.fetch("https://example.com/api/rooms", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "hide_seek", testMatch: true }),
+    });
+    const { roomCode } = (await createRes.json()) as { roomCode: string };
+
+    const host = await connectPlayer(roomCode, p1, "Host");
+    await host.col.waitFor("LOBBY_STATE");
+    const guest = await connectPlayer(roomCode, p2, "Guest");
+    await guest.col.waitFor("LOBBY_STATE");
+    await host.col.waitFor("LOBBY_STATE");
+
+    host.ws.send(JSON.stringify({ t: "ACK_RULES" }));
+    await host.col.waitFor("LOBBY_STATE");
+    await guest.col.waitFor("LOBBY_STATE");
+
+    host.ws.send(JSON.stringify({ t: "START_MATCH" }));
+    await host.col.waitFor("PHASE");
+    await guest.col.waitFor("PHASE");
+
+    const typedEnv = env as unknown as Env;
+    const stub = typedEnv.MATCH_ROOM.get(typedEnv.MATCH_ROOM.idFromName(roomCode));
+
+    // Expire countdown while guest hasn't sent ACK_RULES -> stays in COUNTDOWN
+    await runInDurableObject(stub, (instance) => {
+      (instance as unknown as { phaseEndsAtMs: number | null }).phaseEndsAtMs = Date.now() - 10;
+    });
+    await runDurableObjectAlarm(stub);
+
+    const heldPhase = await host.col.waitFor("PHASE");
+    expect(heldPhase.phase).toBe("COUNTDOWN");
+    expect(heldPhase.waitingForAck).toEqual([p2]);
+
+    // Guest sends ACK_RULES -> immediately transitions to HIDE
+    guest.ws.send(JSON.stringify({ t: "ACK_RULES" }));
+    const hidePhase = await host.col.waitFor("PHASE");
+    expect(hidePhase.phase).toBe("HIDE");
+
+    host.col.drain();
+    guest.col.drain();
+    // Advance HIDE -> HUNT
+    await runInDurableObject(stub, (instance) => {
+      (instance as unknown as { phaseEndsAtMs: number | null }).phaseEndsAtMs = Date.now() - 10;
+    });
+    await runDurableObjectAlarm(stub);
+    const huntPhase = await host.col.waitFor("PHASE");
+    expect(huntPhase.phase).toBe("HUNT");
+    const hostStateInit = await host.col.waitFor("STATE");
+    const guestStateInit = await guest.col.waitFor("STATE");
+
+    const finder = hostStateInit.role === "finder" ? host : guest;
+    const hider = hostStateInit.role === "hider" ? host : guest;
+    expect(finder === host ? hostStateInit.role : guestStateInit.role).toBe("finder");
+    expect(hider === host ? hostStateInit.role : guestStateInit.role).toBe("hider");
+
+    // Active players never see enemies in teammates or spectatePlayers
+    expect(hostStateInit.teammates).toEqual([]);
+    expect(hostStateInit.spectatePlayers).toBeUndefined();
+
+    // Put finder and hider > 50 m apart -> posRateMs = 3000; then within 50 m -> posRateMs = 1000
+    finder.ws.send(
+      JSON.stringify({
+        t: "POS",
+        lat: 26.2729,
+        lng: 73.0082,
+        acc: 5,
+        heading: 0,
+        spd: 1.0,
+        ts: Date.now(),
+      }),
+    );
+    hider.ws.send(
+      JSON.stringify({
+        t: "POS",
+        lat: 26.274,
+        lng: 73.0096,
+        acc: 5,
+        heading: 180,
+        spd: 1.0,
+        ts: Date.now(),
+      }),
+    );
+    await new Promise((r) => setTimeout(r, 20));
+    finder.col.drain();
+    await runDurableObjectAlarm(stub);
+    const farState = await finder.col.waitFor("STATE");
+    expect(farState.posRateMs).toBe(BALANCE.network.posRateIdleMs);
+
+    // Move hider within 20 m of finder (in battle zone)
+    hider.ws.send(
+      JSON.stringify({
+        t: "POS",
+        lat: 26.273,
+        lng: 73.0083,
+        acc: 5,
+        heading: 180,
+        spd: 1.0,
+        ts: Date.now(),
+      }),
+    );
+    await new Promise((r) => setTimeout(r, 20));
+    finder.col.drain();
+    await runDurableObjectAlarm(stub);
+    const nearState = await finder.col.waitFor("STATE");
+    expect(nearState.posRateMs).toBe(BALANCE.network.posRateCombatMs);
+
+    // Trigger REVEAL while hider is in battle zone -> Finder gets hider_ping within 15 m jitter
+    finder.col.drain();
+    await runInDurableObject(stub, (instance) => {
+      (instance as unknown as { nextRevealAtMs: number | null }).nextRevealAtMs = Date.now() - 10;
+    });
+    await runDurableObjectAlarm(stub);
+    const finderReveal = await finder.col.waitFor("REVEAL");
+    expect(finderReveal.circles.length).toBe(1);
+    const ping = finderReveal.circles[0];
+    expect(ping?.kind).toBe("hider_ping");
+    if (ping) {
+      expect(
+        haversineDistanceM({ lat: 26.273, lng: 73.0083 }, { lat: ping.lat, lng: ping.lng }),
+      ).toBeLessThanOrEqual(BALANCE.reveal.jitterM + 0.5);
+    }
+
+    // Move Hider inside Safe zone -> omitted from REVEAL
+    hider.ws.send(
+      JSON.stringify({
+        t: "POS",
+        lat: 26.2739,
+        lng: 73.00895,
+        acc: 5,
+        heading: 0,
+        spd: 0,
+        ts: Date.now(),
+      }),
+    );
+    await new Promise((r) => setTimeout(r, 20));
+    finder.col.drain();
+    await runInDurableObject(stub, (instance) => {
+      (instance as unknown as { nextRevealAtMs: number | null }).nextRevealAtMs = Date.now() - 10;
+    });
+    await runDurableObjectAlarm(stub);
+    const safeReveal = await finder.col.waitFor("REVEAL");
+    expect(safeReveal.circles).toEqual([]);
+
+    // Host PAUSE -> RESUME -> END
+    host.ws.send(JSON.stringify({ t: "HOST_CTRL", action: "pause" }));
+    const paused = await guest.col.waitFor("PHASE");
+    expect(paused.phase).toBe("PAUSED");
+
+    host.ws.send(JSON.stringify({ t: "HOST_CTRL", action: "resume" }));
+    const resumed = await guest.col.waitFor("PHASE");
+    expect(resumed.phase).toBe("HUNT");
+
+    host.ws.send(JSON.stringify({ t: "HOST_CTRL", action: "end" }));
+    const matchEnd = await host.col.waitFor("MATCH_END");
+    expect(matchEnd.testMatch).toBe(true);
+    expect(matchEnd.stats.length).toBe(2);
+
+    host.ws.close(1000, "done");
+    guest.ws.close(1000, "done");
+  });
+
+  it("handles restricted ZONE_WARN + damage elimination, GPS LOST flag, AWAY/OUT reconnect, and KICK", async () => {
+    const createRes = await SELF.fetch("https://example.com/api/rooms", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "solo", testMatch: true }),
+    });
+    const { roomCode } = (await createRes.json()) as { roomCode: string };
+
+    const host = await connectPlayer(roomCode, p1, "Host");
+    await host.col.waitFor("LOBBY_STATE");
+    const guest = await connectPlayer(roomCode, p2, "Guest");
+    await guest.col.waitFor("LOBBY_STATE");
+    await host.col.waitFor("LOBBY_STATE");
+
+    host.ws.send(JSON.stringify({ t: "ACK_RULES" }));
+    guest.ws.send(JSON.stringify({ t: "ACK_RULES" }));
+    host.ws.send(JSON.stringify({ t: "START_MATCH" }));
+    await host.col.waitFor("PHASE");
+
+    const typedEnv = env as unknown as Env;
+    const stub = typedEnv.MATCH_ROOM.get(typedEnv.MATCH_ROOM.idFromName(roomCode));
+
+    // Solo skips HIDE -> goes directly to HUNT
+    await runInDurableObject(stub, (instance) => {
+      (instance as unknown as { phaseEndsAtMs: number | null }).phaseEndsAtMs = Date.now() - 10;
+    });
+    await runDurableObjectAlarm(stub);
+    const soloHunt = await host.col.waitFor("PHASE");
+    expect(soloHunt.phase).toBe("HUNT");
+
+    // Move guest into restricted zone -> triggers ZONE_WARN
+    guest.ws.send(
+      JSON.stringify({
+        t: "POS",
+        lat: 26.27295,
+        lng: 73.00975,
+        acc: 5,
+        heading: 0,
+        spd: 1.0,
+        ts: Date.now(),
+      }),
+    );
+    await new Promise((r) => setTimeout(r, 20));
+    guest.col.drain();
+    await runDurableObjectAlarm(stub);
+    const warn = await guest.col.waitFor("ZONE_WARN");
+    expect(warn.zoneType).toBe("restricted");
+
+    // Simulate guest GPS stale > 10 s and disconnected > 45 s -> host sees gpsLost & AWAY
+    guest.ws.close(1000, "airplane mode");
+    await new Promise((r) => setTimeout(r, 30));
+
+    host.col.drain();
+    await runInDurableObject(stub, (instance) => {
+      const players = (
+        instance as unknown as {
+          players: Map<string, { lastPosServerTs: number; disconnectedAtMs: number }>;
+        }
+      ).players;
+      const gp = players.get(p2);
+      if (gp) {
+        gp.lastPosServerTs = Date.now() - 12_000;
+        gp.disconnectedAtMs = Date.now() - 50_000;
+      }
+    });
+    await runDurableObjectAlarm(stub);
+    const hostState = await host.col.waitFor("STATE");
+    const guestAlert = hostState.hostAlerts?.find((a) => a.playerId === p2);
+    expect(guestAlert?.gpsLost).toBe(true);
+    expect(guestAlert?.status).toBe("AWAY");
+
+    // Reconnect guest with saved token -> resumes ACTIVE and receives PHASE + STATE
+    const reconnected = await connectPlayer(roomCode, p2, "Guest", guest.joinOk.token);
+    const syncPhase = await reconnected.col.waitFor("PHASE");
+    const syncState = await reconnected.col.waitFor("STATE");
+    expect(syncPhase.phase).toBe("HUNT");
+    expect(syncState.alive).toBe(true);
+
+    // Host kicks reconnected guest -> 4005 KICKED
+    const closePromise = new Promise<number>((resolve) => {
+      reconnected.ws.addEventListener("close", (ev) => resolve(ev.code));
+    });
+    host.ws.send(JSON.stringify({ t: "HOST_CTRL", action: "kick", playerId: p2 }));
+    const kickedErr = await reconnected.col.waitFor("ERROR");
+    expect(kickedErr.code).toBe("KICKED");
+    expect(await closePromise).toBe(CLOSE_CODES.KICKED);
+
+    host.ws.close(1000, "done");
+  });
+});

@@ -1,6 +1,6 @@
-# 03 - WebSocket & HTTP Protocol (v0.2)
+# 03 - WebSocket & HTTP Protocol (v0.3)
 
-Owner: Account C. Consumers: A, D.
+Owner: Account C. Consumers: A, B, D.
 All JSON payloads are validated with Zod in `packages/shared` (`@campus/shared`).
 All timestamps (`serverTs`, `clientTs`, `ts`) are epoch milliseconds.
 
@@ -11,7 +11,7 @@ All timestamps (`serverTs`, `clientTs`, `ts`) are epoch milliseconds.
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/health` | Health check (`{ ok, service, protocolVersion, serverTs }`) |
-| `POST` | `/api/rooms` | Create a match room; returns `{ roomCode, expiresAt }` (6 chars, alphabet `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`, TTL `balance.match.roomTtlHours` = 3 h) |
+| `POST` | `/api/rooms` | Create a match room (optional `{ mode, scope, mapId, testMatch, allowManualAim }`); returns `{ roomCode, expiresAt, mapHash, config }` (6 chars, alphabet `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`, TTL `balance.match.roomTtlHours` = 3 h) |
 | `GET` | `/api/rooms/:code/ws` | Upgrade to WebSocket routed to `MatchRoom` Durable Object (`:code` uppercased; Week 0 uses `ECHO00`) |
 
 ### Allowed Origins
@@ -21,16 +21,23 @@ When an `Origin` header is present on HTTP `/api/*` or WebSocket upgrade request
 - `https://*.pages.dev` (Cloudflare Pages prod & preview deployments)
 - Any explicit origin listed in `ALLOWED_ORIGINS` (comma-separated Wrangler variable)
 
-Disallowed origins receive `403`. Non-browser clients without an `Origin` header (e.g., `wscat`) are allowed in v0.2.
+Disallowed origins receive `403`. Non-browser clients without an `Origin` header (e.g., `wscat`, bots) are allowed.
 
 ---
 
-## 2. Handshake (`pv = 1`)
+## 2. Map Hash (`computeMapHash` in `@campus/shared`)
 
-Week 0 uses room code `ECHO00`, which auto-initializes in echo mode (`mapHash: null`, `config: null`).
+`meta.hash` and `JOIN_OK.mapHash` use the identical async helper `computeMapHash(geojson)` exported from `@campus/shared` (using Web Crypto `crypto.subtle.digest("SHA-256", ...)`):
+1. Remove `meta.hash` (without mutating the input).
+2. Canonicalize recursively by sorting all object keys alphabetically while preserving array order.
+3. Serialize with `JSON.stringify` (no whitespace), encode as UTF-8, compute SHA-256, and format as 64 lowercase hex chars.
+
+---
+
+## 3. Handshake (`pv = 1`) & Reconnect
 
 1. Client opens `wss://<host>/api/rooms/:code/ws`.
-   - If the room does not exist or has expired (except `ECHO00`), the server sends `ERROR` (`ROOM_NOT_FOUND`) and closes with **`4002`**.
+   - Unknown or expired rooms (other than `ECHO00`) send `ERROR` (`ROOM_NOT_FOUND`) and close **`4002`**.
 2. Client sends `HELLO` as its **first** message:
    ```json
    {
@@ -44,49 +51,75 @@ Week 0 uses room code `ECHO00`, which auto-initializes in echo mode (`mapHash: n
    ```
 3. Server validates `HELLO`:
    - `pv !== 1` -> `ERROR` (`BAD_VERSION`) + close **`4001`**.
-   - Non-`HELLO` first message, invalid JSON, or invalid schema -> `ERROR` (`BAD_MESSAGE`) + close **`4004`**.
+   - Non-`HELLO` first message, invalid JSON, schema failure, or invalid resume `token` -> `ERROR` (`BAD_MESSAGE`) + close **`4004`**.
    - Room at `balance.match.maxPlayersPerRoom` (16) -> `ERROR` (`ROOM_FULL`) + close **`4003`**.
-4. Server responds with `JOIN_OK`:
+4. Server responds with `JOIN_OK`, followed by `LOBBY_STATE` (or `PHASE` + `STATE` on mid-match reconnect):
    ```json
    {
      "t": "JOIN_OK",
      "pv": 1,
-     "roomCode": "ECHO00",
+     "roomCode": "ABC234",
      "you": { "id": "<uuid>", "name": "Arjun", "isHost": true },
      "token": "<resume-token>",
      "serverTs": 1766000123050,
-     "mapHash": null,
-     "config": null
+     "mapHash": "<64-char-sha256-or-null-in-echo>",
+     "config": {
+       "mode": "hide_seek",
+       "scope": "classic",
+       "mapId": "campus-stub-v0",
+       "findersCount": 4,
+       "durationSec": 1200,
+       "hideSec": 180,
+       "huntSec": 1200,
+       "revealEverySec": 180,
+       "hiderSeesFinders": true,
+       "allowManualAim": true,
+       "testMatch": false
+     }
    }
    ```
-   In match rooms, `config` includes `allowManualAim` (boolean, default `true`, maps to `fallback.enabled`, editable by host in `LOBBY` only).
+
+### Reconnect Flow
+- Client persists `{ playerId, token }` and retries with backoff (**1 s, 2 s, 4 s, 8 s**), sending `HELLO` with the saved `token`.
+- Disconnected `> 45 s` (`disconnectAwaySec`) or hidden `> 20 s`: `AWAY`. Disconnected `> 180 s` (`disconnectOutSec`): `OUT` (`ELIMINATED` `DISCONNECT`).
 
 ---
 
-## 3. Keepalive & Week-0 Echo
+## 4. Keepalive & Week-0 Echo
 
-### `PING` / `PONG` (every 10 s per `balance.network.pingIntervalMs`)
-- **C -> S:** `{"t":"PING","id":1,"clientTs":1766000123000}`
-- **S -> C:** `{"t":"PONG","id":1,"clientTs":1766000123000,"serverTs":1766000123042}`
-
-### `ECHO` (Week 0 `ECHO00` mode only)
-- **C -> S:** `{"t":"ECHO","data":"hi"}`
-- **S -> C:** `{"t":"ECHO","data":"hi","serverTs":1766000123042}`
+- **C -> S `PING`:** `{"t":"PING","id":1,"clientTs":1766000123000}`
+- **S -> C `PONG`:** `{"t":"PONG","id":1,"clientTs":1766000123000,"serverTs":1766000123042}`
+- **C -> S `ECHO`** (`ECHO00` only): `{"t":"ECHO","data":"hi"}`
+- **S -> C `ECHO`** (`ECHO00` only): `{"t":"ECHO","data":"hi","serverTs":1766000123042}`
 
 ---
 
-## 4. Combat, State & Item Messages (`CHANGE-001`, `01-game-rules.md` v0.2)
+## 5. Lobby, Rules Ack, Host Controls & Phases (Week 1)
 
-Zod schemas and inferred TypeScript types are exported from `@campus/shared`.
+### `READY` / `ACK_RULES` / `CLIENT_STATUS` (C -> S)
+- `{"t":"READY","ready":true}` (valid in `LOBBY`)
+- `{"t":"ACK_RULES","clientTs":1766000123000}` (**R-98:** match cannot leave `COUNTDOWN` until every connected player has sent `ACK_RULES`)
+- `{"t":"CLIENT_STATUS","ai":"offline","hidden":false}` (**R-97:** sent whenever detector online/offline state changes; `aiOffline` is visible to the host only)
 
-### `SWAP_WEAPON` (C -> S, `R-40a`)
-Cycles active weapon slot (`1 rifle <-> 2 sidearm`). Blocks `FIRE` for `balance.weaponSwap.swapMs` (400 ms), cancels an unfinished reload when `balance.weaponSwap.cancelsReload` is true, and updates `weapon` / `other` in the next `STATE`. Rejected while dead or `PAUSED`. `to` may be omitted to toggle.
-```json
-{ "t": "SWAP_WEAPON", "seq": 415, "ts": 1766000123999 }
-```
+### `SET_SETTINGS` / `START_MATCH` / `HOST_CTRL` (C -> S, Host Only)
+- `SET_SETTINGS`: `{"t":"SET_SETTINGS","config":{...}}` — `LOBBY` only. Server validates against `balance.json` ranges (`hideSeekFinderRange`, `huntSecRange`, `everySecRange`, `modes.team_battle.durationSecRange` `[600, 1800]`, `modes.solo.durationSecRange` `[300, 900]`). `RoomConfig.testMatch` (boolean, default `false`) enables 2–3 player matches (`R-95`).
+- `START_MATCH`: `{"t":"START_MATCH"}` — rejects `< 4` connected players with `ERROR` `NOT_ENOUGH_PLAYERS` unless `config.testMatch === true` (minimum `2`).
+- `HOST_CTRL`: `{"t":"HOST_CTRL","action":"pause|resume|kick|end","playerId":"<uuid?>","reason":"..."}` (`playerId` required for `"kick"`, closes kicked socket with `4005 KICKED`).
+
+### `LOBBY_STATE` / `PHASE` (S -> C)
+- `LOBBY_STATE`: `{ t: "LOBBY_STATE", roomCode, hostId, players: [{ id, name, isHost, ready, rulesAck, connected, status, aiOffline?, gpsLost? }], config, serverTs }`. Note: `aiOffline` and `gpsLost` are included **only** when sending to the host.
+- `PHASE`: `{ t: "PHASE", phase: "LOBBY|COUNTDOWN|HIDE|HUNT|OVERTIME|PAUSED|ENDED", endsAt, serverTs, pausedFrom?, reason?, waitingForAck? }`.
+
+---
+
+## 6. Positions, State, Reveals & Zone Warnings (Week 1)
+
+### `POS` (C -> S)
+`{"t":"POS","lat":26.2735,"lng":73.009,"acc":6.5,"heading":142.3,"spd":1.2,"ts":1766000123456}`
+- Adaptive `posRateMs` returned in `STATE`: `1000` when any live enemy is within `50 m`, else `3000`.
+- **R-94:** If server receives no `POS` for `> 10000 ms` (`hitValidation.maxGpsAgeMs`), player is flagged `gpsLost` to host (cannot be hit).
 
 ### `STATE` (S -> C, ~1 Hz)
-Includes current active weapon slot (`weapon`) and inactive slot (`other`) for the HUD swap button (`CHANGE-001`):
 ```json
 {
   "t": "STATE",
@@ -94,6 +127,7 @@ Includes current active weapon slot (`weapon`) and inactive slot (`other`) for t
   "alive": true,
   "weapon": { "slot": 1, "id": "rifle", "mag": 12, "reserve": 36, "reloading": false, "swapUntil": 0 },
   "other": { "id": "sidearm", "mag": 8, "reserve": 16 },
+  "score": { "kills": 2, "deaths": 0, "alive": { "finders": 4, "hiders": 6 } },
   "items": { "health_kit": 1, "ammo_pack": 0 },
   "posRateMs": 3000,
   "zoneFlags": { "currentZoneType": "battle", "inGrace": false, "graceEndsAt": null },
@@ -103,108 +137,41 @@ Includes current active weapon slot (`weapon`) and inactive slot (`other`) for t
   "serverTs": 1766000124000
 }
 ```
+- **R-33 / R-34:** Exact enemy coordinates are NEVER included for active players (`teammates` has teammates only). `spectatePlayers` is included **only** when `alive === false`; `hostAlerts` is included **only** for the host.
 
-### `FIRE` (C -> S, `R-46a`, `R-46b`, `R-47`)
-Sent whenever the player taps FIRE (with or without an AI lock). Spends 1 ammo if preconditions pass; hit resolution depends on `claim`.
-
-- **AI online (`claim.ai = "online"`, default):**
-  ```json
-  {
-    "t": "FIRE",
-    "seq": 412,
-    "ts": 1766000123456,
-    "pos": { "lat": 26.2735, "lng": 73.009, "acc": 6.5, "spd": 1.1 },
-    "heading": 142.3,
-    "claim": {
-      "v": 1,
-      "ai": "online",
-      "hasTarget": true,
-      "head": false,
-      "estDistM": 14.2,
-      "conf": 0.81,
-      "bboxH": 0.27,
-      "ageMs": 90
-    }
-  }
-  ```
-- **AI offline fallback (`claim.ai = "offline"`, `R-47`):** `hasTarget`, `conf`, and `bboxH` may be omitted (defaulting to `false`/`0`):
-  ```json
-  {
-    "t": "FIRE",
-    "seq": 416,
-    "ts": 1766000124456,
-    "pos": { "lat": 26.2735, "lng": 73.009, "acc": 6.5, "spd": 0.4 },
-    "heading": 142.3,
-    "claim": { "v": 1, "ai": "offline", "hasTarget": false, "ageMs": 0 }
-  }
-  ```
-  When `config.allowManualAim` (`fallback.enabled`) is true, the server resolves geometry-only with cone capped at `fallback.coneMaxDeg` (15 deg), damage `* fallback.damageMultiplier` (0.7), no headshots, and replies with `mode: "manual"` in `HIT_RESULT`.
-
-### `HIT_RESULT` (S -> Shooter, `R-43`, `R-47`)
-```json
-{
-  "t": "HIT_RESULT",
-  "seq": 416,
-  "outcome": "hit",
-  "mode": "manual",
-  "dmg": 14,
-  "head": false,
-  "kill": false,
-  "targetId": "<uuid>"
-}
-```
-- `outcome`: `"hit" | "miss" | "rejected"` (`reason` is **required** when `outcome` is `"rejected"`). A shot passing preconditions with no valid claim is `"miss"` (ammo spent), not `"rejected"`.
-- `mode`: `"ai"` or `"manual"`.
-
-### `PASS_ITEM` (C -> S)
-```json
-{
-  "t": "PASS_ITEM",
-  "seq": 5,
-  "item": "health_kit",
-  "toPlayerId": "<uuid>",
-  "hint": { "score": 0.74, "method": "bearing+color" }
-}
-```
-(`hint.method` is `"bearing+color"` or `"manual"`.)
+### `REVEAL` / `ZONE_WARN` (S -> C)
+- `REVEAL`: `{ t: "REVEAL", circles: [{ id, kind: "hider_ping|finder_radar", lat, lng, radiusM, expiresAt, ghostUntil }], serverTs }`. Live Hiders inside `safe` zones are omitted. Finders receive `hider_ping` (`radiusM: 25`); Hiders receive `finder_radar` (`radiusM: 60`) when `hiderSeesFinders` is true.
+- `ZONE_WARN`: `{ t: "ZONE_WARN", zoneType: "restricted|start|shrink", graceMs, endsAt }`.
 
 ---
 
-## 5. Planned Week 1–4 Messages (To Be Added in Week 1 PR)
-- **C -> S:** `READY`, `SET_SETTINGS`, `START_MATCH`, `HOST_CTRL`, `POS`, `RELOAD`, `PICKUP`, `USE_ITEM`.
-- **S -> C:** `LOBBY_STATE`, `PHASE`, `REVEAL`, `DAMAGE`, `KILL_FEED`, `ELIMINATED`, `ITEM_RECEIVED`, `ZONE_WARN`, `MATCH_END`.
+## 7. Combat, Item & Match End Messages (Schemas Locked; Combat Logic in Week 3/4)
+
+- **C -> S:**
+  - `FIRE`: `{ t: "FIRE", seq, ts, pos: { lat, lng, acc, spd }, heading, claim: { v: 1, ai: "online"|"offline", hasTarget, head, estDistM?, conf, bboxH, ageMs } }`
+  - `SWAP_WEAPON`: `{ t: "SWAP_WEAPON", seq, ts, to?: "rifle"|"sidearm" }`
+  - `RELOAD`: `{ t: "RELOAD", seq, ts? }`
+  - `PICKUP`: `{ t: "PICKUP", seq, nodeId }`
+  - `USE_ITEM`: `{ t: "USE_ITEM", seq, item: "health_kit"|"ammo_pack" }`
+  - `PASS_ITEM`: `{ t: "PASS_ITEM", seq, item: "health_kit"|"ammo_pack", toPlayerId, hint: { score, method: "bearing+color"|"manual" } }`
+- **S -> C:**
+  - `HIT_RESULT`: `{ t: "HIT_RESULT", seq, outcome: "hit"|"miss"|"rejected", mode: "ai"|"manual", reason?, dmg, head, kill, targetId? }` (`reason` required when `"rejected"`)
+  - `DAMAGE`: `{ t: "DAMAGE", dmg, hp, shooterBearing, shooterName }`
+  - `KILL_FEED`: `{ t: "KILL_FEED", victimId, victimName, killerId, killerName, weapon, head, ts }`
+  - `ELIMINATED`: `{ t: "ELIMINATED", victimId, killerName, reason: "SHOT"|"OUT_OF_BOUNDS"|"DISCONNECT"|"KICKED", respawnAt }`
+  - `ITEM_RECEIVED`: `{ t: "ITEM_RECEIVED", item: "health_kit"|"ammo_pack", fromPlayerId, fromName }`
+  - `MATCH_END`: `{ t: "MATCH_END", reason, winner, testMatch, stats: [{ id, name, role, team, kills, deaths, shots, hits, damage, survivedSeconds }], serverTs }`
 
 ---
 
-## 6. Errors, Close Codes, Rate Limit & Reconnect
+## 8. Errors & Close Codes
 
-### `ERROR` Message (S -> C)
-```json
-{
-  "t": "ERROR",
-  "code": "BAD_VERSION | ROOM_NOT_FOUND | ROOM_FULL | BAD_MESSAGE | KICKED | RATE_LIMIT",
-  "msg": "Human-readable reason"
-}
-```
-
-### WebSocket Close Codes
-| Code | Error `code` | When sent |
-|---|---|---|
-| `4001` | `BAD_VERSION` | `HELLO.pv !== 1` |
-| `4002` | `ROOM_NOT_FOUND` | Unknown or expired room code |
-| `4003` | `ROOM_FULL` | Room already has `maxPlayersPerRoom` (16) players |
-| `4004` | `BAD_MESSAGE` | Malformed JSON, non-`HELLO` first frame, schema failure before join, or invalid resume `token` |
-| `4005` | `KICKED` | Player kicked by host |
-| `4006` | `RATE_LIMIT` | Exceeded `balance.network.rateLimitMsgPerSec` (20 msg/s) |
-
-### Reconnect Flow
-- Client persists `{ playerId, token }` for the active room and retries WebSocket connect with exponential backoff (**1 s, 2 s, 4 s, 8 s**).
-- On reconnect, client sends `HELLO` with the saved `token`.
-- Server verifies `(playerId, token)`, closes any stale socket for that player, and sends `JOIN_OK` with the preserved `isHost` and `token`.
-- Disconnect thresholds (`balance.network`): marked `AWAY` after `45 s`, `OUT` after `180 s`.
+- `ERROR` codes: `BAD_VERSION`, `ROOM_NOT_FOUND`, `ROOM_FULL`, `BAD_MESSAGE`, `KICKED`, `RATE_LIMIT` (fatal -> closes WebSocket) and `NOT_ENOUGH_PLAYERS`, `FORBIDDEN`, `INVALID_STATE` (non-fatal action errors; socket stays open).
+- Close codes: `4001 BAD_VERSION`, `4002 ROOM_NOT_FOUND`, `4003 ROOM_FULL`, `4004 BAD_MESSAGE`, `4005 KICKED`, `4006 RATE_LIMIT`.
 
 ---
 
 ## Changelog
-- **v0.2 (Dec 2026, CHANGE-001):** Implemented all of `CHANGE-001`: `balance.json` v0.2.0 schema, `SWAP_WEAPON` (with `ts`), `STATE` (`weapon` + `other` slots), `FIRE.claim.ai`, `HIT_RESULT` (`mode: "ai" | "manual"`, required `reason` when `rejected`), and `RoomConfig.allowManualAim`.
-- **v0.1 (Dec 2026):** Initial Week-0 protocol: HTTP room routes, Origin/CORS rules, `pv = 1` handshake (`HELLO` / `JOIN_OK` / `ERROR` / `PING` / `PONG` / `ECHO`), close codes `4001..4006`, reconnect contract, and `FIRE` / `PASS_ITEM` stubs.
+- **v0.3 (Dec 2026):** Synced with Rules v0.2.1 (`R-94..R-98`): added async Web Crypto `computeMapHash()` spec, `ACK_RULES`, `CLIENT_STATUS`, `READY`, `SET_SETTINGS`, `START_MATCH`, `HOST_CTRL`, `POS`, `LOBBY_STATE`, `PHASE`, `STATE.score` + host-only `aiOffline`/`gpsLost`, `REVEAL`, `ZONE_WARN`, `RELOAD`, `DAMAGE`, `KILL_FEED`, `ELIMINATED`, `PICKUP`, `USE_ITEM`, `ITEM_RECEIVED`, `MATCH_END`, `RoomConfig.testMatch`/`durationSec`, and non-fatal `NOT_ENOUGH_PLAYERS`/`FORBIDDEN`/`INVALID_STATE` errors.
+- **v0.2 (Dec 2026, CHANGE-001):** `balance.json` v0.2.0 schema, `SWAP_WEAPON`, `STATE` (`weapon` + `other`), `FIRE.claim.ai`, `HIT_RESULT.mode`, `RoomConfig.allowManualAim`.
+- **v0.1 (Dec 2026):** Initial Week-0 protocol and `ECHO00` handshake.
