@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://campus-hunt.invalid/contracts/02-map-schema.json",
+  "title": "Campus Hunt map (GeoJSON FeatureCollection) v1.0-draft",
+  "description": "Structural schema. Cross-feature rules (unique ids, edge endpoints, closed rings, 6-decimal precision, bbox, hash) are enforced by @campus/validate-map and listed in 02-map-spec.md.",
+  "type": "object",
+  "required": ["type", "meta", "features"],
+  "additionalProperties": false,
+  "properties": {
+    "type": { "const": "FeatureCollection" },
+    "meta": { "$ref": "#/$defs/meta" },
+    "features": { "type": "array", "items": { "$ref": "#/$defs/feature" } }
+  },
+  "$defs": {
+    "lng": { "type": "number", "minimum": -180, "maximum": 180 },
+    "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+    "position": {
+      "type": "array",
+      "prefixItems": [{ "$ref": "#/$defs/lng" }, { "$ref": "#/$defs/lat" }],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "linearRing": { "type": "array", "minItems": 4, "items": { "$ref": "#/$defs/position" } },
+    "polygon": {
+      "type": "object",
+      "required": ["type", "coordinates"],
+      "properties": {
+        "type": { "const": "Polygon" },
+        "coordinates": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/linearRing" } }
+      }
+    },
+    "lineString": {
+      "type": "object",
+      "required": ["type", "coordinates"],
+      "properties": {
+        "type": { "const": "LineString" },
+        "coordinates": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/position" } }
+      }
+    },
+    "point": {
+      "type": "object",
+      "required": ["type", "coordinates"],
+      "properties": {
+        "type": { "const": "Point" },
+        "coordinates": { "$ref": "#/$defs/position" }
+      }
+    },
+    "meta": {
+      "type": "object",
+      "required": ["id", "version", "origin", "bbox", "attribution"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$" },
+        "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+        "origin": {
+          "type": "object",
+          "required": ["lat", "lng"],
+          "additionalProperties": false,
+          "properties": { "lat": { "$ref": "#/$defs/lat" }, "lng": { "$ref": "#/$defs/lng" } }
+        },
+        "bbox": {
+          "description": "[minLng, minLat, maxLng, maxLat] of every coordinate in features.",
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/lng" },
+            { "$ref": "#/$defs/lat" },
+            { "$ref": "#/$defs/lng" },
+            { "$ref": "#/$defs/lat" }
+          ],
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "attribution": { "type": "string", "minLength": 1 },
+        "hash": {
+          "description": "computeMapHash() of this file with meta.hash removed. Equals JOIN_OK.mapHash.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "feature": {
+      "type": "object",
+      "required": ["type", "properties", "geometry"],
+      "properties": {
+        "type": { "const": "Feature" },
+        "properties": {
+          "type": "object",
+          "required": ["layer"],
+          "properties": { "layer": { "enum": ["zones", "walls", "nodes", "edges", "scopes"] } }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "properties": { "properties": { "layer": { "const": "zones" } } } } },
+          "then": { "$ref": "#/$defs/zoneFeature" }
+        },
+        {
+          "if": { "properties": { "properties": { "properties": { "layer": { "const": "walls" } } } } },
+          "then": { "$ref": "#/$defs/wallFeature" }
+        },
+        {
+          "if": { "properties": { "properties": { "properties": { "layer": { "const": "nodes" } } } } },
+          "then": { "$ref": "#/$defs/nodeFeature" }
+        },
+        {
+          "if": { "properties": { "properties": { "properties": { "layer": { "const": "edges" } } } } },
+          "then": { "$ref": "#/$defs/edgeFeature" }
+        },
+        {
+          "if": { "properties": { "properties": { "properties": { "layer": { "const": "scopes" } } } } },
+          "then": { "$ref": "#/$defs/scopeFeature" }
+        }
+      ]
+    },
+    "zoneFeature": {
+      "properties": {
+        "properties": {
+          "required": ["layer", "id", "type", "name", "rules"],
+          "additionalProperties": false,
+          "properties": {
+            "layer": { "const": "zones" },
+            "id": { "type": "string", "pattern": "^z_[a-z0-9_]{1,40}$" },
+            "type": { "enum": ["start", "hide", "battle", "safe", "restricted"] },
+            "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+            "rules": {
+              "description": "Reserved for per-zone overrides. Empty in v1.0; numbers live in balance.json.",
+              "type": "object",
+              "additionalProperties": false,
+              "maxProperties": 0
+            }
+          }
+        },
+        "geometry": { "$ref": "#/$defs/polygon" }
+      }
+    },
+    "wallFeature": {
+      "properties": {
+        "properties": {
+          "required": ["layer", "id", "kind", "note"],
+          "additionalProperties": false,
+          "properties": {
+            "layer": { "const": "walls" },
+            "id": { "type": "string", "pattern": "^w_[a-z0-9_]{1,40}$" },
+            "kind": { "enum": ["solid", "glass", "fence"] },
+            "note": { "type": "string", "maxLength": 120 }
+          }
+        },
+        "geometry": { "$ref": "#/$defs/lineString" }
+      }
+    },
+    "nodeFeature": {
+      "properties": {
+        "properties": {
+          "required": ["layer", "id", "kind", "name", "tags"],
+          "additionalProperties": false,
+          "properties": {
+            "layer": { "const": "nodes" },
+            "id": { "type": "string", "pattern": "^n_[a-z0-9_]{1,40}$" },
+            "kind": {
+              "enum": ["spawn", "hide_spot", "loot", "landmark", "objective", "choke", "junction"]
+            },
+            "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+            "tags": { "type": "array", "uniqueItems": true, "items": { "type": "string", "maxLength": 40 } }
+          }
+        },
+        "geometry": { "$ref": "#/$defs/point" }
+      }
+    },
+    "edgeFeature": {
+      "properties": {
+        "properties": {
+          "required": ["layer", "id", "from", "to", "kind", "weight"],
+          "additionalProperties": false,
+          "properties": {
+            "layer": { "const": "edges" },
+            "id": { "type": "string", "pattern": "^e_[a-z0-9_]{1,40}$" },
+            "from": { "type": "string", "pattern": "^n_[a-z0-9_]{1,40}$" },
+            "to": { "type": "string", "pattern": "^n_[a-z0-9_]{1,40}$" },
+            "kind": { "enum": ["path", "stairs", "road"] },
+            "weight": { "description": "Walking length in metres.", "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "geometry": { "$ref": "#/$defs/lineString" }
+      }
+    },
+    "scopeFeature": {
+      "properties": {
+        "properties": {
+          "required": ["layer", "id", "name", "center", "startRadiusM"],
+          "additionalProperties": false,
+          "properties": {
+            "layer": { "const": "scopes" },
+            "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{1,31}$" },
+            "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+            "center": { "$ref": "#/$defs/position" },
+            "startRadiusM": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "geometry": { "$ref": "#/$defs/polygon" }
+      }
+    }
+  }
+}

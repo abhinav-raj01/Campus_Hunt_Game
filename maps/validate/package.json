@@ -1,0 +1,19 @@
+{
+  "name": "@campus/validate-map",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Validator and hash sealer for Campus Hunt map files (docs/contracts/02-map-schema.json).",
+  "bin": {
+    "validate-map": "./src/cli.mjs"
+  },
+  "scripts": {
+    "validate": "node src/cli.mjs",
+    "seal": "node src/cli.mjs --seal",
+    "test": "node --test test/validate.test.mjs"
+  },
+  "dependencies": {
+    "@campus/shared": "workspace:*",
+    "ajv": "^8.17.1"
+  }
+}
