@@ -12,20 +12,29 @@ import {
   findZoneTypeAt,
   flattenCampusMap,
   haversineDistanceM,
+  parseBalance,
   parseClientMessage,
   parseServerMessage,
   toLocalMeters,
   validateRoomConfigRanges,
 } from "../src/index.js";
 
-describe("@campus/shared balance v0.2.1 compatibility", () => {
-  it("loads balance.json with v0.2.1 defaults", () => {
+describe("@campus/shared balance v0.2.1", () => {
+  it("loads and validates balance.json v0.2.1 with required keys", () => {
+    expect(BALANCE.version).toBe("0.2.1");
+    expect(BALANCE.match.testMatchRecordsStats).toBe(false);
     expect(BALANCE.roles.loadout).toEqual(["rifle", "sidearm"]);
     expect(BALANCE.weapons.rifle.magSize).toBe(12);
     expect(BALANCE.weapons.sidearm.magSize).toBe(8);
     expect(BALANCE.hitValidation.maxGpsAgeMs).toBe(10000);
     expect(BALANCE.modes.team_battle.durationSecRange).toEqual([600, 1800]);
     expect(BALANCE.modes.solo.durationSecRange).toEqual([300, 900]);
+  });
+
+  it("rejects balance payloads missing v0.2.1 required keys", () => {
+    const missing = structuredClone(BALANCE) as Record<string, Record<string, unknown>>;
+    delete missing.match?.testMatchRecordsStats;
+    expect(() => parseBalance(missing)).toThrow();
   });
 });
 

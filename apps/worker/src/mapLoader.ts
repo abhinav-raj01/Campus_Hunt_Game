@@ -5,6 +5,7 @@ import {
   type CampusMapGeoJson,
   type FlattenedMap,
 } from "@campus/shared";
+import pilotV0Text from "../../../maps/pilot-v0.geojson";
 
 export interface LoadedMap {
   raw: CampusMapGeoJson;
@@ -17,8 +18,11 @@ export interface MapLoader {
   getMap(mapId: string): Promise<LoadedMap | null>;
 }
 
+const PILOT_V0_MAP = JSON.parse(pilotV0Text) as CampusMapGeoJson;
+
 const BUILTIN_MAPS: Record<string, CampusMapGeoJson> = {
   [STUB_MAP.meta.id]: STUB_MAP,
+  [PILOT_V0_MAP.meta.id]: PILOT_V0_MAP,
 };
 
 const cachedMaps = new Map<string, Promise<LoadedMap>>();

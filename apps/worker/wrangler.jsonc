@@ -3,6 +3,13 @@
   "name": "campus-game-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
+  "rules": [
+    {
+      "type": "Text",
+      "globs": ["**/*.geojson"],
+      "fallthrough": true,
+    },
+  ],
   "durable_objects": {
     "bindings": [
       {

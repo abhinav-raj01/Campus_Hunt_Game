@@ -15,6 +15,7 @@ import {
   type ActiveMatchPhase,
   type CloseErrorCode,
   type ErrorCode,
+  type FireMessage,
   type HostPlayerAlert,
   type LatLng,
   type LobbyPlayerView,
@@ -24,12 +25,15 @@ import {
   type PlayerTeam,
   type Pos,
   type ProtocolZoneType,
+  type ReloadMessage,
   type RevealCircle,
   type RoomConfig,
   type ServerMessage,
   type SpectatePlayer,
+  type SwapWeaponMessage,
   type WeaponKey,
 } from "@campus/shared";
+import { resolveFire, type CombatPlayerSnapshot } from "./combat.js";
 import type { Env } from "./env.js";
 import { staticMapLoader, type LoadedMap } from "./mapLoader.js";
 
@@ -59,12 +63,20 @@ interface PlayerState {
   activeSlot: 1 | 2;
   weapons: Record<WeaponKey, WeaponSlotState>;
   reloading: boolean;
+  reloadEndsAtMs: number | null;
+  reloadSlot: WeaponKey | null;
   swapUntil: number;
+  lastFireAtMs: number | null;
+  lastFireSeq: number;
+  spawnProtectedUntilMs: number;
+  respawnAtMs: number | null;
   items: { health_kit: number; ammo_pack: number };
   pos: Pos | null;
   heading: number;
   lastPosClientTs: number | null;
   lastPosServerTs: number | null;
+  prevPos: Pos | null;
+  prevPosServerTs: number | null;
   posRateMs: number;
   zoneType: ProtocolZoneType | null;
   zoneGraceType: "restricted" | "start" | null;
@@ -169,12 +181,20 @@ function makeEmptyPlayer(
       },
     },
     reloading: false,
+    reloadEndsAtMs: null,
+    reloadSlot: null,
     swapUntil: 0,
+    lastFireAtMs: null,
+    lastFireSeq: -1,
+    spawnProtectedUntilMs: 0,
+    respawnAtMs: null,
     items: { health_kit: 0, ammo_pack: 0 },
     pos: null,
     heading: 0,
     lastPosClientTs: null,
     lastPosServerTs: null,
+    prevPos: null,
+    prevPosServerTs: null,
     posRateMs: BALANCE.network.posRateIdleMs,
     zoneType: null,
     zoneGraceType: null,
@@ -524,15 +544,21 @@ export class MatchRoom extends DurableObject<Env> {
         this.handlePos(player, msg, now);
         return;
       case "FIRE":
+        await this.handleFire(ws, player, msg, now);
+        return;
       case "SWAP_WEAPON":
+        this.handleSwapWeapon(ws, player, msg, now);
+        return;
       case "RELOAD":
+        this.handleReload(ws, player, msg, now);
+        return;
       case "PICKUP":
       case "USE_ITEM":
       case "PASS_ITEM":
         this.sendActionError(
           ws,
           "INVALID_STATE",
-          `${msg.t} gameplay handler will be enabled in Week 3/4`,
+          `${msg.t} gameplay handler will be enabled in Week 4`,
         );
         return;
     }
@@ -753,7 +779,13 @@ export class MatchRoom extends DurableObject<Env> {
         sidearm: { mag: BALANCE.weapons.sidearm.magSize, reserve: roleBal.reserveAmmo.sidearm },
       };
       p.reloading = false;
+      p.reloadEndsAtMs = null;
+      p.reloadSlot = null;
       p.swapUntil = 0;
+      p.lastFireAtMs = null;
+      p.lastFireSeq = -1;
+      p.spawnProtectedUntilMs = 0;
+      p.respawnAtMs = null;
       p.kills = 0;
       p.deaths = 0;
       p.shots = 0;
@@ -767,6 +799,9 @@ export class MatchRoom extends DurableObject<Env> {
       const spawnLng = spawnNode?.lng ?? fallbackPoint.lng;
       p.pos = { lat: spawnLat, lng: spawnLng, acc: 5, spd: 0 };
       p.lastPosServerTs = now;
+      p.prevPos = null;
+      p.prevPosServerTs = null;
+      p.zoneType = map ? findZoneTypeAt(map.flat, p.pos) : null;
       p.gpsLost = false;
     });
 
@@ -917,6 +952,12 @@ export class MatchRoom extends DurableObject<Env> {
       for (const p of this.players.values()) {
         if (p.zoneGraceEndsAt !== null) p.zoneGraceEndsAt += pauseDuration;
         if (p.lastPosServerTs !== null) p.lastPosServerTs += pauseDuration;
+        if (p.prevPosServerTs !== null) p.prevPosServerTs += pauseDuration;
+        if (p.lastFireAtMs !== null) p.lastFireAtMs += pauseDuration;
+        if (p.swapUntil > 0) p.swapUntil += pauseDuration;
+        if (p.reloadEndsAtMs !== null) p.reloadEndsAtMs += pauseDuration;
+        if (p.spawnProtectedUntilMs > 0) p.spawnProtectedUntilMs += pauseDuration;
+        if (p.respawnAtMs !== null) p.respawnAtMs += pauseDuration;
       }
       this.phase = this.pausedFrom;
       this.pausedFrom = null;
@@ -983,6 +1024,10 @@ export class MatchRoom extends DurableObject<Env> {
       }
     }
 
+    if (player.pos && player.lastPosServerTs !== null) {
+      player.prevPos = player.pos;
+      player.prevPosServerTs = player.lastPosServerTs;
+    }
     player.pos = { lat: msg.lat, lng: msg.lng, acc: msg.acc, spd: msg.spd };
     player.heading = msg.heading;
     player.lastPosClientTs = msg.ts;
@@ -996,6 +1041,224 @@ export class MatchRoom extends DurableObject<Env> {
       player.zoneType = findZoneTypeAt(this.loadedMap.flat, player.pos);
     }
     player.posRateMs = this.computeAdaptivePosRateMs(player);
+  }
+
+  private settleReloadIfDone(player: PlayerState, now: number): void {
+    if (!player.reloading || player.reloadEndsAtMs === null || now < player.reloadEndsAtMs) {
+      return;
+    }
+    const wepId: WeaponKey = player.reloadSlot ?? (player.activeSlot === 1 ? "rifle" : "sidearm");
+    const slotState = player.weapons[wepId];
+    const maxMag = BALANCE.weapons[wepId].magSize;
+    const needed = Math.max(0, maxMag - slotState.mag);
+    const transferred = Math.min(needed, slotState.reserve);
+    slotState.mag += transferred;
+    slotState.reserve -= transferred;
+    player.reloading = false;
+    player.reloadEndsAtMs = null;
+    player.reloadSlot = null;
+  }
+
+  private toCombatSnapshot(p: PlayerState): CombatPlayerSnapshot {
+    const wepId: WeaponKey = p.activeSlot === 1 ? "rifle" : "sidearm";
+    return {
+      playerId: p.playerId,
+      name: p.name,
+      team: p.team,
+      alive: p.alive,
+      hp: p.hp,
+      activeSlot: p.activeSlot,
+      mag: p.weapons[wepId].mag,
+      reloading: p.reloading,
+      swapUntil: p.swapUntil,
+      lastFireAtMs: p.lastFireAtMs,
+      lastFireSeq: p.lastFireSeq ?? -1,
+      spawnProtectedUntilMs: p.spawnProtectedUntilMs ?? 0,
+      zoneType: p.zoneType,
+      pos: p.pos,
+      lastPosServerTs: p.lastPosServerTs,
+      prevPos: p.prevPos ?? null,
+      prevPosServerTs: p.prevPosServerTs ?? null,
+      gpsLost: p.gpsLost,
+    };
+  }
+
+  private handleSwapWeapon(
+    ws: WebSocket,
+    player: PlayerState,
+    msg: SwapWeaponMessage,
+    now: number,
+  ): void {
+    if (
+      !player.alive ||
+      (this.phase !== "HIDE" && this.phase !== "HUNT" && this.phase !== "OVERTIME")
+    ) {
+      this.sendActionError(ws, "INVALID_STATE", "Cannot swap weapons in current state");
+      return;
+    }
+
+    this.settleReloadIfDone(player, now);
+    const targetSlot: 1 | 2 =
+      msg.to === "rifle" ? 1 : msg.to === "sidearm" ? 2 : player.activeSlot === 1 ? 2 : 1;
+
+    if (targetSlot === player.activeSlot) {
+      this.sendMessage(ws, this.buildStateForPlayer(player, now));
+      return;
+    }
+
+    if (BALANCE.weaponSwap.cancelsReload && player.reloading) {
+      player.reloading = false;
+      player.reloadEndsAtMs = null;
+      player.reloadSlot = null;
+    }
+    player.activeSlot = targetSlot;
+    player.swapUntil = now + BALANCE.weaponSwap.swapMs;
+    this.sendMessage(ws, this.buildStateForPlayer(player, now));
+  }
+
+  private handleReload(ws: WebSocket, player: PlayerState, _msg: ReloadMessage, now: number): void {
+    if (
+      !player.alive ||
+      (this.phase !== "HIDE" && this.phase !== "HUNT" && this.phase !== "OVERTIME")
+    ) {
+      this.sendActionError(ws, "INVALID_STATE", "Cannot reload in current state");
+      return;
+    }
+
+    this.settleReloadIfDone(player, now);
+
+    if (now < player.swapUntil) {
+      this.sendActionError(ws, "INVALID_STATE", "Cannot reload while swapping weapons");
+      return;
+    }
+    if (player.reloading) {
+      this.sendMessage(ws, this.buildStateForPlayer(player, now));
+      return;
+    }
+
+    const wepId: WeaponKey = player.activeSlot === 1 ? "rifle" : "sidearm";
+    const slotState = player.weapons[wepId];
+    const maxMag = BALANCE.weapons[wepId].magSize;
+    if (slotState.mag >= maxMag || slotState.reserve <= 0) {
+      this.sendActionError(ws, "INVALID_STATE", "Magazine is full or reserve ammo is empty");
+      return;
+    }
+
+    player.reloading = true;
+    player.reloadSlot = wepId;
+    player.reloadEndsAtMs = now + BALANCE.weapons[wepId].reloadMs;
+    this.sendMessage(ws, this.buildStateForPlayer(player, now));
+  }
+
+  private async handleFire(
+    ws: WebSocket,
+    player: PlayerState,
+    msg: FireMessage,
+    now: number,
+  ): Promise<void> {
+    if (!this.config) {
+      this.sendActionError(ws, "INVALID_STATE", "Room is not configured");
+      return;
+    }
+    const map = await this.ensureMapLoaded();
+    if (!map) {
+      this.sendActionError(ws, "INVALID_STATE", "Map not loaded");
+      return;
+    }
+
+    this.settleReloadIfDone(player, now);
+
+    const shooterSnapshot = this.toCombatSnapshot(player);
+    const snapshots = [...this.players.values()].map((p) => this.toCombatSnapshot(p));
+    const resolution = resolveFire({
+      shooter: shooterSnapshot,
+      players: snapshots,
+      msg,
+      map: map.flat,
+      config: this.config,
+      phase: this.phase,
+      now,
+      areEnemies: (a, b) => {
+        if (this.config?.mode === "solo") {
+          return a.playerId !== b.playerId;
+        }
+        return a.team !== b.team;
+      },
+    });
+
+    if (resolution.kind === "rejected") {
+      this.sendMessage(ws, resolution.hitResult);
+      return;
+    }
+
+    // R-46a: valid preconditions always spend 1 ammo from active weapon
+    player.weapons[resolution.weaponId].mag = Math.max(
+      0,
+      player.weapons[resolution.weaponId].mag - 1,
+    );
+    player.shots += 1;
+    player.lastFireAtMs = now;
+    player.lastFireSeq = msg.seq;
+
+    this.sendMessage(ws, resolution.hitResult);
+
+    if (resolution.kind === "miss") {
+      this.sendMessage(ws, this.buildStateForPlayer(player, now));
+      return;
+    }
+
+    const target = this.players.get(resolution.targetId);
+    if (!target) {
+      this.sendMessage(ws, this.buildStateForPlayer(player, now));
+      return;
+    }
+
+    player.hits += 1;
+    player.damage += resolution.damage;
+    target.hp = resolution.damageMsg.hp;
+    this.sendToPlayer(target.playerId, resolution.damageMsg);
+
+    if (resolution.kill) {
+      player.kills += 1;
+      this.broadcastToAll({
+        t: "KILL_FEED",
+        victimId: target.playerId,
+        victimName: target.name,
+        killerId: player.playerId,
+        killerName: player.name,
+        weapon: resolution.weaponId,
+        head: resolution.head,
+        ts: now,
+      });
+      this.eliminatePlayer(target, "SHOT", now, player.name);
+      this.checkHideSeekWinCondition(now);
+      this.checkTeamBattleWinCondition(now);
+    }
+
+    this.sendMessage(ws, this.buildStateForPlayer(player, now));
+    this.sendToPlayer(target.playerId, this.buildStateForPlayer(target, now));
+    this.persistSnapshot();
+  }
+
+  private checkTeamBattleWinCondition(now: number): void {
+    if (
+      this.config?.mode !== "team_battle" ||
+      (this.phase !== "HUNT" && this.phase !== "OVERTIME")
+    ) {
+      return;
+    }
+    let red = 0;
+    let blue = 0;
+    for (const p of this.players.values()) {
+      if (p.team === "red") red += p.kills;
+      if (p.team === "blue") blue += p.kills;
+    }
+    const limit = BALANCE.modes.team_battle.killLimit;
+    if (red >= limit) {
+      this.endMatch("red", "KILL_LIMIT", now);
+    } else if (blue >= limit) {
+      this.endMatch("blue", "KILL_LIMIT", now);
+    }
   }
 
   private computeAdaptivePosRateMs(player: PlayerState): number {
@@ -1160,7 +1423,29 @@ export class MatchRoom extends DurableObject<Env> {
         }
       }
 
-      if (!p.alive) continue;
+      if (!p.alive) {
+        if (
+          p.respawnAtMs !== null &&
+          p.status !== "OUT" &&
+          (this.phase === "HUNT" || this.phase === "OVERTIME") &&
+          now >= p.respawnAtMs
+        ) {
+          p.alive = true;
+          p.hp = BALANCE.roles[p.role].hp;
+          p.respawnAtMs = null;
+          p.eliminatedAtMs = null;
+          p.spawnProtectedUntilMs = now + BALANCE.respawn.spawnProtectionSec * 1000;
+          p.reloading = false;
+          p.reloadEndsAtMs = null;
+          p.reloadSlot = null;
+          p.swapUntil = 0;
+          p.zoneGraceType = null;
+          p.zoneGraceEndsAt = null;
+        }
+        continue;
+      }
+
+      this.settleReloadIfDone(p, now);
 
       // R-94: GPS staleness check (> 10 s without POS)
       if (
@@ -1279,16 +1564,39 @@ export class MatchRoom extends DurableObject<Env> {
     player: PlayerState,
     reason: "SHOT" | "OUT_OF_BOUNDS" | "DISCONNECT" | "KICKED",
     now: number,
+    killerName: string | null = null,
   ): void {
     player.alive = false;
     player.deaths += 1;
     player.eliminatedAtMs = now;
+    player.reloading = false;
+    player.reloadEndsAtMs = null;
+    player.reloadSlot = null;
+
+    let respawnAt: number | null = null;
+    if (
+      (reason === "SHOT" || reason === "OUT_OF_BOUNDS") &&
+      player.status !== "OUT" &&
+      (this.phase === "HUNT" || this.phase === "OVERTIME")
+    ) {
+      const respawnSec =
+        this.config?.mode === "team_battle"
+          ? BALANCE.respawn.teamBattleSec
+          : this.config?.mode === "solo"
+            ? BALANCE.respawn.soloSec
+            : null;
+      if (respawnSec !== null) {
+        respawnAt = now + respawnSec * 1000;
+      }
+    }
+    player.respawnAtMs = respawnAt;
+
     this.broadcastToAll({
       t: "ELIMINATED",
       victimId: player.playerId,
-      killerName: null,
+      killerName,
       reason,
-      respawnAt: null,
+      respawnAt,
     });
   }
 
