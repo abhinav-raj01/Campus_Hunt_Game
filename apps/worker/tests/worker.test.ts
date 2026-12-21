@@ -82,6 +82,11 @@ describe("Worker HTTP & MatchRoom Durable Object", () => {
       headers: { Origin: "https://evil.example" },
     });
     expect(res.status).toBe(403);
+
+    const untrustedWorker = await SELF.fetch("https://example.com/api/health", {
+      headers: { Origin: "https://evil.workers.dev" },
+    });
+    expect(untrustedWorker.status).toBe(403);
   });
 
   it("handles ECHO00 HELLO -> JOIN_OK, PING -> PONG, ECHO round-trip, and reconnect", async () => {
@@ -351,6 +356,33 @@ describe("Worker HTTP & MatchRoom Durable Object", () => {
     expect(swapErr.success).toBe(true);
     if (swapErr.success && swapErr.data.t === "ERROR") {
       expect(swapErr.data.code).toBe("BAD_MESSAGE");
+    }
+    ws.close(1000, "done");
+  });
+
+  it("allows deployed client origin https://campus-hunt-game.abhinovraj01.workers.dev on HTTP and WS", async () => {
+    const clientOrigin = "https://campus-hunt-game.abhinovraj01.workers.dev";
+    const health = await SELF.fetch("https://example.com/api/health", {
+      headers: { Origin: clientOrigin },
+    });
+    expect(health.status).toBe(200);
+    expect(health.headers.get("Access-Control-Allow-Origin")).toBe(clientOrigin);
+
+    const ws = await connectWs("/api/rooms/ECHO00/ws", { Origin: clientOrigin });
+    ws.send(
+      JSON.stringify({
+        t: "HELLO",
+        pv: 1,
+        playerId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        name: "PagesOriginTest",
+        token: null,
+        clientTs: Date.now(),
+      }),
+    );
+    const join = parseServerMessage((await nextMessage(ws)).data);
+    expect(join.success).toBe(true);
+    if (join.success && join.data.t === "JOIN_OK") {
+      expect(join.data.roomCode).toBe("ECHO00");
     }
     ws.close(1000, "done");
   });

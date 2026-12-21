@@ -1,0 +1,765 @@
+import { SELF, env, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
+import { describe, expect, it } from "vitest";
+import {
+  BALANCE,
+  parseServerMessage,
+  type FireMessage,
+  type RoomConfig,
+  type ServerMessage,
+} from "@campus/shared";
+import { resolveFire, type CombatPlayerSnapshot } from "../src/combat.js";
+import type { Env } from "../src/env.js";
+import { staticMapLoader } from "../src/mapLoader.js";
+
+function createCollector(ws: WebSocket) {
+  const queue: ServerMessage[] = [];
+  const waiters: Array<(msg: ServerMessage) => void> = [];
+
+  ws.addEventListener("message", (ev) => {
+    const parsed = parseServerMessage(JSON.parse(String(ev.data)));
+    if (!parsed.success) return;
+    const msg = parsed.data;
+    const waiter = waiters.shift();
+    if (waiter) {
+      waiter(msg);
+    } else {
+      queue.push(msg);
+    }
+  });
+
+  async function next(timeoutMs: number = 2500): Promise<ServerMessage> {
+    const queued = queue.shift();
+    if (queued) return queued;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        const idx = waiters.indexOf(onMsg);
+        if (idx >= 0) waiters.splice(idx, 1);
+        reject(new Error("Timed out waiting for WebSocket message"));
+      }, timeoutMs);
+      const onMsg = (msg: ServerMessage) => {
+        clearTimeout(timer);
+        resolve(msg);
+      };
+      waiters.push(onMsg);
+    });
+  }
+
+  async function waitFor<T extends ServerMessage["t"]>(
+    type: T,
+    timeoutMs: number = 2500,
+  ): Promise<Extract<ServerMessage, { t: T }>> {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      const msg = await next(Math.max(50, deadline - Date.now()));
+      if (msg.t === type) {
+        return msg as Extract<ServerMessage, { t: T }>;
+      }
+    }
+    throw new Error(`Timed out waiting for ${type}`);
+  }
+
+  function drain(): void {
+    queue.splice(0, queue.length);
+  }
+
+  return { next, waitFor, drain };
+}
+
+async function connectPlayer(roomCode: string, playerId: string, name: string) {
+  const res = await SELF.fetch(`https://example.com/api/rooms/${roomCode}/ws`, {
+    headers: { Upgrade: "websocket" },
+  });
+  expect(res.status).toBe(101);
+  const ws = res.webSocket;
+  if (!ws) throw new Error("Missing webSocket");
+  ws.accept();
+  const col = createCollector(ws);
+
+  ws.send(
+    JSON.stringify({
+      t: "HELLO",
+      pv: 1,
+      playerId,
+      name,
+      token: null,
+      clientTs: Date.now(),
+    }),
+  );
+
+  const joinOk = await col.waitFor("JOIN_OK");
+  return { ws, col, joinOk };
+}
+
+const PILOT_CONFIG: RoomConfig = {
+  mode: "solo",
+  scope: "full",
+  mapId: "pilot-v0",
+  huntSec: 900,
+  durationSec: 600,
+  hideSec: 0,
+  revealEverySec: 180,
+  hiderSeesFinders: false,
+  allowManualAim: true,
+  testMatch: true,
+};
+
+function makeSnapshot(
+  overrides: Partial<CombatPlayerSnapshot> & { playerId: string },
+): CombatPlayerSnapshot {
+  return {
+    name: "Player",
+    team: "red",
+    alive: true,
+    hp: 100,
+    activeSlot: 1,
+    mag: 30,
+    reloading: false,
+    swapUntil: 0,
+    lastFireAtMs: null,
+    lastFireSeq: -1,
+    spawnProtectedUntilMs: 0,
+    zoneType: "battle",
+    pos: { lat: 26.148938, lng: 73.04748, acc: 5, spd: 0 },
+    lastPosServerTs: 10000,
+    prevPos: null,
+    prevPosServerTs: null,
+    gpsLost: false,
+    ...overrides,
+  };
+}
+
+function makeFireMsg(overrides: Partial<FireMessage> = {}): FireMessage {
+  return {
+    t: "FIRE",
+    seq: 1,
+    ts: 10000,
+    pos: { lat: 26.148938, lng: 73.04748, acc: 5, spd: 0 },
+    heading: 180,
+    claim: {
+      v: 1,
+      ai: "online",
+      hasTarget: true,
+      head: false,
+      conf: 0.9,
+      bboxH: 0.25,
+      ageMs: 40,
+    },
+    ...overrides,
+  };
+}
+
+describe("Combat resolution & pilot-v0 loader (Issue #27 / Rules §§4.2-4.3)", () => {
+  it("loads maps/pilot-v0.geojson with exact canonical mapHash", async () => {
+    const loaded = await staticMapLoader.getMap("pilot-v0");
+    expect(loaded).not.toBeNull();
+    expect(loaded?.mapHash).toBe(
+      "a9918a2f35b90e1cd97cd32bc3c4424cf44cee8cc13125e46bca8e48c024b226",
+    );
+    expect(loaded?.flat.allWalls.length).toBeGreaterThanOrEqual(3);
+    expect(loaded?.flat.solidWalls.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("rejects failed preconditions, treats weak AI claims as misses, and enforces solid vs glass/fence walls on pilot-v0", async () => {
+    const loaded = await staticMapLoader.getMap("pilot-v0");
+    if (!loaded) throw new Error("pilot-v0 missing");
+    const map = loaded.flat;
+
+    const shooter = makeSnapshot({
+      playerId: "10000000-0000-4000-8000-000000000001",
+      name: "Shooter",
+      team: "red",
+      pos: { lat: 26.148221, lng: 73.046267, acc: 5, spd: 0 }, // JIET Mess (north of solid wall w_pilot_01)
+    });
+    const victimBehindSolid = makeSnapshot({
+      playerId: "20000000-0000-4000-8000-000000000002",
+      name: "BehindSolid",
+      team: "blue",
+      pos: { lat: 26.147959, lng: 73.046279, acc: 5, spd: 0 }, // Volleyball Court (south of w_pilot_01)
+    });
+    const enemy = (a: CombatPlayerSnapshot, b: CombatPlayerSnapshot) => a.team !== b.team;
+
+    // Speed lock > 2.5 m/s -> rejected
+    const speedReject = resolveFire({
+      shooter,
+      players: [shooter, victimBehindSolid],
+      msg: makeFireMsg({ pos: { lat: 26.148221, lng: 73.046267, acc: 5, spd: 3.1 }, heading: 177 }),
+      map,
+      config: PILOT_CONFIG,
+      phase: "HUNT",
+      now: 10000,
+      areEnemies: enemy,
+    });
+    expect(speedReject.kind).toBe("rejected");
+    if (speedReject.kind === "rejected") expect(speedReject.hitResult.reason).toBe("SAFETY_LOCK");
+
+    // Wrong phase -> rejected
+    const wrongPhase = resolveFire({
+      shooter,
+      players: [shooter, victimBehindSolid],
+      msg: makeFireMsg({ pos: shooter.pos!, heading: 177 }),
+      map,
+      config: PILOT_CONFIG,
+      phase: "HIDE",
+      now: 10000,
+      areEnemies: enemy,
+    });
+    expect(wrongPhase.kind).toBe("rejected");
+    if (wrongPhase.kind === "rejected") expect(wrongPhase.hitResult.reason).toBe("WRONG_PHASE");
+
+    // Weak AI claim -> miss (not rejected)
+    const weakClaim = resolveFire({
+      shooter,
+      players: [shooter, victimBehindSolid],
+      msg: makeFireMsg({
+        pos: shooter.pos!,
+        heading: 177,
+        claim: {
+          v: 1,
+          ai: "online",
+          hasTarget: true,
+          head: false,
+          conf: 0.3,
+          bboxH: 0.25,
+          ageMs: 40,
+        },
+      }),
+      map,
+      config: PILOT_CONFIG,
+      phase: "HUNT",
+      now: 10000,
+      areEnemies: enemy,
+    });
+    expect(weakClaim.kind).toBe("miss");
+    expect(weakClaim.hitResult.mode).toBe("ai");
+
+    // Solid wall w_pilot_01 blocks shot between Mess and Volleyball Court
+    const blockedBySolid = resolveFire({
+      shooter,
+      players: [shooter, victimBehindSolid],
+      msg: makeFireMsg({ pos: shooter.pos!, heading: 177 }),
+      map,
+      config: PILOT_CONFIG,
+      phase: "HUNT",
+      now: 10000,
+      areEnemies: enemy,
+    });
+    expect(blockedBySolid.kind).toBe("miss");
+
+    // Glass wall w_pilot_02 allows shot through
+    const glassShooter = makeSnapshot({
+      playerId: shooter.playerId,
+      team: "red",
+      pos: { lat: 26.148938, lng: 73.04748, acc: 5, spd: 0 }, // Central Library (north of w_pilot_02)
+    });
+    const glassTarget = makeSnapshot({
+      playerId: victimBehindSolid.playerId,
+      team: "blue",
+      pos: { lat: 26.14865, lng: 73.04748, acc: 5, spd: 0 }, // south of w_pilot_02
+      lastPosServerTs: 10000,
+    });
+    const hitThroughGlass = resolveFire({
+      shooter: glassShooter,
+      players: [glassShooter, glassTarget],
+      msg: makeFireMsg({ pos: glassShooter.pos!, heading: 180 }),
+      map,
+      config: PILOT_CONFIG,
+      phase: "HUNT",
+      now: 10000,
+      areEnemies: enemy,
+    });
+    expect(hitThroughGlass.kind).toBe("hit");
+
+    // Fence wall w_pilot_03 allows shot through + GPS lost (> 10 s) ignores target (R-94)
+    const fenceShooter = makeSnapshot({
+      playerId: shooter.playerId,
+      team: "red",
+      pos: { lat: 26.147511, lng: 73.047437, acc: 5, spd: 0 }, // Canteen (south of w_pilot_03)
+    });
+    const fenceTarget = makeSnapshot({
+      playerId: victimBehindSolid.playerId,
+      team: "blue",
+      pos: { lat: 26.1478, lng: 73.047437, acc: 5, spd: 0 }, // north of w_pilot_03
+      lastPosServerTs: 10000,
+    });
+    const hitThroughFence = resolveFire({
+      shooter: fenceShooter,
+      players: [fenceShooter, fenceTarget],
+      msg: makeFireMsg({ pos: fenceShooter.pos!, heading: 0 }),
+      map,
+      config: PILOT_CONFIG,
+      phase: "HUNT",
+      now: 10000,
+      areEnemies: enemy,
+    });
+    expect(hitThroughFence.kind).toBe("hit");
+
+    const staleTargetMiss = resolveFire({
+      shooter: fenceShooter,
+      players: [fenceShooter, fenceTarget],
+      msg: makeFireMsg({ pos: fenceShooter.pos!, heading: 0 }),
+      map,
+      config: PILOT_CONFIG,
+      phase: "HUNT",
+      now: 10000 + BALANCE.hitValidation.maxGpsAgeMs + 50,
+      areEnemies: enemy,
+    });
+    expect(staleTargetMiss.kind).toBe("miss");
+
+    // AI-offline manual aim (R-47): 0.7x damage, no headshots, 15 deg cone cap, mode="manual"
+    const manualHit = resolveFire({
+      shooter: fenceShooter,
+      players: [fenceShooter, fenceTarget],
+      msg: makeFireMsg({
+        pos: fenceShooter.pos!,
+        heading: 0,
+        claim: { v: 1, ai: "offline", hasTarget: false, head: true, conf: 0, bboxH: 0, ageMs: 0 },
+      }),
+      map,
+      config: PILOT_CONFIG,
+      phase: "HUNT",
+      now: 10000,
+      areEnemies: enemy,
+    });
+    expect(manualHit.kind).toBe("hit");
+    if (manualHit.kind === "hit") {
+      expect(manualHit.hitResult.mode).toBe("manual");
+      expect(manualHit.head).toBe(false);
+      expect(manualHit.damage).toBeLessThan(BALANCE.weapons.rifle.bodyDmg);
+    }
+
+    const manualWideMiss = resolveFire({
+      shooter: fenceShooter,
+      players: [fenceShooter, fenceTarget],
+      msg: makeFireMsg({
+        pos: fenceShooter.pos!,
+        heading: 18, // inside close-range 40 deg cone but outside manual 15 deg cap
+        claim: { v: 1, ai: "offline", hasTarget: false, head: false, conf: 0, bboxH: 0, ageMs: 0 },
+      }),
+      map,
+      config: PILOT_CONFIG,
+      phase: "HUNT",
+      now: 10000,
+      areEnemies: enemy,
+    });
+    expect(manualWideMiss.kind).toBe("miss");
+
+    const manualDisabled = resolveFire({
+      shooter: fenceShooter,
+      players: [fenceShooter, fenceTarget],
+      msg: makeFireMsg({
+        pos: fenceShooter.pos!,
+        heading: 0,
+        claim: { v: 1, ai: "offline", hasTarget: false, head: false, conf: 0, bboxH: 0, ageMs: 0 },
+      }),
+      map,
+      config: { ...PILOT_CONFIG, allowManualAim: false },
+      phase: "HUNT",
+      now: 10000,
+      areEnemies: enemy,
+    });
+    expect(manualDisabled.kind).toBe("rejected");
+    if (manualDisabled.kind === "rejected") {
+      expect(manualDisabled.hitResult.reason).toBe("MANUAL_AIM_DISABLED");
+    }
+  });
+
+  it("handles end-to-end SWAP_WEAPON, RELOAD, FIRE miss/hit/kill, and solo respawn via WebSocket + DO", async () => {
+    const createRes = await SELF.fetch("https://example.com/api/rooms", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        mode: PILOT_CONFIG.mode,
+        scope: PILOT_CONFIG.scope,
+        mapId: PILOT_CONFIG.mapId,
+        allowManualAim: PILOT_CONFIG.allowManualAim,
+        testMatch: PILOT_CONFIG.testMatch,
+      }),
+    });
+    expect(createRes.status).toBe(201);
+    const created = (await createRes.json()) as { roomCode: string; mapHash: string };
+    expect(created.mapHash).toBe(
+      "a9918a2f35b90e1cd97cd32bc3c4424cf44cee8cc13125e46bca8e48c024b226",
+    );
+
+    const p1 = "10000000-0000-4000-8000-000000000011";
+    const p2 = "20000000-0000-4000-8000-000000000022";
+    const shooter = await connectPlayer(created.roomCode, p1, "Alpha");
+    const target = await connectPlayer(created.roomCode, p2, "Bravo");
+
+    shooter.col.drain();
+    target.col.drain();
+
+    shooter.ws.send(JSON.stringify({ t: "READY", ready: true }));
+    target.ws.send(JSON.stringify({ t: "READY", ready: true }));
+    await new Promise((r) => setTimeout(r, 30));
+    shooter.col.drain();
+    target.col.drain();
+
+    shooter.ws.send(JSON.stringify({ t: "START_MATCH" }));
+    const cd = await shooter.col.waitFor("PHASE");
+    expect(cd.phase).toBe("COUNTDOWN");
+
+    const typedEnv = env as unknown as Env;
+    const stub = typedEnv.MATCH_ROOM.get(typedEnv.MATCH_ROOM.idFromName(created.roomCode));
+
+    shooter.ws.send(JSON.stringify({ t: "ACK_RULES" }));
+    target.ws.send(JSON.stringify({ t: "ACK_RULES" }));
+    await new Promise((r) => setTimeout(r, 30));
+
+    await runInDurableObject(stub, (instance) => {
+      (instance as unknown as { phaseEndsAtMs: number | null }).phaseEndsAtMs = Date.now() - 10;
+    });
+    shooter.col.drain();
+    target.col.drain();
+    await runDurableObjectAlarm(stub);
+
+    const hunt = await shooter.col.waitFor("PHASE");
+    expect(hunt.phase).toBe("HUNT");
+
+    const shooterPos = { lat: 26.148938, lng: 73.04748, acc: 5, spd: 0 };
+    const targetPos = { lat: 26.14885, lng: 73.04748, acc: 5, spd: 0 }; // ~9.8 m south
+    shooter.ws.send(JSON.stringify({ t: "POS", ...shooterPos, heading: 180, ts: Date.now() }));
+    target.ws.send(JSON.stringify({ t: "POS", ...targetPos, heading: 0, ts: Date.now() }));
+    await new Promise((r) => setTimeout(r, 30));
+    shooter.col.drain();
+    target.col.drain();
+
+    // Target fires 1 shot so we can verify R-71 restores full ammo upon respawn
+    target.ws.send(
+      JSON.stringify({
+        t: "FIRE",
+        seq: 1,
+        ts: Date.now(),
+        pos: targetPos,
+        heading: 90,
+        claim: { v: 1, ai: "online", hasTarget: false, head: false, conf: 0, bboxH: 0, ageMs: 10 },
+      }),
+    );
+    await target.col.waitFor("HIT_RESULT");
+    const targetAfterShot = await target.col.waitFor("STATE");
+    expect(targetAfterShot.weapon.mag).toBe(BALANCE.weapons.rifle.magSize - 1);
+
+    // 1. SWAP_WEAPON locks firing for 400 ms (SWAPPING, 0 ammo spent)
+    shooter.ws.send(JSON.stringify({ t: "SWAP_WEAPON", seq: 1, ts: Date.now() }));
+    const swappedState = await shooter.col.waitFor("STATE");
+    expect(swappedState.weapon.slot).toBe(2);
+    expect(swappedState.weapon.id).toBe("sidearm");
+
+    shooter.ws.send(
+      JSON.stringify({
+        t: "FIRE",
+        seq: 1,
+        ts: Date.now(),
+        pos: shooterPos,
+        heading: 180,
+        claim: {
+          v: 1,
+          ai: "online",
+          hasTarget: true,
+          head: false,
+          conf: 0.9,
+          bboxH: 0.25,
+          ageMs: 30,
+        },
+      }),
+    );
+    const swapRejected = await shooter.col.waitFor("HIT_RESULT");
+    expect(swapRejected.outcome).toBe("rejected");
+    expect(swapRejected.reason).toBe("SWAPPING");
+
+    // Wait past 400 ms swap lock
+    await new Promise((r) => setTimeout(r, BALANCE.weaponSwap.swapMs + 50));
+
+    // 2. Miss without AI lock STILL spends 1 sidearm ammo (R-46a: 12 -> 11)
+    shooter.col.drain();
+    shooter.ws.send(
+      JSON.stringify({
+        t: "FIRE",
+        seq: 2,
+        ts: Date.now(),
+        pos: shooterPos,
+        heading: 180,
+        claim: {
+          v: 1,
+          ai: "online",
+          hasTarget: false,
+          head: false,
+          conf: 0.1,
+          bboxH: 0.0,
+          ageMs: 20,
+        },
+      }),
+    );
+    const missRes = await shooter.col.waitFor("HIT_RESULT");
+    expect(missRes.outcome).toBe("miss");
+    const afterMissState = await shooter.col.waitFor("STATE");
+    expect(afterMissState.weapon.mag).toBe(BALANCE.weapons.sidearm.magSize - 1);
+
+    // 3. RELOAD cancelled by SWAP_WEAPON back to rifle (slot 1)
+    shooter.ws.send(JSON.stringify({ t: "RELOAD", seq: 3, ts: Date.now() }));
+    const reloadingState = await shooter.col.waitFor("STATE");
+    expect(reloadingState.weapon.reloading).toBe(true);
+
+    shooter.ws.send(JSON.stringify({ t: "SWAP_WEAPON", seq: 4, ts: Date.now() }));
+    const canceledReloadState = await shooter.col.waitFor("STATE");
+    expect(canceledReloadState.weapon.slot).toBe(1);
+    expect(canceledReloadState.weapon.reloading).toBe(false);
+
+    await new Promise((r) =>
+      setTimeout(r, Math.max(BALANCE.weaponSwap.swapMs, BALANCE.weapons.rifle.fireIntervalMs) + 50),
+    );
+    shooter.col.drain();
+    target.col.drain();
+
+    // 4. Rifle shots eliminate target dynamically using balance.json headDmg (100 HP / 30 = 4 headshots)
+    const shotsToKill = Math.ceil(BALANCE.roles.free.hp / BALANCE.weapons.rifle.headDmg);
+    for (let s = 1; s <= shotsToKill; s += 1) {
+      shooter.ws.send(
+        JSON.stringify({
+          t: "FIRE",
+          seq: 10 + s,
+          ts: Date.now(),
+          pos: shooterPos,
+          heading: 180,
+          claim: {
+            v: 1,
+            ai: "online",
+            hasTarget: true,
+            head: true,
+            conf: 0.92,
+            bboxH: 0.3,
+            ageMs: 30,
+          },
+        }),
+      );
+      const hitRes = await shooter.col.waitFor("HIT_RESULT");
+      expect(hitRes.reason).toBeUndefined();
+      expect(hitRes).toMatchObject({ outcome: "hit", head: true, kill: s === shotsToKill });
+      const dmgMsg = await target.col.waitFor("DAMAGE");
+      expect(dmgMsg.dmg).toBe(BALANCE.weapons.rifle.headDmg);
+      if (s < shotsToKill) {
+        await new Promise((r) => setTimeout(r, BALANCE.weapons.rifle.fireIntervalMs + 50));
+      }
+    }
+
+    const killFeed = await shooter.col.waitFor("KILL_FEED");
+    expect(killFeed.victimId).toBe(p2);
+    expect(killFeed.killerId).toBe(p1);
+    expect(killFeed.weapon).toBe("rifle");
+
+    const eliminated = await target.col.waitFor("ELIMINATED");
+    expect(eliminated.reason).toBe("SHOT");
+    expect(eliminated.respawnAt).not.toBeNull();
+
+    // 5. Fast-forward DO respawn timer & trigger alarm to verify solo respawn + spawn protection
+    await runInDurableObject(stub, (instance) => {
+      const playersMap = (
+        instance as unknown as { players: Map<string, { respawnAtMs: number | null }> }
+      ).players;
+      const victimState = playersMap.get(p2);
+      if (victimState) {
+        victimState.respawnAtMs = Date.now() - 50;
+      }
+    });
+    target.col.drain();
+    await runDurableObjectAlarm(stub);
+    const respawnedState = await target.col.waitFor("STATE");
+    expect(respawnedState.alive).toBe(true);
+    expect(respawnedState.hp).toBe(BALANCE.roles.free.hp);
+    expect(respawnedState.weapon.mag).toBe(BALANCE.weapons.rifle.magSize);
+    expect(respawnedState.weapon.reserve).toBe(BALANCE.roles.free.reserveAmmo.rifle);
+
+    // 6. Reload rifle (8 -> 12) and settle via alarm, verifying spawn protection blocks shot within 3s
+    await new Promise((r) => setTimeout(r, BALANCE.weapons.rifle.fireIntervalMs + 50));
+    shooter.col.drain();
+    shooter.ws.send(
+      JSON.stringify({
+        t: "FIRE",
+        seq: 20,
+        ts: Date.now(),
+        pos: shooterPos,
+        heading: 180,
+        claim: {
+          v: 1,
+          ai: "online",
+          hasTarget: true,
+          head: false,
+          conf: 0.9,
+          bboxH: 0.25,
+          ageMs: 30,
+        },
+      }),
+    );
+    const spawnProtectedMiss = await shooter.col.waitFor("HIT_RESULT");
+    expect(spawnProtectedMiss).toMatchObject({ outcome: "miss" });
+    await shooter.col.waitFor("STATE");
+
+    shooter.ws.send(JSON.stringify({ t: "RELOAD", seq: 21, ts: Date.now() }));
+    const rifleReloading = await shooter.col.waitFor("STATE");
+    expect(rifleReloading.weapon.reloading).toBe(true);
+
+    await runInDurableObject(stub, (instance) => {
+      const playersMap = (
+        instance as unknown as { players: Map<string, { reloadEndsAtMs: number | null }> }
+      ).players;
+      const shooterState = playersMap.get(p1);
+      if (shooterState) {
+        shooterState.reloadEndsAtMs = Date.now() - 20;
+      }
+    });
+    shooter.col.drain();
+    await runDurableObjectAlarm(stub);
+    const reloadedState = await shooter.col.waitFor("STATE");
+    expect(reloadedState.weapon.reloading).toBe(false);
+    expect(reloadedState.weapon.mag).toBe(BALANCE.weapons.rifle.magSize);
+
+    shooter.ws.close(1000, "done");
+    target.ws.close(1000, "done");
+  });
+
+  it("enforces SAFE_ZONE rejection, hide_seek ALL_HIDERS_OUT win condition (R-80), and solo tie-breaks (R-82)", async () => {
+    const createRes = await SELF.fetch("https://example.com/api/rooms", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        mode: "hide_seek",
+        mapId: "campus-stub-v0",
+        testMatch: true,
+        hideSec: 10,
+        huntSec: 120,
+        revealEverySec: 20,
+      }),
+    });
+    expect(createRes.status).toBe(201);
+    const { roomCode } = (await createRes.json()) as { roomCode: string };
+
+    const p1 = "30000000-0000-4000-8000-000000000001";
+    const p2 = "40000000-0000-4000-8000-000000000002";
+    const c1 = await connectPlayer(roomCode, p1, "FinderOrHider1");
+    const c2 = await connectPlayer(roomCode, p2, "FinderOrHider2");
+    c1.ws.send(JSON.stringify({ t: "ACK_RULES" }));
+    c2.ws.send(JSON.stringify({ t: "ACK_RULES" }));
+    c1.ws.send(JSON.stringify({ t: "START_MATCH" }));
+    await c1.col.waitFor("PHASE");
+
+    const typedEnv = env as unknown as Env;
+    const stub = typedEnv.MATCH_ROOM.get(typedEnv.MATCH_ROOM.idFromName(roomCode));
+    // Skip COUNTDOWN -> HIDE, then HIDE -> HUNT
+    await runInDurableObject(stub, (instance) => {
+      (instance as unknown as { phaseEndsAtMs: number | null }).phaseEndsAtMs = Date.now() - 10;
+    });
+    c1.col.drain();
+    c2.col.drain();
+    await runDurableObjectAlarm(stub);
+    const hidePhase = await c1.col.waitFor("PHASE");
+    expect(hidePhase.phase).toBe("HIDE");
+
+    await runInDurableObject(stub, (instance) => {
+      (instance as unknown as { phaseEndsAtMs: number | null }).phaseEndsAtMs = Date.now() - 10;
+    });
+    c1.col.drain();
+    c2.col.drain();
+    await runDurableObjectAlarm(stub);
+    const huntPhase = await c1.col.waitFor("PHASE");
+    expect(huntPhase.phase).toBe("HUNT");
+
+    const s1 = await c1.col.waitFor("STATE");
+    const finder = s1.role === "finder" ? c1 : c2;
+    const hider = s1.role === "hider" ? c1 : c2;
+
+    // 1. Safe-zone FIRE rejection on campus-stub-v0 z_safe_01 (26.2739, 73.00895) spends 0 ammo
+    const safePos = { lat: 26.2739, lng: 73.00895, acc: 5, spd: 0 };
+    finder.ws.send(JSON.stringify({ t: "POS", ...safePos, heading: 180, ts: Date.now() }));
+    await new Promise((r) => setTimeout(r, 20));
+    finder.col.drain();
+    finder.ws.send(
+      JSON.stringify({
+        t: "FIRE",
+        seq: 1,
+        ts: Date.now(),
+        pos: safePos,
+        heading: 180,
+        claim: {
+          v: 1,
+          ai: "online",
+          hasTarget: true,
+          head: true,
+          conf: 0.9,
+          bboxH: 0.3,
+          ageMs: 20,
+        },
+      }),
+    );
+    const safeReject = await finder.col.waitFor("HIT_RESULT");
+    expect(safeReject.outcome).toBe("rejected");
+    expect(safeReject.reason).toBe("SAFE_ZONE");
+
+    // 2. Eliminate only Hider in open battle zone -> MATCH_END with winner "finders" (R-80)
+    const openFinder = { lat: 26.2732, lng: 73.00845, acc: 5, spd: 0 };
+    const openHider = { lat: 26.27312, lng: 73.00845, acc: 5, spd: 0 };
+    finder.ws.send(JSON.stringify({ t: "POS", ...openFinder, heading: 180, ts: Date.now() }));
+    hider.ws.send(JSON.stringify({ t: "POS", ...openHider, heading: 0, ts: Date.now() }));
+    await new Promise((r) => setTimeout(r, 30));
+    finder.col.drain();
+    hider.col.drain();
+
+    const shotsNeeded = Math.ceil(BALANCE.roles.hider.hp / BALANCE.weapons.rifle.headDmg);
+    for (let s = 1; s <= shotsNeeded; s += 1) {
+      finder.ws.send(
+        JSON.stringify({
+          t: "FIRE",
+          seq: 10 + s,
+          ts: Date.now(),
+          pos: openFinder,
+          heading: 180,
+          claim: {
+            v: 1,
+            ai: "online",
+            hasTarget: true,
+            head: true,
+            conf: 0.95,
+            bboxH: 0.3,
+            ageMs: 20,
+          },
+        }),
+      );
+      const res = await finder.col.waitFor("HIT_RESULT");
+      expect(res.outcome).toBe("hit");
+      if (s < shotsNeeded) {
+        await new Promise((r) => setTimeout(r, BALANCE.weapons.rifle.fireIntervalMs + 50));
+      }
+    }
+
+    const matchEnd = await hider.col.waitFor("MATCH_END");
+    expect(matchEnd.winner).toBe("finders");
+    expect(matchEnd.reason).toBe("ALL_HIDERS_OUT");
+    expect(matchEnd.testMatch).toBe(true);
+
+    // 3. Verify R-82 solo leader tie-break (kills -> fewer deaths -> earlier lastKillAtMs)
+    const tieWinner = await runInDurableObject(stub, (instance) => {
+      const inst = instance as unknown as {
+        config: { mode: string };
+        players: Map<
+          string,
+          { kills: number; deaths: number; lastKillAtMs: number | null; team: string }
+        >;
+        determineLeaderWinner: () => string;
+      };
+      inst.config.mode = "solo";
+      const [first, second] = [...inst.players.entries()];
+      if (first && second) {
+        first[1].kills = 3;
+        first[1].deaths = 1;
+        first[1].lastKillAtMs = 5000;
+        second[1].kills = 3;
+        second[1].deaths = 1;
+        second[1].lastKillAtMs = 2000; // earlier last kill wins tie
+      }
+      return inst.determineLeaderWinner();
+    });
+    expect(tieWinner).toBe(p2);
+
+    c1.ws.close(1000, "done");
+    c2.ws.close(1000, "done");
+  });
+});

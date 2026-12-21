@@ -3,6 +3,13 @@
   "name": "campus-game-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
+  "rules": [
+    {
+      "type": "Text",
+      "globs": ["**/*.geojson"],
+      "fallthrough": true,
+    },
+  ],
   "durable_objects": {
     "bindings": [
       {
@@ -18,7 +25,7 @@
     },
   ],
   "vars": {
-    "ALLOWED_ORIGINS": "http://localhost:5173",
+    "ALLOWED_ORIGINS": "http://localhost:5173,https://campus-hunt-game.abhinovraj01.workers.dev",
   },
   "triggers": {
     "crons": ["0 3 * * *"],

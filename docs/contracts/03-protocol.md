@@ -11,7 +11,7 @@ All timestamps (`serverTs`, `clientTs`, `ts`) are epoch milliseconds.
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/health` | Health check (`{ ok, service, protocolVersion, serverTs }`) |
-| `POST` | `/api/rooms` | Create a match room (optional `{ mode, scope, mapId, testMatch, allowManualAim }`); returns `{ roomCode, expiresAt, mapHash, config }` (6 chars, alphabet `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`, TTL `balance.match.roomTtlHours` = 3 h) |
+| `POST` | `/api/rooms` | Create a match room (optional `{ mode, scope, mapId, testMatch, allowManualAim, hideSec, huntSec, durationSec, revealEverySec }`); returns `{ roomCode, expiresAt, mapHash, config }` (6 chars, alphabet `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`, TTL `balance.match.roomTtlHours` = 3 h) |
 | `GET` | `/api/rooms/:code/ws` | Upgrade to WebSocket routed to `MatchRoom` Durable Object (`:code` uppercased; Week 0 uses `ECHO00`) |
 
 ### Allowed Origins
@@ -102,7 +102,7 @@ Disallowed origins receive `403`. Non-browser clients without an `Origin` header
 - `{"t":"CLIENT_STATUS","ai":"offline","hidden":false}` (**R-97:** sent whenever detector online/offline state changes; `aiOffline` is visible to the host only)
 
 ### `SET_SETTINGS` / `START_MATCH` / `HOST_CTRL` (C -> S, Host Only)
-- `SET_SETTINGS`: `{"t":"SET_SETTINGS","config":{...}}` — `LOBBY` only. Server validates against `balance.json` ranges (`hideSeekFinderRange`, `huntSecRange`, `everySecRange`, `modes.team_battle.durationSecRange` `[600, 1800]`, `modes.solo.durationSecRange` `[300, 900]`). `RoomConfig.testMatch` (boolean, default `false`) enables 2–3 player matches (`R-95`).
+- `SET_SETTINGS`: `{"t":"SET_SETTINGS","config":{...}}` — `LOBBY` only. Server validates against `balance.json` ranges (`hideSeekFinderRange`, `huntSecRange`, `everySecRange`, `modes.team_battle.durationSecRange` `[600, 1800]`, `modes.solo.durationSecRange` `[300, 900]`). `RoomConfig.testMatch` (boolean, default `false`) enables 2–3 player matches (`R-95`) and field-test shortened timer minimums (`R-99`: `hideSec` min `10`, `revealEverySec` min `20`, `huntSec` / `durationSec` min `120`).
 - `START_MATCH`: `{"t":"START_MATCH"}` — rejects `< 4` connected players with `ERROR` `NOT_ENOUGH_PLAYERS` unless `config.testMatch === true` (minimum `2`).
 - `HOST_CTRL`: `{"t":"HOST_CTRL","action":"pause|resume|kick|end","playerId":"<uuid?>","reason":"..."}` (`playerId` required for `"kick"`, closes kicked socket with `4005 KICKED`).
 
