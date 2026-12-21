@@ -762,4 +762,238 @@ describe("Combat resolution & pilot-v0 loader (Issue #27 / Rules §§4.2-4.3)", 
     c1.ws.close(1000, "done");
     c2.ws.close(1000, "done");
   });
+
+  it("handles Week-4 PICKUP, USE_ITEM (health_kit + ammo_pack), PASS_ITEM, cancelOnDamage, and pre-GPS prevPos reset", async () => {
+    const createRes = await SELF.fetch("https://example.com/api/rooms", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        mode: "team_battle",
+        mapId: "campus-stub-v0",
+        testMatch: true,
+        durationSec: 120,
+        huntSec: 120,
+        revealEverySec: 20,
+      }),
+    });
+    expect(createRes.status).toBe(201);
+    const { roomCode } = (await createRes.json()) as { roomCode: string };
+
+    const ids = [
+      "50000000-0000-4000-8000-000000000001",
+      "50000000-0000-4000-8000-000000000002",
+      "50000000-0000-4000-8000-000000000003",
+    ] as const;
+    const clients = await Promise.all([
+      connectPlayer(roomCode, ids[0], "P1"),
+      connectPlayer(roomCode, ids[1], "P2"),
+      connectPlayer(roomCode, ids[2], "P3"),
+    ]);
+
+    for (const c of clients) {
+      c.ws.send(JSON.stringify({ t: "ACK_RULES" }));
+    }
+    clients[0].ws.send(JSON.stringify({ t: "START_MATCH" }));
+    await clients[0].col.waitFor("PHASE");
+
+    const typedEnv = env as unknown as Env;
+    const stub = typedEnv.MATCH_ROOM.get(typedEnv.MATCH_ROOM.idFromName(roomCode));
+
+    // Wait > 60 ms intentionally so we also regression-test pre-GPS placeholder prevPos reset
+    await new Promise((r) => setTimeout(r, 70));
+    await runInDurableObject(stub, (instance) => {
+      (instance as unknown as { phaseEndsAtMs: number | null }).phaseEndsAtMs = Date.now() - 10;
+    });
+    for (const c of clients) c.col.drain();
+    await runDurableObjectAlarm(stub);
+
+    const states = await Promise.all(clients.map((c) => c.col.waitFor("STATE")));
+    const redClients = clients.filter((_, idx) => states[idx]?.team === "red");
+    const blueClients = clients.filter((_, idx) => states[idx]?.team === "blue");
+    expect(redClients.length).toBe(2);
+    expect(blueClients.length).toBe(1);
+
+    const [mate1, mate2] = redClients;
+    const [enemy] = blueClients;
+    if (!mate1 || !mate2 || !enemy) throw new Error("Missing team players");
+
+    // n_loot_01 on STUB_MAP is [73.00945, 26.27315] (assigned health_kit at idx 0)
+    const lootPos = { lat: 26.27315, lng: 73.00945, acc: 5, spd: 0 };
+    const farPos = { lat: 26.2739, lng: 73.0085, acc: 5, spd: 0 };
+    const enemyPos = { lat: 26.27323, lng: 73.00945, acc: 5, spd: 0 }; // ~8.9 m north
+
+    // Place mate1 far first, then send POS after > 60 ms and verify prevPos stayed null on first POS
+    mate1.ws.send(JSON.stringify({ t: "POS", ...farPos, heading: 0, ts: Date.now() }));
+    mate2.ws.send(JSON.stringify({ t: "POS", ...lootPos, heading: 0, ts: Date.now() }));
+    enemy.ws.send(JSON.stringify({ t: "POS", ...enemyPos, heading: 180, ts: Date.now() }));
+    await new Promise((r) => setTimeout(r, 30));
+
+    const prevPosAfterFirst = await runInDurableObject(stub, (instance) => {
+      const playersMap = (instance as unknown as { players: Map<string, { prevPos: unknown }> })
+        .players;
+      return playersMap.get(mate1.joinOk.you.id)?.prevPos;
+    });
+    expect(prevPosAfterFirst).toBeNull();
+
+    // PICKUP while far from n_loot_01 -> rejected
+    mate1.col.drain();
+    mate1.ws.send(JSON.stringify({ t: "PICKUP", seq: 1, nodeId: "n_loot_01" }));
+    const tooFarErr = await mate1.col.waitFor("ERROR");
+    expect(tooFarErr.code).toBe("INVALID_STATE");
+
+    // Move mate1 onto n_loot_01 -> PICKUP health_kit succeeds
+    mate1.ws.send(JSON.stringify({ t: "POS", ...lootPos, heading: 0, ts: Date.now() }));
+    await new Promise((r) => setTimeout(r, 20));
+    mate1.col.drain();
+    mate1.ws.send(JSON.stringify({ t: "PICKUP", seq: 2, nodeId: "n_loot_01" }));
+    const pickedState = await mate1.col.waitFor("STATE");
+    expect(pickedState.items.health_kit).toBe(1);
+
+    // Respawn cooldown blocks second immediate PICKUP
+    mate1.ws.send(JSON.stringify({ t: "PICKUP", seq: 3, nodeId: "n_loot_01" }));
+    const cooldownErr = await mate1.col.waitFor("ERROR");
+    expect(cooldownErr.code).toBe("INVALID_STATE");
+
+    // PASS_ITEM to enemy blocked (R-52 sameTeamOnly)
+    mate1.ws.send(
+      JSON.stringify({
+        t: "PASS_ITEM",
+        seq: 4,
+        item: "health_kit",
+        toPlayerId: enemy.joinOk.you.id,
+        hint: { score: 0.9, method: "manual" },
+      }),
+    );
+    const enemyPassErr = await mate1.col.waitFor("ERROR");
+    expect(enemyPassErr.code).toBe("INVALID_STATE");
+
+    // PASS_ITEM to teammate mate2 succeeds & sends ITEM_RECEIVED
+    mate2.col.drain();
+    mate1.col.drain();
+    mate1.ws.send(
+      JSON.stringify({
+        t: "PASS_ITEM",
+        seq: 5,
+        item: "health_kit",
+        toPlayerId: mate2.joinOk.you.id,
+        hint: { score: 0.9, method: "bearing+color" },
+      }),
+    );
+    const received = await mate2.col.waitFor("ITEM_RECEIVED");
+    expect(received.item).toBe("health_kit");
+    expect(received.fromPlayerId).toBe(mate1.joinOk.you.id);
+    const mate2AfterPass = await mate2.col.waitFor("STATE");
+    expect(mate2AfterPass.items.health_kit).toBe(1);
+
+    // USE_ITEM health_kit at full 100 HP rejected
+    mate2.ws.send(JSON.stringify({ t: "USE_ITEM", seq: 6, item: "health_kit" }));
+    const fullHpErr = await mate2.col.waitFor("ERROR");
+    expect(fullHpErr.code).toBe("INVALID_STATE");
+
+    // Move mate1 away so mate2 is cleanly targeted by enemy
+    mate1.ws.send(JSON.stringify({ t: "POS", ...farPos, heading: 0, ts: Date.now() }));
+    await new Promise((r) => setTimeout(r, 20));
+
+    // Enemy shoots mate2 twice -> drops HP (100 -> 80 -> 60); damage cancels in-progress heal!
+    enemy.col.drain();
+    mate2.col.drain();
+    enemy.ws.send(
+      JSON.stringify({
+        t: "FIRE",
+        seq: 1,
+        ts: Date.now(),
+        pos: enemyPos,
+        heading: 180,
+        claim: {
+          v: 1,
+          ai: "online",
+          hasTarget: true,
+          head: false,
+          conf: 0.9,
+          bboxH: 0.3,
+          ageMs: 20,
+        },
+      }),
+    );
+    const hit1 = await enemy.col.waitFor("HIT_RESULT");
+    expect(hit1.outcome).toBe("hit");
+    expect(hit1.targetId).toBe(mate2.joinOk.you.id);
+    const dmg1 = await mate2.col.waitFor("DAMAGE");
+    expect(dmg1.hp).toBe(80);
+
+    // Start health_kit channel, then take damage -> cancelOnDamage clears heal channel
+    mate2.ws.send(JSON.stringify({ t: "USE_ITEM", seq: 7, item: "health_kit" }));
+    await mate2.col.waitFor("STATE");
+    await new Promise((r) => setTimeout(r, BALANCE.weapons.rifle.fireIntervalMs + 50));
+
+    mate2.col.drain();
+    enemy.ws.send(
+      JSON.stringify({
+        t: "FIRE",
+        seq: 2,
+        ts: Date.now(),
+        pos: enemyPos,
+        heading: 180,
+        claim: {
+          v: 1,
+          ai: "online",
+          hasTarget: true,
+          head: false,
+          conf: 0.9,
+          bboxH: 0.3,
+          ageMs: 20,
+        },
+      }),
+    );
+    const hit2 = await enemy.col.waitFor("HIT_RESULT");
+    expect(hit2.outcome).toBe("hit");
+    const dmg2 = await mate2.col.waitFor("DAMAGE");
+    expect(dmg2.hp).toBe(60);
+
+    // Re-grant health_kit + ammo_pack and settle heal after healDurationMs -> 60 + 35 = 95 HP & +24 reserve
+    await runInDurableObject(stub, (instance) => {
+      const playersMap = (
+        instance as unknown as {
+          players: Map<
+            string,
+            {
+              items: { health_kit: number; ammo_pack: number };
+              healingEndsAtMs: number | null;
+            }
+          >;
+        }
+      ).players;
+      const p = playersMap.get(mate2.joinOk.you.id);
+      if (p) {
+        expect(p.healingEndsAtMs).toBeNull();
+        p.items.health_kit = 1;
+        p.items.ammo_pack = 1;
+      }
+    });
+
+    mate2.col.drain();
+    mate2.ws.send(JSON.stringify({ t: "USE_ITEM", seq: 8, item: "ammo_pack" }));
+    const ammoState = await mate2.col.waitFor("STATE");
+    expect(ammoState.weapon.reserve).toBe(
+      BALANCE.roles.free.reserveAmmo.rifle + BALANCE.items.ammo_pack.ammo,
+    );
+
+    mate2.ws.send(JSON.stringify({ t: "USE_ITEM", seq: 9, item: "health_kit" }));
+    await mate2.col.waitFor("STATE");
+    await runInDurableObject(stub, (instance) => {
+      const playersMap = (
+        instance as unknown as {
+          players: Map<string, { healingEndsAtMs: number | null }>;
+        }
+      ).players;
+      const p = playersMap.get(mate2.joinOk.you.id);
+      if (p) p.healingEndsAtMs = Date.now() - 10;
+    });
+    mate2.col.drain();
+    await runDurableObjectAlarm(stub);
+    const healedState = await mate2.col.waitFor("STATE");
+    expect(healedState.hp).toBe(95);
+
+    for (const c of clients) c.ws.close(1000, "done");
+  });
 });
