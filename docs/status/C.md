@@ -15,15 +15,17 @@ Updated: 2026-12-21
   - Added `https://campus-hunt-game.abhinovraj01.workers.dev` to `ALLOWED_ORIGINS` in `apps/worker/wrangler.jsonc` (retaining `http://localhost:5173`, `*.trycloudflare.com`, `*.pages.dev`).
   - Live WebSocket `wss://campus-game-api.abhinovraj01.workers.dev/api/rooms/ECHO00/ws` with `Origin: https://campus-hunt-game.abhinovraj01.workers.dev` confirmed `HELLO -> JOIN_OK -> ECHO` round-trip.
   - Client env vars: `VITE_API_BASE=https://campus-game-api.abhinovraj01.workers.dev` and `VITE_WS_BASE=wss://campus-game-api.abhinovraj01.workers.dev`.
+- **Supabase live setup configured (Issues #8 & #9):**
+  - Live project `phkqevewzpgnzkoratvj` (`https://phkqevewzpgnzkoratvj.supabase.co`) created by owner with `0001_initial.sql` and `0002_test_matches.sql` applied (`profiles`, `maps`, `matches`, `match_players`, `match_events`, RLS enabled, and `public.leaderboard` excluding `is_test`).
+  - Verified `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` uploaded cleanly to `campus-game-api` via `wrangler secret list` for the daily `0 3 * * *` keepalive and 90-day match cleanup cron.
 
 ## Next
 - Owner merges PR #44 (`feature/c-ci-workflows`) and PR #45 (`feature/c-fire-validation`) into `main`.
 - Account A reviews Issue #47 (`CONTRACT-CHANGE`) to add `"testMatch"` keys to `packages/shared/balance.json`.
-- Push Supabase migrations (`0001_initial.sql` + `0002_test_matches.sql`) & set `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` Worker secrets once owner creates the live Supabase project.
-- Week 4 gameplay handlers (`PICKUP`, `USE_ITEM`, `PASS_ITEM`).
+- Wire `MATCH_END` summary persistence (`matches` / `match_players` / `match_events` insert) and Week 4 gameplay handlers (`PICKUP`, `USE_ITEM`, `PASS_ITEM`).
 
 ## Blocked
-- Applying Supabase migrations (#8) & live cron (#9) wait on the owner providing the live Supabase project and credentials.
+- None.
 
 ## Questions for other accounts
 - **For Account A:** Please merge PR #44 (`7b81da20`), merge PR #45 (`feature/c-fire-validation`), and review **Issue #47** (`CONTRACT-CHANGE` for `"testMatch"` in `balance.json`). Also confirm whether empty-body `POST /api/rooms` should now default `mapId` to `"pilot-v0"` instead of `"campus-stub-v0"` (currently `"pilot-v0"` is selectable via `mapId: "pilot-v0"` or `SET_SETTINGS` and sends `a9918a2f...` in `JOIN_OK`).
