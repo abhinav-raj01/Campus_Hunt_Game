@@ -180,6 +180,13 @@ export const BalanceSchema = z.object({
     damageMultiplier: z.number().positive().max(1),
     allowHeadshots: z.boolean(),
   }),
+  testMatch: z
+    .object({
+      hideSecMin: z.number().int().positive(),
+      revealEverySecMin: z.number().int().positive(),
+      huntSecMin: z.number().int().positive(),
+    })
+    .optional(),
 });
 
 export type BalanceConfig = z.infer<typeof BalanceSchema>;

@@ -145,7 +145,7 @@ describe("@campus/shared protocol v0.3", () => {
         mode: "solo",
         scope: "classic",
         mapId: "campus-stub-v0",
-        durationSec: 120, // below solo [300, 900]
+        durationSec: 120, // below solo [300, 900] when testMatch is false
         hideSec: 0,
         huntSec: 600,
         revealEverySec: 180,
@@ -154,6 +154,94 @@ describe("@campus/shared protocol v0.3", () => {
         testMatch: false,
       }),
     ).toMatch(/solo durationSec/);
+
+    // R-99: normal match rejects shortened field-test timers
+    expect(
+      validateRoomConfigRanges({
+        mode: "hide_seek",
+        scope: "classic",
+        mapId: "pilot-v0",
+        hideSec: 10,
+        huntSec: 120,
+        revealEverySec: 20,
+        hiderSeesFinders: true,
+        allowManualAim: true,
+        testMatch: false,
+      }),
+    ).toMatch(/revealEverySec/);
+
+    // R-99: testMatch allows shortened timers down to hideSec 10, revealEverySec 20, huntSec 120
+    expect(
+      validateRoomConfigRanges({
+        mode: "hide_seek",
+        scope: "classic",
+        mapId: "pilot-v0",
+        hideSec: 10,
+        huntSec: 120,
+        revealEverySec: 20,
+        hiderSeesFinders: true,
+        allowManualAim: true,
+        testMatch: true,
+      }),
+    ).toBeNull();
+
+    expect(
+      validateRoomConfigRanges({
+        mode: "solo",
+        scope: "classic",
+        mapId: "pilot-v0",
+        durationSec: 120,
+        hideSec: 0,
+        huntSec: 120,
+        revealEverySec: 20,
+        hiderSeesFinders: false,
+        allowManualAim: true,
+        testMatch: true,
+      }),
+    ).toBeNull();
+
+    // R-99: even with testMatch=true, below 10 / 20 / 120 is rejected
+    expect(
+      validateRoomConfigRanges({
+        mode: "hide_seek",
+        scope: "classic",
+        mapId: "pilot-v0",
+        hideSec: 9,
+        huntSec: 120,
+        revealEverySec: 20,
+        hiderSeesFinders: true,
+        allowManualAim: true,
+        testMatch: true,
+      }),
+    ).toMatch(/hideSec/);
+
+    expect(
+      validateRoomConfigRanges({
+        mode: "hide_seek",
+        scope: "classic",
+        mapId: "pilot-v0",
+        hideSec: 10,
+        huntSec: 120,
+        revealEverySec: 19,
+        hiderSeesFinders: true,
+        allowManualAim: true,
+        testMatch: true,
+      }),
+    ).toMatch(/revealEverySec/);
+
+    expect(
+      validateRoomConfigRanges({
+        mode: "hide_seek",
+        scope: "classic",
+        mapId: "pilot-v0",
+        hideSec: 10,
+        huntSec: 119,
+        revealEverySec: 20,
+        hiderSeesFinders: true,
+        allowManualAim: true,
+        testMatch: true,
+      }),
+    ).toMatch(/huntSec/);
   });
 
   it("parses Week 1-4 server messages (LOBBY_STATE, PHASE, STATE score, REVEAL, ZONE_WARN, MATCH_END, HIT_RESULT)", () => {

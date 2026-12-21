@@ -86,6 +86,7 @@ interface PlayerState {
   shots: number;
   hits: number;
   damage: number;
+  lastKillAtMs: number | null;
   eliminatedAtMs: number | null;
   lastSeenMs: number;
 }
@@ -204,6 +205,7 @@ function makeEmptyPlayer(
     shots: 0,
     hits: 0,
     damage: 0,
+    lastKillAtMs: null,
     eliminatedAtMs: null,
     lastSeenMs: now,
   };
@@ -791,6 +793,7 @@ export class MatchRoom extends DurableObject<Env> {
       p.shots = 0;
       p.hits = 0;
       p.damage = 0;
+      p.lastKillAtMs = null;
       p.eliminatedAtMs = null;
       p.zoneGraceType = null;
       p.zoneGraceEndsAt = null;
@@ -958,6 +961,7 @@ export class MatchRoom extends DurableObject<Env> {
         if (p.reloadEndsAtMs !== null) p.reloadEndsAtMs += pauseDuration;
         if (p.spawnProtectedUntilMs > 0) p.spawnProtectedUntilMs += pauseDuration;
         if (p.respawnAtMs !== null) p.respawnAtMs += pauseDuration;
+        if (p.lastKillAtMs !== null) p.lastKillAtMs += pauseDuration;
       }
       this.phase = this.pausedFrom;
       this.pausedFrom = null;
@@ -1220,6 +1224,7 @@ export class MatchRoom extends DurableObject<Env> {
 
     if (resolution.kill) {
       player.kills += 1;
+      player.lastKillAtMs = now;
       this.broadcastToAll({
         t: "KILL_FEED",
         victimId: target.playerId,
@@ -1430,8 +1435,14 @@ export class MatchRoom extends DurableObject<Env> {
           (this.phase === "HUNT" || this.phase === "OVERTIME") &&
           now >= p.respawnAtMs
         ) {
+          const roleBal = BALANCE.roles[p.role];
           p.alive = true;
-          p.hp = BALANCE.roles[p.role].hp;
+          p.hp = roleBal.hp;
+          // R-71: respawn restores full HP, full ammo, and spawn protection
+          p.weapons = {
+            rifle: { mag: BALANCE.weapons.rifle.magSize, reserve: roleBal.reserveAmmo.rifle },
+            sidearm: { mag: BALANCE.weapons.sidearm.magSize, reserve: roleBal.reserveAmmo.sidearm },
+          };
           p.respawnAtMs = null;
           p.eliminatedAtMs = null;
           p.spawnProtectedUntilMs = now + BALANCE.respawn.spawnProtectionSec * 1000;
@@ -1630,7 +1641,21 @@ export class MatchRoom extends DurableObject<Env> {
     }
     let leader: PlayerState | null = null;
     for (const p of this.players.values()) {
-      if (!leader || p.kills > leader.kills) leader = p;
+      if (!leader) {
+        leader = p;
+        continue;
+      }
+      // R-82: most kills -> fewer deaths -> earlier last kill
+      const moreKills = p.kills > leader.kills;
+      const fewerDeaths = p.kills === leader.kills && p.deaths < leader.deaths;
+      const earlierLastKill =
+        p.kills === leader.kills &&
+        p.deaths === leader.deaths &&
+        (p.lastKillAtMs ?? Number.POSITIVE_INFINITY) <
+          (leader.lastKillAtMs ?? Number.POSITIVE_INFINITY);
+      if (moreKills || fewerDeaths || earlierLastKill) {
+        leader = p;
+      }
     }
     return leader?.playerId ?? "none";
   }

@@ -36,22 +36,26 @@ function generateRoomCode(): string {
 
 function buildInitialConfig(body: CreateRoomBody): RoomConfig {
   const mode = body?.mode ?? "hide_seek";
-  const durationSec =
+  const defaultDuration =
     mode === "team_battle"
       ? BALANCE.modes.team_battle.durationSec
       : mode === "solo"
         ? BALANCE.modes.solo.durationSec
         : BALANCE.match.huntSec;
+  const effectiveHuntSec =
+    mode === "hide_seek"
+      ? (body?.huntSec ?? body?.durationSec ?? defaultDuration)
+      : (body?.durationSec ?? body?.huntSec ?? defaultDuration);
 
   return {
     mode,
     scope: body?.scope ?? "classic",
     mapId: body?.mapId ?? "campus-stub-v0",
     findersCount: mode === "hide_seek" ? BALANCE.match.hideSeekDefaultFinders : undefined,
-    durationSec,
-    hideSec: mode === "hide_seek" ? BALANCE.match.hideSec : 0,
-    huntSec: mode === "hide_seek" ? BALANCE.match.huntSec : durationSec,
-    revealEverySec: BALANCE.reveal.everySec,
+    durationSec: effectiveHuntSec,
+    hideSec: mode === "hide_seek" ? (body?.hideSec ?? BALANCE.match.hideSec) : 0,
+    huntSec: effectiveHuntSec,
+    revealEverySec: body?.revealEverySec ?? BALANCE.reveal.everySec,
     hiderSeesFinders: BALANCE.reveal.hiderRadar,
     allowManualAim: body?.allowManualAim ?? BALANCE.fallback.enabled,
     testMatch: body?.testMatch ?? false,

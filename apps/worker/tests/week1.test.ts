@@ -148,14 +148,39 @@ describe("Week 1 MatchRoom engine (Issues #19-#22 & R-94..R-98)", () => {
     expect(hostLobby.players.find((p) => p.id === p2)?.aiOffline).toBe(true);
     expect(guestLobby.players.find((p) => p.id === p2)?.aiOffline).toBeUndefined();
 
-    // Enable testMatch and start
+    // R-99: short timers rejected when testMatch is false
     host.ws.send(
       JSON.stringify({
         t: "SET_SETTINGS",
-        config: { ...host.joinOk.config, testMatch: true },
+        config: {
+          ...host.joinOk.config,
+          hideSec: 10,
+          revealEverySec: 20,
+          huntSec: 120,
+          testMatch: false,
+        },
       }),
     );
-    await host.col.waitFor("LOBBY_STATE");
+    const shortRejected = await host.col.waitFor("ERROR");
+    expect(shortRejected.code).toBe("BAD_MESSAGE");
+
+    // R-99: Enable testMatch and shorten timers (hideSec min 10, revealEverySec min 20, huntSec min 120)
+    host.ws.send(
+      JSON.stringify({
+        t: "SET_SETTINGS",
+        config: {
+          ...host.joinOk.config,
+          testMatch: true,
+          hideSec: 10,
+          revealEverySec: 20,
+          huntSec: 120,
+        },
+      }),
+    );
+    const updatedLobby = await host.col.waitFor("LOBBY_STATE");
+    expect(updatedLobby.config.hideSec).toBe(10);
+    expect(updatedLobby.config.revealEverySec).toBe(20);
+    expect(updatedLobby.config.huntSec).toBe(120);
 
     host.ws.send(JSON.stringify({ t: "START_MATCH" }));
     const countdown = await host.col.waitFor("PHASE");

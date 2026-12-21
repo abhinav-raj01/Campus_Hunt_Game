@@ -42,6 +42,10 @@ export const CreateRoomBodySchema = z
     mapId: z.string().min(1).optional(),
     testMatch: z.boolean().optional(),
     allowManualAim: z.boolean().optional(),
+    hideSec: z.number().int().nonnegative().optional(),
+    huntSec: z.number().int().positive().optional(),
+    durationSec: z.number().int().positive().optional(),
+    revealEverySec: z.number().int().positive().optional(),
   })
   .optional();
 export type CreateRoomBody = z.infer<typeof CreateRoomBodySchema>;
@@ -97,11 +101,7 @@ export const RoomConfigSchema = z.object({
   durationSec: z.number().int().positive().optional(),
   hideSec: z.number().int().nonnegative(),
   huntSec: z.number().int().positive(),
-  revealEverySec: z
-    .number()
-    .int()
-    .min(BALANCE.reveal.everySecRange[0])
-    .max(BALANCE.reveal.everySecRange[1]),
+  revealEverySec: z.number().int().positive().max(BALANCE.reveal.everySecRange[1]),
   hiderSeesFinders: z.boolean(),
   allowManualAim: z.boolean().default(true),
   testMatch: z.boolean().default(false),
@@ -109,12 +109,29 @@ export const RoomConfigSchema = z.object({
 export type RoomConfig = z.infer<typeof RoomConfigSchema>;
 
 /**
- * Validate RoomConfig against mode-specific ranges in balance.json (R-95, R-96).
+ * Validate RoomConfig against mode-specific ranges in balance.json (R-95, R-96, R-99).
  * Returns null if valid, or a descriptive error reason string if invalid.
  */
 export function validateRoomConfigRanges(config: RoomConfig): string | null {
+  const testHideMin = BALANCE.testMatch?.hideSecMin ?? 10;
+  const testRevealMin = BALANCE.testMatch?.revealEverySecMin ?? 20;
+  const testHuntMin = BALANCE.testMatch?.huntSecMin ?? 120;
+
+  const minReveal = config.testMatch ? testRevealMin : BALANCE.reveal.everySecRange[0];
+  const maxReveal = BALANCE.reveal.everySecRange[1];
+  if (config.revealEverySec < minReveal || config.revealEverySec > maxReveal) {
+    return `revealEverySec must be between ${minReveal} and ${maxReveal}`;
+  }
+
   if (config.mode === "hide_seek") {
-    const [minH, maxH] = BALANCE.match.huntSecRange;
+    const minHide = config.testMatch ? testHideMin : BALANCE.match.hideSec;
+    const maxHide = Math.max(BALANCE.match.hideSec, 600);
+    if (config.hideSec < minHide || config.hideSec > maxHide) {
+      return `hide_seek hideSec must be between ${minHide} and ${maxHide}`;
+    }
+
+    const [normMinH, maxH] = BALANCE.match.huntSecRange;
+    const minH = config.testMatch ? Math.min(normMinH, testHuntMin) : normMinH;
     if (config.huntSec < minH || config.huntSec > maxH) {
       return `hide_seek huntSec must be between ${minH} and ${maxH}`;
     }
@@ -125,13 +142,15 @@ export function validateRoomConfigRanges(config: RoomConfig): string | null {
       return `hide_seek durationSec must be between ${minH} and ${maxH}`;
     }
   } else if (config.mode === "team_battle") {
-    const [minD, maxD] = BALANCE.modes.team_battle.durationSecRange;
+    const [normMinD, maxD] = BALANCE.modes.team_battle.durationSecRange;
+    const minD = config.testMatch ? Math.min(normMinD, testHuntMin) : normMinD;
     const effective = config.durationSec ?? BALANCE.modes.team_battle.durationSec;
     if (effective < minD || effective > maxD) {
       return `team_battle durationSec must be between ${minD} and ${maxD}`;
     }
   } else if (config.mode === "solo") {
-    const [minD, maxD] = BALANCE.modes.solo.durationSecRange;
+    const [normMinD, maxD] = BALANCE.modes.solo.durationSecRange;
+    const minD = config.testMatch ? Math.min(normMinD, testHuntMin) : normMinD;
     const effective = config.durationSec ?? BALANCE.modes.solo.durationSec;
     if (effective < minD || effective > maxD) {
       return `solo durationSec must be between ${minD} and ${maxD}`;

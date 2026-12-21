@@ -424,6 +424,21 @@ describe("Combat resolution & pilot-v0 loader (Issue #27 / Rules §§4.2-4.3)", 
     shooter.col.drain();
     target.col.drain();
 
+    // Target fires 1 shot so we can verify R-71 restores full ammo upon respawn
+    target.ws.send(
+      JSON.stringify({
+        t: "FIRE",
+        seq: 1,
+        ts: Date.now(),
+        pos: targetPos,
+        heading: 90,
+        claim: { v: 1, ai: "online", hasTarget: false, head: false, conf: 0, bboxH: 0, ageMs: 10 },
+      }),
+    );
+    await target.col.waitFor("HIT_RESULT");
+    const targetAfterShot = await target.col.waitFor("STATE");
+    expect(targetAfterShot.weapon.mag).toBe(BALANCE.weapons.rifle.magSize - 1);
+
     // 1. SWAP_WEAPON locks firing for 400 ms (SWAPPING, 0 ammo spent)
     shooter.ws.send(JSON.stringify({ t: "SWAP_WEAPON", seq: 1, ts: Date.now() }));
     const swappedState = await shooter.col.waitFor("STATE");
@@ -551,6 +566,8 @@ describe("Combat resolution & pilot-v0 loader (Issue #27 / Rules §§4.2-4.3)", 
     const respawnedState = await target.col.waitFor("STATE");
     expect(respawnedState.alive).toBe(true);
     expect(respawnedState.hp).toBe(BALANCE.roles.free.hp);
+    expect(respawnedState.weapon.mag).toBe(BALANCE.weapons.rifle.magSize);
+    expect(respawnedState.weapon.reserve).toBe(BALANCE.roles.free.reserveAmmo.rifle);
 
     // 6. Reload rifle (8 -> 12) and settle via alarm, verifying spawn protection blocks shot within 3s
     await new Promise((r) => setTimeout(r, BALANCE.weapons.rifle.fireIntervalMs + 50));
@@ -598,5 +615,151 @@ describe("Combat resolution & pilot-v0 loader (Issue #27 / Rules §§4.2-4.3)", 
 
     shooter.ws.close(1000, "done");
     target.ws.close(1000, "done");
+  });
+
+  it("enforces SAFE_ZONE rejection, hide_seek ALL_HIDERS_OUT win condition (R-80), and solo tie-breaks (R-82)", async () => {
+    const createRes = await SELF.fetch("https://example.com/api/rooms", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        mode: "hide_seek",
+        mapId: "campus-stub-v0",
+        testMatch: true,
+        hideSec: 10,
+        huntSec: 120,
+        revealEverySec: 20,
+      }),
+    });
+    expect(createRes.status).toBe(201);
+    const { roomCode } = (await createRes.json()) as { roomCode: string };
+
+    const p1 = "30000000-0000-4000-8000-000000000001";
+    const p2 = "40000000-0000-4000-8000-000000000002";
+    const c1 = await connectPlayer(roomCode, p1, "FinderOrHider1");
+    const c2 = await connectPlayer(roomCode, p2, "FinderOrHider2");
+    c1.ws.send(JSON.stringify({ t: "ACK_RULES" }));
+    c2.ws.send(JSON.stringify({ t: "ACK_RULES" }));
+    c1.ws.send(JSON.stringify({ t: "START_MATCH" }));
+    await c1.col.waitFor("PHASE");
+
+    const typedEnv = env as unknown as Env;
+    const stub = typedEnv.MATCH_ROOM.get(typedEnv.MATCH_ROOM.idFromName(roomCode));
+    // Skip COUNTDOWN -> HIDE, then HIDE -> HUNT
+    await runInDurableObject(stub, (instance) => {
+      (instance as unknown as { phaseEndsAtMs: number | null }).phaseEndsAtMs = Date.now() - 10;
+    });
+    c1.col.drain();
+    c2.col.drain();
+    await runDurableObjectAlarm(stub);
+    const hidePhase = await c1.col.waitFor("PHASE");
+    expect(hidePhase.phase).toBe("HIDE");
+
+    await runInDurableObject(stub, (instance) => {
+      (instance as unknown as { phaseEndsAtMs: number | null }).phaseEndsAtMs = Date.now() - 10;
+    });
+    c1.col.drain();
+    c2.col.drain();
+    await runDurableObjectAlarm(stub);
+    const huntPhase = await c1.col.waitFor("PHASE");
+    expect(huntPhase.phase).toBe("HUNT");
+
+    const s1 = await c1.col.waitFor("STATE");
+    const finder = s1.role === "finder" ? c1 : c2;
+    const hider = s1.role === "hider" ? c1 : c2;
+
+    // 1. Safe-zone FIRE rejection on campus-stub-v0 z_safe_01 (26.2739, 73.00895) spends 0 ammo
+    const safePos = { lat: 26.2739, lng: 73.00895, acc: 5, spd: 0 };
+    finder.ws.send(JSON.stringify({ t: "POS", ...safePos, heading: 180, ts: Date.now() }));
+    await new Promise((r) => setTimeout(r, 20));
+    finder.col.drain();
+    finder.ws.send(
+      JSON.stringify({
+        t: "FIRE",
+        seq: 1,
+        ts: Date.now(),
+        pos: safePos,
+        heading: 180,
+        claim: {
+          v: 1,
+          ai: "online",
+          hasTarget: true,
+          head: true,
+          conf: 0.9,
+          bboxH: 0.3,
+          ageMs: 20,
+        },
+      }),
+    );
+    const safeReject = await finder.col.waitFor("HIT_RESULT");
+    expect(safeReject.outcome).toBe("rejected");
+    expect(safeReject.reason).toBe("SAFE_ZONE");
+
+    // 2. Eliminate only Hider in open battle zone -> MATCH_END with winner "finders" (R-80)
+    const openFinder = { lat: 26.2732, lng: 73.00845, acc: 5, spd: 0 };
+    const openHider = { lat: 26.27312, lng: 73.00845, acc: 5, spd: 0 };
+    finder.ws.send(JSON.stringify({ t: "POS", ...openFinder, heading: 180, ts: Date.now() }));
+    hider.ws.send(JSON.stringify({ t: "POS", ...openHider, heading: 0, ts: Date.now() }));
+    await new Promise((r) => setTimeout(r, 30));
+    finder.col.drain();
+    hider.col.drain();
+
+    const shotsNeeded = Math.ceil(BALANCE.roles.hider.hp / BALANCE.weapons.rifle.headDmg);
+    for (let s = 1; s <= shotsNeeded; s += 1) {
+      finder.ws.send(
+        JSON.stringify({
+          t: "FIRE",
+          seq: 10 + s,
+          ts: Date.now(),
+          pos: openFinder,
+          heading: 180,
+          claim: {
+            v: 1,
+            ai: "online",
+            hasTarget: true,
+            head: true,
+            conf: 0.95,
+            bboxH: 0.3,
+            ageMs: 20,
+          },
+        }),
+      );
+      const res = await finder.col.waitFor("HIT_RESULT");
+      expect(res.outcome).toBe("hit");
+      if (s < shotsNeeded) {
+        await new Promise((r) => setTimeout(r, BALANCE.weapons.rifle.fireIntervalMs + 50));
+      }
+    }
+
+    const matchEnd = await hider.col.waitFor("MATCH_END");
+    expect(matchEnd.winner).toBe("finders");
+    expect(matchEnd.reason).toBe("ALL_HIDERS_OUT");
+    expect(matchEnd.testMatch).toBe(true);
+
+    // 3. Verify R-82 solo leader tie-break (kills -> fewer deaths -> earlier lastKillAtMs)
+    const tieWinner = await runInDurableObject(stub, (instance) => {
+      const inst = instance as unknown as {
+        config: { mode: string };
+        players: Map<
+          string,
+          { kills: number; deaths: number; lastKillAtMs: number | null; team: string }
+        >;
+        determineLeaderWinner: () => string;
+      };
+      inst.config.mode = "solo";
+      const [first, second] = [...inst.players.entries()];
+      if (first && second) {
+        first[1].kills = 3;
+        first[1].deaths = 1;
+        first[1].lastKillAtMs = 5000;
+        second[1].kills = 3;
+        second[1].deaths = 1;
+        second[1].lastKillAtMs = 2000; // earlier last kill wins tie
+      }
+      return inst.determineLeaderWinner();
+    });
+    expect(tieWinner).toBe(p2);
+
+    c1.ws.close(1000, "done");
+    c2.ws.close(1000, "done");
   });
 });
