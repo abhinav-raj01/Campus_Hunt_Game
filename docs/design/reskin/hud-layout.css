@@ -1,0 +1,33 @@
+/* Campus Hunt HUD full-screen layout v1.1 (Account A) - replaces the "scale one 844x390 stage" idea.
+   Idea: the camera/backdrop fills the WHOLE screen; every control is anchored to a screen edge or the centre and sized by
+   screen HEIGHT (--u = 1/390 of the height). Wider phones just get more space between the left and right groups.
+   Design reference size: 844 x 390 (1u = 1 design px). Supported aspect: about 1.7:1 to 2.4:1 landscape. */
+html,body{margin:0;height:100%;background:#02060E;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.hud-root{position:fixed;inset:0;--u:calc(100dvh / 390);
+  --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
+  font-family:'Rajdhani','Arial Narrow',sans-serif;color:#DFF7FF;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 55%,#0F3A5E 0%,#071A2E 55%,#02060E 100%)}
+.hud-root>video,.hud-root>.cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover} /* camera fills the screen, cropped not stretched */
+.hud-vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 60%,rgba(0,3,10,.6) 100%)}
+.hud-root .p{position:absolute}                       /* every HUD part: class "p" + one position class below */
+/* top row */
+.p-squad{left:calc(var(--sl) + 18*var(--u));top:calc(var(--st) + 14*var(--u));width:calc(154*var(--u));height:calc(46*var(--u))}
+.p-topbar{left:50%;transform:translateX(-50%);top:calc(var(--st) + 14*var(--u));width:calc(236*var(--u));height:calc(36*var(--u))}
+.p-radar{right:calc(var(--sr) + 18*var(--u));top:calc(var(--st) + 12*var(--u));width:calc(118*var(--u));height:calc(118*var(--u))}
+.p-killfeed{right:calc(var(--sr) + 18*var(--u));top:calc(var(--st) + 136*var(--u));text-align:right}
+/* left middle and bottom-left */
+.p-weapon{left:calc(var(--sl) + 18*var(--u));top:50%;transform:translateY(-50%);width:calc(140*var(--u));height:calc(38*var(--u))}
+.p-scope{left:calc(var(--sl) + 27*var(--u));bottom:calc(var(--sb) + 27*var(--u));width:calc(86*var(--u));height:calc(86*var(--u))}
+.p-medic{left:calc(var(--sl) + 139*var(--u));bottom:calc(var(--sb) + 18*var(--u));width:calc(54*var(--u));height:calc(54*var(--u))}
+/* bottom centre */
+.p-health{left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 12*var(--u));width:calc(250*var(--u));height:calc(38*var(--u))}
+.p-gun{left:50%;transform:translateX(-50%);bottom:calc(-12*var(--u));width:calc(300*var(--u));height:calc(150*var(--u));pointer-events:none}
+.p-reticle{left:50%;top:50%;transform:translate(-50%,-50%);width:calc(124*var(--u));height:calc(124*var(--u));pointer-events:none}
+/* right side */
+.p-reload{right:calc(var(--sr) + 54*var(--u));top:50%;transform:translateY(-50%);width:calc(46*var(--u));height:calc(46*var(--u))}
+.p-fire{right:calc(var(--sr) + 50*var(--u));bottom:calc(var(--sb) + 42*var(--u));width:calc(104*var(--u));height:calc(104*var(--u))}
+/* Inside a part, size text and icons in u too, e.g. font-size:calc(14*var(--u)); the SVG parts keep their viewBox and use width/height:100%. */
+/* Portrait: show a "Rotate your phone" overlay instead of the HUD */
+.rotate-hint{display:none;position:fixed;inset:0;z-index:99;background:#02060E;color:#DFF7FF;place-items:center;text-align:center;font:700 18px 'Rajdhani'}
+@media (orientation:portrait){.rotate-hint{display:grid}}
+@media (prefers-reduced-motion:reduce){.hud-root *{animation:none!important}}
