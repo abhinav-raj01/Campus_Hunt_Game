@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import worker from "../src/index.js";
-import { runDailySupabaseMaintenance } from "../src/supabase.js";
+import { runDailySupabaseMaintenance, persistMatchSummary } from "../src/supabase.js";
 import type { Env } from "../src/env.js";
 
 function makeBaseEnv(overrides: Partial<Env> = {}): Env {
@@ -110,5 +110,117 @@ describe("Supabase daily maintenance cron (Issue #9)", () => {
     } finally {
       fetchSpy.mockRestore();
     }
+  });
+});
+
+describe("Supabase match summary persistence (R-83, R-95, R-P2)", () => {
+  const sampleSummary = {
+    roomCode: "TST123",
+    config: {
+      mode: "hide_seek" as const,
+      scope: "classic",
+      mapId: "pilot-v0",
+      findersCount: 1,
+      durationSec: 120,
+      hideSec: 10,
+      huntSec: 120,
+      revealEverySec: 20,
+      hiderSeesFinders: true,
+      allowManualAim: true,
+      testMatch: true,
+    },
+    mapName: "pilot-v0",
+    mapVersion: "0.1.0",
+    mapGeoJson: { type: "FeatureCollection", features: [] },
+    startedAtMs: Date.UTC(2026, 11, 21, 10, 0, 0),
+    endedAtMs: Date.UTC(2026, 11, 21, 10, 5, 0),
+    winner: "finders",
+    players: [
+      {
+        id: "11111111-1111-4111-8111-111111111111",
+        name: "Arjun",
+        role: "finder",
+        team: "finder",
+        kills: 2,
+        deaths: 0,
+        shots: 5,
+        hits: 3,
+        damage: 80,
+        survivedSeconds: 300,
+      },
+    ],
+    events: [
+      { tMs: 15000, type: "phase" as const, payload: { phase: "HUNT" } },
+      { tMs: 30000, type: "reveal" as const, payload: { seq: 1, hiderPings: 1, finderPings: 1 } },
+      {
+        tMs: 45000,
+        type: "kill" as const,
+        payload: {
+          victimId: "22222222-2222-4222-8222-222222222222",
+          killerId: "11111111-1111-4111-8111-111111111111",
+          weapon: "rifle",
+          head: true,
+        },
+      },
+    ],
+  };
+
+  it("skips match persistence cleanly when Supabase secrets are missing", async () => {
+    const mockFetch = vi.fn<typeof fetch>();
+    const res = await persistMatchSummary(makeBaseEnv(), sampleSummary, mockFetch);
+    expect(res).toEqual({ skipped: true });
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("upserts maps/profiles and writes matches (with is_test), match_players, and non-GPS match_events", async () => {
+    const insertedMatchId = "99999999-9999-4999-8999-999999999999";
+    const calls: Array<{ url: string; body: unknown }> = [];
+    const mockFetch = vi.fn<typeof fetch>(async (input, init) => {
+      const url = typeof input === "string" ? input : input.toString();
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      calls.push({ url, body });
+      if (url.endsWith("/rest/v1/matches")) {
+        return new Response(JSON.stringify([{ id: insertedMatchId }]), { status: 201 });
+      }
+      return new Response(null, { status: 201 });
+    });
+
+    const res = await persistMatchSummary(
+      makeBaseEnv({
+        SUPABASE_URL: "https://phkqevewzpgnzkoratvj.supabase.co/",
+        SUPABASE_SERVICE_ROLE_KEY: "service-role-secret",
+      }),
+      sampleSummary,
+      mockFetch,
+    );
+
+    expect(res).toEqual({ skipped: false, matchId: insertedMatchId });
+    expect(calls.map((c) => new URL(c.url).pathname)).toEqual([
+      "/rest/v1/maps",
+      "/rest/v1/profiles",
+      "/rest/v1/matches",
+      "/rest/v1/match_players",
+      "/rest/v1/match_events",
+    ]);
+
+    expect(calls[2]?.body).toMatchObject({
+      code: "TST123",
+      mode: "hide_seek",
+      map_id: "pilot-v0",
+      winner: "finders",
+      is_test: true,
+    });
+    expect(calls[3]?.body).toMatchObject([
+      {
+        match_id: insertedMatchId,
+        player_id: "11111111-1111-4111-8111-111111111111",
+        kills: 2,
+        damage: 80,
+      },
+    ]);
+    // Privacy R-P2: match_events must never include raw lat/lng
+    const eventsJson = JSON.stringify(calls[4]?.body);
+    expect(eventsJson).not.toContain('"lat"');
+    expect(eventsJson).not.toContain('"lng"');
   });
 });

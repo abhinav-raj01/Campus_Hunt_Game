@@ -20,6 +20,8 @@ import {
   type LatLng,
   type LobbyPlayerView,
   type MatchPhase,
+  type PassItemMessage,
+  type PickupMessage,
   type PlayerRole,
   type PlayerStatus,
   type PlayerTeam,
@@ -31,11 +33,13 @@ import {
   type ServerMessage,
   type SpectatePlayer,
   type SwapWeaponMessage,
+  type UseItemMessage,
   type WeaponKey,
 } from "@campus/shared";
 import { resolveFire, type CombatPlayerSnapshot } from "./combat.js";
 import type { Env } from "./env.js";
 import { staticMapLoader, type LoadedMap } from "./mapLoader.js";
+import { persistMatchSummary, type MatchEventRecord } from "./supabase.js";
 
 interface WeaponSlotState {
   mag: number;
@@ -70,6 +74,8 @@ interface PlayerState {
   lastFireSeq: number;
   spawnProtectedUntilMs: number;
   respawnAtMs: number | null;
+  healingEndsAtMs: number | null;
+  lastPassAtMs: number | null;
   items: { health_kit: number; ammo_pack: number };
   pos: Pos | null;
   heading: number;
@@ -109,6 +115,14 @@ interface ShrinkState {
   warned: boolean;
 }
 
+interface LootNodeState {
+  id: string;
+  item: "health_kit" | "ammo_pack";
+  lat: number;
+  lng: number;
+  availableAtMs: number;
+}
+
 interface MatchSnapshot {
   initialized: boolean;
   roomCode: string;
@@ -127,6 +141,8 @@ interface MatchSnapshot {
   revealSeq: number;
   shrink: ShrinkState | null;
   players: PlayerState[];
+  lootNodes?: LootNodeState[];
+  matchEvents?: MatchEventRecord[];
 }
 
 function defaultMatchConfig(): RoomConfig {
@@ -189,6 +205,8 @@ function makeEmptyPlayer(
     lastFireSeq: -1,
     spawnProtectedUntilMs: 0,
     respawnAtMs: null,
+    healingEndsAtMs: null,
+    lastPassAtMs: null,
     items: { health_kit: 0, ammo_pack: 0 },
     pos: null,
     heading: 0,
@@ -229,6 +247,8 @@ export class MatchRoom extends DurableObject<Env> {
   private revealSeq = 0;
   private shrink: ShrinkState | null = null;
   private players = new Map<string, PlayerState>();
+  private lootNodes = new Map<string, LootNodeState>();
+  private matchEvents: MatchEventRecord[] = [];
   private tickCount = 0;
   private loadedMap: LoadedMap | null = null;
 
@@ -284,6 +304,11 @@ export class MatchRoom extends DurableObject<Env> {
       for (const p of snap.players) {
         this.players.set(p.playerId, p);
       }
+      this.lootNodes.clear();
+      for (const node of snap.lootNodes ?? []) {
+        this.lootNodes.set(node.id, node);
+      }
+      this.matchEvents = snap.matchEvents ?? [];
       if (this.config) {
         this.loadedMap = await staticMapLoader.getMap(this.config.mapId);
       }
@@ -328,6 +353,8 @@ export class MatchRoom extends DurableObject<Env> {
       revealSeq: this.revealSeq,
       shrink: this.shrink,
       players: [...this.players.values()],
+      lootNodes: [...this.lootNodes.values()],
+      matchEvents: this.matchEvents,
     };
     this.ctx.storage.sql.exec(
       "INSERT INTO room_meta (key, value) VALUES ('match_snapshot', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
@@ -555,13 +582,13 @@ export class MatchRoom extends DurableObject<Env> {
         this.handleReload(ws, player, msg, now);
         return;
       case "PICKUP":
+        await this.handlePickup(ws, player, msg, now);
+        return;
       case "USE_ITEM":
+        this.handleUseItem(ws, player, msg, now);
+        return;
       case "PASS_ITEM":
-        this.sendActionError(
-          ws,
-          "INVALID_STATE",
-          `${msg.t} gameplay handler will be enabled in Week 4`,
-        );
+        this.handlePassItem(ws, player, msg, now);
         return;
     }
   }
@@ -788,6 +815,9 @@ export class MatchRoom extends DurableObject<Env> {
       p.lastFireSeq = -1;
       p.spawnProtectedUntilMs = 0;
       p.respawnAtMs = null;
+      p.healingEndsAtMs = null;
+      p.lastPassAtMs = null;
+      p.items = { health_kit: 0, ammo_pack: 0 };
       p.kills = 0;
       p.deaths = 0;
       p.shots = 0;
@@ -807,6 +837,24 @@ export class MatchRoom extends DurableObject<Env> {
       p.zoneType = map ? findZoneTypeAt(map.flat, p.pos) : null;
       p.gpsLost = false;
     });
+
+    this.lootNodes.clear();
+    this.matchEvents = [];
+    if (map) {
+      let lootIdx = 0;
+      for (const node of map.flat.nodes) {
+        if (node.kind === "loot") {
+          this.lootNodes.set(node.id, {
+            id: node.id,
+            item: lootIdx % 2 === 0 ? "health_kit" : "ammo_pack",
+            lat: node.lat,
+            lng: node.lng,
+            availableAtMs: 0,
+          });
+          lootIdx += 1;
+        }
+      }
+    }
 
     if (config.scope.startsWith("small:") && map) {
       const scopeId = config.scope.slice("small:".length);
@@ -961,7 +1009,12 @@ export class MatchRoom extends DurableObject<Env> {
         if (p.reloadEndsAtMs !== null) p.reloadEndsAtMs += pauseDuration;
         if (p.spawnProtectedUntilMs > 0) p.spawnProtectedUntilMs += pauseDuration;
         if (p.respawnAtMs !== null) p.respawnAtMs += pauseDuration;
+        if (p.healingEndsAtMs !== null) p.healingEndsAtMs += pauseDuration;
+        if (p.lastPassAtMs !== null) p.lastPassAtMs += pauseDuration;
         if (p.lastKillAtMs !== null) p.lastKillAtMs += pauseDuration;
+      }
+      for (const node of this.lootNodes.values()) {
+        if (node.availableAtMs > 0) node.availableAtMs += pauseDuration;
       }
       this.phase = this.pausedFrom;
       this.pausedFrom = null;
@@ -1016,11 +1069,13 @@ export class MatchRoom extends DurableObject<Env> {
     msg: { lat: number; lng: number; acc: number; heading: number; spd: number; ts: number },
     now: number,
   ): void {
-    if (player.pos && player.lastPosServerTs !== null) {
+    let isTeleport = false;
+    if (player.pos && player.lastPosServerTs !== null && player.lastPosClientTs !== null) {
       const dtSec = Math.max(0.25, (now - player.lastPosServerTs) / 1000);
       const dist = haversineDistanceM(player.pos, { lat: msg.lat, lng: msg.lng });
       if (dist > BALANCE.antiCheat.teleportFlagM) {
         player.antiCheatFlag = `TELEPORT_${Math.round(dist)}M`;
+        isTeleport = true;
       } else if (dist / dtSec > BALANCE.antiCheat.maxSpeedMps) {
         player.antiCheatFlag = `SPEED_${(dist / dtSec).toFixed(1)}MPS`;
       } else {
@@ -1028,9 +1083,18 @@ export class MatchRoom extends DurableObject<Env> {
       }
     }
 
-    if (player.pos && player.lastPosServerTs !== null) {
+    // Do not turn initial pre-GPS spawn placeholders or teleports into walking velocity
+    if (
+      player.pos &&
+      player.lastPosServerTs !== null &&
+      player.lastPosClientTs !== null &&
+      !isTeleport
+    ) {
       player.prevPos = player.pos;
       player.prevPosServerTs = player.lastPosServerTs;
+    } else {
+      player.prevPos = null;
+      player.prevPosServerTs = null;
     }
     player.pos = { lat: msg.lat, lng: msg.lng, acc: msg.acc, spd: msg.spd };
     player.heading = msg.heading;
@@ -1061,6 +1125,195 @@ export class MatchRoom extends DurableObject<Env> {
     player.reloading = false;
     player.reloadEndsAtMs = null;
     player.reloadSlot = null;
+  }
+
+  private settleHealingIfDone(player: PlayerState, now: number): void {
+    if (player.healingEndsAtMs === null || now < player.healingEndsAtMs) {
+      return;
+    }
+    if (player.alive) {
+      const maxHp = BALANCE.roles[player.role].hp;
+      player.hp = Math.min(maxHp, player.hp + BALANCE.items.health_kit.healAmount);
+    }
+    player.healingEndsAtMs = null;
+  }
+
+  private recordMatchEvent(
+    type: MatchEventRecord["type"],
+    payload: Record<string, unknown>,
+    now: number,
+  ): void {
+    if (this.roomMode !== "match" || this.matchEvents.length >= 500) {
+      return;
+    }
+    const baseMs = this.matchStartedAtMs ?? now;
+    this.matchEvents.push({
+      tMs: Math.max(0, Math.round(now - baseMs)),
+      type,
+      payload,
+    });
+  }
+
+  private async handlePickup(
+    ws: WebSocket,
+    player: PlayerState,
+    msg: PickupMessage,
+    now: number,
+  ): Promise<void> {
+    if (!player.alive || (this.phase !== "HUNT" && this.phase !== "OVERTIME")) {
+      this.sendActionError(ws, "INVALID_STATE", "Cannot pick up items in current state");
+      return;
+    }
+    if (!player.pos || player.gpsLost) {
+      this.sendActionError(ws, "INVALID_STATE", "Fresh GPS fix required to pick up items");
+      return;
+    }
+
+    await this.ensureMapLoaded();
+    const node = this.lootNodes.get(msg.nodeId);
+    if (!node) {
+      this.sendActionError(ws, "INVALID_STATE", `Unknown loot node: ${msg.nodeId}`);
+      return;
+    }
+    if (now < node.availableAtMs) {
+      this.sendActionError(ws, "INVALID_STATE", "Item is respawning");
+      return;
+    }
+
+    const dist = haversineDistanceM(player.pos, node);
+    if (dist > BALANCE.items.pickupRadiusM) {
+      this.sendActionError(ws, "INVALID_STATE", "Too far from loot node");
+      return;
+    }
+
+    const maxCarry = BALANCE.items[node.item].maxCarry;
+    if (player.items[node.item] >= maxCarry) {
+      this.sendActionError(ws, "INVALID_STATE", `Inventory full for ${node.item}`);
+      return;
+    }
+
+    player.items[node.item] += 1;
+    node.availableAtMs = now + BALANCE.items[node.item].respawnSec * 1000;
+    this.recordMatchEvent(
+      "pickup",
+      { playerId: player.playerId, nodeId: node.id, item: node.item },
+      now,
+    );
+    this.sendMessage(ws, this.buildStateForPlayer(player, now));
+    this.persistSnapshot();
+  }
+
+  private handleUseItem(
+    ws: WebSocket,
+    player: PlayerState,
+    msg: UseItemMessage,
+    now: number,
+  ): void {
+    if (!player.alive || (this.phase !== "HUNT" && this.phase !== "OVERTIME")) {
+      this.sendActionError(ws, "INVALID_STATE", "Cannot use items in current state");
+      return;
+    }
+
+    this.settleHealingIfDone(player, now);
+
+    if (player.items[msg.item] <= 0) {
+      this.sendActionError(ws, "INVALID_STATE", `No ${msg.item} available`);
+      return;
+    }
+
+    if (msg.item === "ammo_pack") {
+      const wepId: WeaponKey = player.activeSlot === 1 ? "rifle" : "sidearm";
+      player.weapons[wepId].reserve += BALANCE.items.ammo_pack.ammo;
+      player.items.ammo_pack -= 1;
+      this.sendMessage(ws, this.buildStateForPlayer(player, now));
+      this.persistSnapshot();
+      return;
+    }
+
+    const maxHp = BALANCE.roles[player.role].hp;
+    if (player.hp >= maxHp) {
+      this.sendActionError(ws, "INVALID_STATE", "Cannot use health_kit at full HP");
+      return;
+    }
+    if (player.healingEndsAtMs !== null) {
+      this.sendActionError(ws, "INVALID_STATE", "Health kit already in use");
+      return;
+    }
+
+    player.items.health_kit -= 1;
+    player.healingEndsAtMs = now + BALANCE.items.health_kit.healDurationMs;
+    this.sendMessage(ws, this.buildStateForPlayer(player, now));
+    this.persistSnapshot();
+  }
+
+  private handlePassItem(
+    ws: WebSocket,
+    player: PlayerState,
+    msg: PassItemMessage,
+    now: number,
+  ): void {
+    if (
+      !player.alive ||
+      (this.phase !== "HIDE" && this.phase !== "HUNT" && this.phase !== "OVERTIME")
+    ) {
+      this.sendActionError(ws, "INVALID_STATE", "Cannot pass items in current state");
+      return;
+    }
+    if (player.items[msg.item] <= 0) {
+      this.sendActionError(ws, "INVALID_STATE", `No ${msg.item} available`);
+      return;
+    }
+    if (player.lastPassAtMs !== null && now - player.lastPassAtMs < BALANCE.passing.cooldownMs) {
+      this.sendActionError(ws, "INVALID_STATE", "Passing is on cooldown");
+      return;
+    }
+
+    const recipient = this.players.get(msg.toPlayerId);
+    if (!recipient || recipient.playerId === player.playerId || !recipient.alive) {
+      this.sendActionError(ws, "INVALID_STATE", "Invalid pass recipient");
+      return;
+    }
+    if (BALANCE.passing.sameTeamOnly && this.areEnemies(player, recipient)) {
+      this.sendActionError(ws, "INVALID_STATE", "Can only pass items to teammates");
+      return;
+    }
+    if (recipient.items[msg.item] >= BALANCE.items[msg.item].maxCarry) {
+      this.sendActionError(ws, "INVALID_STATE", `Recipient ${msg.item} inventory is full`);
+      return;
+    }
+    if (!player.pos || !recipient.pos || player.gpsLost || recipient.gpsLost) {
+      this.sendActionError(ws, "INVALID_STATE", "Fresh GPS fix required to pass items");
+      return;
+    }
+
+    const gpsTol = Math.min(
+      Math.max(player.pos.acc, recipient.pos.acc),
+      BALANCE.passing.toleranceM,
+    );
+    const maxDist = BALANCE.passing.rangeM + gpsTol;
+    if (haversineDistanceM(player.pos, recipient.pos) > maxDist) {
+      this.sendActionError(ws, "INVALID_STATE", "Teammate is out of passing range");
+      return;
+    }
+
+    player.items[msg.item] -= 1;
+    recipient.items[msg.item] += 1;
+    player.lastPassAtMs = now;
+    this.recordMatchEvent(
+      "pass",
+      { fromPlayerId: player.playerId, toPlayerId: recipient.playerId, item: msg.item },
+      now,
+    );
+
+    this.sendToPlayer(recipient.playerId, {
+      t: "ITEM_RECEIVED",
+      item: msg.item,
+      fromPlayerId: player.playerId,
+      fromName: player.name,
+    });
+    this.sendMessage(ws, this.buildStateForPlayer(player, now));
+    this.sendToPlayer(recipient.playerId, this.buildStateForPlayer(recipient, now));
+    this.persistSnapshot();
   }
 
   private toCombatSnapshot(p: PlayerState): CombatPlayerSnapshot {
@@ -1102,6 +1355,9 @@ export class MatchRoom extends DurableObject<Env> {
     }
 
     this.settleReloadIfDone(player, now);
+    for (const p of this.players.values()) {
+      this.settleHealingIfDone(p, now);
+    }
     const targetSlot: 1 | 2 =
       msg.to === "rifle" ? 1 : msg.to === "sidearm" ? 2 : player.activeSlot === 1 ? 2 : 1;
 
@@ -1130,6 +1386,9 @@ export class MatchRoom extends DurableObject<Env> {
     }
 
     this.settleReloadIfDone(player, now);
+    for (const p of this.players.values()) {
+      this.settleHealingIfDone(p, now);
+    }
 
     if (now < player.swapUntil) {
       this.sendActionError(ws, "INVALID_STATE", "Cannot reload while swapping weapons");
@@ -1171,6 +1430,9 @@ export class MatchRoom extends DurableObject<Env> {
     }
 
     this.settleReloadIfDone(player, now);
+    for (const p of this.players.values()) {
+      this.settleHealingIfDone(p, now);
+    }
 
     const shooterSnapshot = this.toCombatSnapshot(player);
     const snapshots = [...this.players.values()].map((p) => this.toCombatSnapshot(p));
@@ -1220,11 +1482,24 @@ export class MatchRoom extends DurableObject<Env> {
     player.hits += 1;
     player.damage += resolution.damage;
     target.hp = resolution.damageMsg.hp;
+    if (BALANCE.items.health_kit.cancelOnDamage && resolution.damage > 0) {
+      target.healingEndsAtMs = null;
+    }
     this.sendToPlayer(target.playerId, resolution.damageMsg);
 
     if (resolution.kill) {
       player.kills += 1;
       player.lastKillAtMs = now;
+      this.recordMatchEvent(
+        "kill",
+        {
+          victimId: target.playerId,
+          killerId: player.playerId,
+          weapon: resolution.weaponId,
+          head: resolution.head,
+        },
+        now,
+      );
       this.broadcastToAll({
         t: "KILL_FEED",
         victimId: target.playerId,
@@ -1449,6 +1724,7 @@ export class MatchRoom extends DurableObject<Env> {
           p.reloading = false;
           p.reloadEndsAtMs = null;
           p.reloadSlot = null;
+          p.healingEndsAtMs = null;
           p.swapUntil = 0;
           p.zoneGraceType = null;
           p.zoneGraceEndsAt = null;
@@ -1457,6 +1733,7 @@ export class MatchRoom extends DurableObject<Env> {
       }
 
       this.settleReloadIfDone(p, now);
+      this.settleHealingIfDone(p, now);
 
       // R-94: GPS staleness check (> 10 s without POS)
       if (
@@ -1532,7 +1809,11 @@ export class MatchRoom extends DurableObject<Env> {
         if (!p.alive || !p.pos) continue;
         const pLocal = toLocalMeters(map.flat.origin, p.pos);
         if (distanceM(centerLocal, pLocal) > this.shrink.radiusM) {
+          const prevHp = p.hp;
           p.hp = Math.max(0, p.hp - BALANCE.zones.shrink.outsideDamagePerSec);
+          if (BALANCE.items.health_kit.cancelOnDamage && p.hp < prevHp) {
+            p.healingEndsAtMs = null;
+          }
           if (p.hp === 0) {
             this.eliminatePlayer(p, "OUT_OF_BOUNDS", now);
           }
@@ -1564,7 +1845,11 @@ export class MatchRoom extends DurableObject<Env> {
     }
 
     if (now >= player.zoneGraceEndsAt) {
+      const prevHp = player.hp;
       player.hp = Math.max(hpFloor, player.hp - damagePerSec);
+      if (BALANCE.items.health_kit.cancelOnDamage && player.hp < prevHp) {
+        player.healingEndsAtMs = null;
+      }
       if (player.hp === 0 && hpFloor === 0) {
         this.eliminatePlayer(player, "OUT_OF_BOUNDS", now);
       }
@@ -1583,6 +1868,7 @@ export class MatchRoom extends DurableObject<Env> {
     player.reloading = false;
     player.reloadEndsAtMs = null;
     player.reloadSlot = null;
+    player.healingEndsAtMs = null;
 
     let respawnAt: number | null = null;
     if (
@@ -1681,6 +1967,8 @@ export class MatchRoom extends DurableObject<Env> {
       survivedSeconds: Math.max(0, Math.round(((p.eliminatedAtMs ?? now) - matchStart) / 1000)),
     }));
 
+    this.recordMatchEvent("phase", { phase: "ENDED", winner, reason }, now);
+
     this.persistSnapshot();
     this.broadcastPhase(now);
     this.broadcastToAll({
@@ -1691,6 +1979,29 @@ export class MatchRoom extends DurableObject<Env> {
       stats,
       serverTs: now,
     });
+
+    if (this.config && this.roomMode === "match") {
+      const configSnap = this.config;
+      const loaded = this.loadedMap;
+      const roomCode = this.roomCode;
+      const eventsSnap = [...this.matchEvents];
+      this.ctx.waitUntil(
+        persistMatchSummary(this.env, {
+          roomCode,
+          config: configSnap,
+          mapName: loaded?.raw.meta.id ?? configSnap.mapId,
+          mapVersion: loaded?.raw.meta.version ?? "0.1.0",
+          mapGeoJson: loaded?.raw ?? { type: "FeatureCollection", features: [] },
+          startedAtMs: matchStart,
+          endedAtMs: now,
+          winner,
+          players: stats,
+          events: eventsSnap,
+        }).catch((err) => {
+          console.error("Failed to persist match summary to Supabase:", err);
+        }),
+      );
+    }
   }
 
   private maybeSendReveal(now: number): void {
@@ -1762,9 +2073,16 @@ export class MatchRoom extends DurableObject<Env> {
         this.sendMessage(socket, { t: "REVEAL", circles: finderCircles, serverTs: now });
       }
     }
+
+    this.recordMatchEvent(
+      "reveal",
+      { seq: this.revealSeq, hiderPings: hiderCircles.length, finderPings: finderCircles.length },
+      now,
+    );
   }
 
   private buildStateForPlayer(player: PlayerState, now: number): ServerMessage {
+    this.settleHealingIfDone(player, now);
     const activeId: WeaponKey = player.activeSlot === 1 ? "rifle" : "sidearm";
     const otherId: WeaponKey = player.activeSlot === 1 ? "sidearm" : "rifle";
     const activeWep = player.weapons[activeId];
@@ -1922,6 +2240,9 @@ export class MatchRoom extends DurableObject<Env> {
   }
 
   private broadcastPhase(now: number): void {
+    if (this.phase !== "LOBBY" && this.phase !== "ENDED") {
+      this.recordMatchEvent("phase", { phase: this.phase }, now);
+    }
     this.broadcastToAll({
       t: "PHASE",
       phase: this.phase,
