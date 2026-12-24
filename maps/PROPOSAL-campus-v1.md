@@ -78,3 +78,22 @@ Local metres E/N from the map origin (lat 26.149342, lng 73.045585). Planner nod
 - No edge is marked `road` (the briefing maps road, link and open to `path`); vehicle roads and `choke` crossings need your input.
 - Eight traced paths cut through building footprints (validator warnings); they need the GPS walk.
 - The Cricket Ground is east of the campus middle; say if you want the start zone elsewhere.
+
+## Revision 2026-12-24 (owner-marked restricted areas)
+
+The owner marked three more restricted areas on the Plan tab (the NH-62 strip was already restricted). They are hand-fitted from a screenshot (about 3 m error) and will be replaced by surveyed outlines. This revision **supersedes items 1 to 39 above** where they differ; the lists below are the current state of `campus-v1.geojson`.
+
+46. `z_restricted_owner_nw` restricted, north-west block (owner-marked), about 54,000 m2
+47. `z_restricted_owner_north` restricted, north-east open ground (owner-marked), about 47,000 m2
+48. `z_restricted_owner_south` restricted, south road loop covering the old L8 to L12 area (owner-marked), about 123,000 m2
+
+Effects: old loot 08 to 12 and the West Crossing landmark were inside the south area and are gone; loot was re-picked (still 12, at least 45 m apart). Hide zones are now 6 (Umax Garden dropped). The graph shrank to 67 nodes and 70 edges and is still connected. Landmarks are 4: Central Library, Engineering Block, Cricket Ground, Canteen. Spawn 4, hide spots 8.
+
+Current game points (local metres, E/N from campus origin):
+- **spawn**: Finder spawn 1 (E141 N-126); Finder spawn 2 (E198 N-116); Finder spawn 3 (E224 N-113); Finder spawn 4 (E233 N-146)
+- **hide_spot**: Hide spot 01 (E-35 N68); Hide spot 02 (E-63 N49); Hide spot 03 (E95 N10); Hide spot 04 (E212 N-26); Hide spot 05 (E222 N-52); Hide spot 06 (E96 N-133); Hide spot 07 (E-161 N-146); Hide spot 08 (E73 N-138)
+- **loot**: Loot 01 (E-228 N232); Loot 02 (E-203 N132); Loot 03 (E-128 N117); Loot 04 (E-45 N109); Loot 05 (E-127 N30); Loot 06 (E168 N27); Loot 07 (E61 N-7); Loot 08 (E-32 N-45); Loot 09 (E-138 N-87); Loot 10 (E220 N-81); Loot 11 (E-12 N-131); Loot 12 (E246 N-214)
+- **landmark**: Central Library (E202 N-34); Engineering Block (E139 N-111); Cricket Ground (E161 N-136); JIET Canteen (E197 N-198)
+- **hide zones**: SETG Garden; Hide area 1; Hide area 2; Hide area 3; Hide area 4; Hide area 5
+
+Still needs the owner: the 15 m gate buffers, the guessed parking extents, `road`/`choke` crossings, the eight paths that cut through buildings, and the start zone.

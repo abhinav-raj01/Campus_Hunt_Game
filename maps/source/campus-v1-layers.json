@@ -266,6 +266,109 @@
       ]
     },
     {
+      "id": "z_restricted_owner_nw",
+      "type": "restricted",
+      "name": "North-west block (owner-marked)",
+      "rings": [
+        [
+          [-535.1, 228.8],
+          [-486.3, 45.1],
+          [-210.4, 120.5],
+          [-260.2, 302.2],
+          [-535.1, 228.8]
+        ]
+      ]
+    },
+    {
+      "id": "z_restricted_owner_north",
+      "type": "restricted",
+      "name": "North-east open ground (owner-marked)",
+      "rings": [
+        [
+          [81.8, 356.4],
+          [36.1, 338.1],
+          [-7.5, 331.9],
+          [36.1, 305.6],
+          [71.7, 278.2],
+          [102.1, 242.7],
+          [112.3, 197.0],
+          [107.2, 151.3],
+          [82.24, 111.25],
+          [158.0, 118.9],
+          [239.1, 124.0],
+          [300.0, 123.1],
+          [325.4, 146.5],
+          [340.6, 197.3],
+          [315.2, 242.9],
+          [274.6, 295.7],
+          [223.8, 313.9],
+          [188.3, 305.8],
+          [159.9, 329.1],
+          [149.7, 362.6],
+          [127.4, 378.8],
+          [81.8, 356.4]
+        ]
+      ]
+    },
+    {
+      "id": "z_restricted_owner_south",
+      "type": "restricted",
+      "name": "South road loop L8-L12 (owner-marked)",
+      "rings": [
+        [
+          [316.1, -339.3],
+          [317.0, -321.6],
+          [312.9, -303.3],
+          [303.9, -284.7],
+          [290.2, -266.0],
+          [272.0, -247.6],
+          [249.6, -229.8],
+          [223.3, -213.0],
+          [193.8, -197.4],
+          [161.4, -183.2],
+          [126.7, -170.7],
+          [90.2, -160.2],
+          [52.8, -151.8],
+          [14.8, -145.6],
+          [-22.9, -141.8],
+          [-59.7, -140.4],
+          [-95.1, -141.5],
+          [-128.4, -145.0],
+          [-159.0, -150.8],
+          [-186.4, -158.9],
+          [-210.2, -169.2],
+          [-229.9, -181.4],
+          [-245.2, -195.3],
+          [-255.8, -210.8],
+          [-261.6, -227.5],
+          [-262.5, -245.1],
+          [-258.4, -263.5],
+          [-249.4, -282.1],
+          [-235.7, -300.8],
+          [-217.4, -319.2],
+          [-195.0, -336.9],
+          [-168.8, -353.8],
+          [-139.3, -369.4],
+          [-106.8, -383.6],
+          [-72.1, -396.0],
+          [-35.7, -406.6],
+          [1.8, -415.0],
+          [39.7, -421.2],
+          [77.4, -425.0],
+          [114.3, -426.4],
+          [149.6, -425.3],
+          [182.9, -421.8],
+          [213.5, -416.0],
+          [240.9, -407.8],
+          [264.7, -397.6],
+          [284.4, -385.4],
+          [299.7, -371.4],
+          [310.3, -356.0],
+          [316.1, -339.3]
+        ]
+      ]
+    },
+    {
       "id": "z_start_01",
       "type": "start",
       "name": "Cricket Ground start area",
@@ -282,7 +385,9 @@
           [132.0, -124.75],
           [130.0, -126.25],
           [127.75, -126.5],
-          [145.5, -199.0],
+          [139.5, -174.25],
+          [161.75, -182.25],
+          [180.25, -190.5],
           [252.0, -172.75]
         ]
       ]
@@ -320,36 +425,6 @@
           [-142.0, 169.75],
           [-145.25, 171.5],
           [-145.5, 178.5]
-        ]
-      ]
-    },
-    {
-      "id": "z_hide_umax_garden",
-      "type": "hide",
-      "name": "Umax Garden",
-      "rings": [
-        [
-          [-99.5, -258.25],
-          [-94.5, -252.0],
-          [-91.5, -244.75],
-          [-90.5, -237.0],
-          [-91.5, -229.25],
-          [-94.5, -222.0],
-          [-99.5, -215.75],
-          [-105.5, -211.0],
-          [-112.75, -208.0],
-          [-120.5, -207.0],
-          [-128.25, -208.0],
-          [-135.5, -211.0],
-          [-141.75, -215.75],
-          [-146.75, -222.5],
-          [-148.25, -226.0],
-          [-132.5, -264.25],
-          [-128.25, -266.0],
-          [-120.5, -267.0],
-          [-112.75, -266.0],
-          [-105.5, -263.0],
-          [-99.5, -258.25]
         ]
       ]
     },
@@ -419,7 +494,7 @@
         [
           [-71.25, 20.75],
           [-75.75, 37.0],
-          [-74.5, 38.75],
+          [-74.25, 38.75],
           [-50.25, 45.75],
           [-48.25, 44.5],
           [-46.75, 36.25],
@@ -510,16 +585,14 @@
           [62.25, -131.25],
           [68.75, -134.25],
           [72.0, -133.75],
-          [72.25, -135.75],
+          [72.25, -136.0],
           [69.0, -138.75],
           [63.0, -139.75],
           [63.25, -142.25],
           [66.75, -150.5],
-          [72.0, -157.5],
-          [79.0, -162.75],
-          [87.25, -166.25],
-          [96.0, -167.5],
-          [105.0, -166.25],
+          [70.25, -155.25],
+          [90.25, -159.75],
+          [108.25, -164.75],
           [113.0, -162.75],
           [120.25, -157.5]
         ]
@@ -531,13 +604,12 @@
       "name": "Hide area 5",
       "rings": [
         [
-          [-137.0, -170.5],
-          [-131.75, -163.5],
-          [-130.5, -160.75],
-          [-131.5, -155.75],
-          [-131.0, -151.75],
-          [-129.25, -148.0],
-          [-127.25, -145.25],
+          [-195.0, -146.5],
+          [-194.0, -155.25],
+          [-191.75, -160.75],
+          [-186.5, -158.5],
+          [-159.25, -150.25],
+          [-127.25, -144.5],
           [-128.25, -137.5],
           [-131.75, -129.5],
           [-137.0, -122.25],
@@ -554,50 +626,11 @@
           [-174.75, -133.0],
           [-176.5, -125.25],
           [-189.75, -128.5],
-          [-190.5, -129.5],
           [-192.0, -133.0],
           [-190.75, -133.0],
           [-188.75, -139.25],
           [-194.5, -141.5],
-          [-195.0, -146.5],
-          [-194.0, -155.25],
-          [-190.5, -163.5],
-          [-185.25, -170.5],
-          [-178.0, -175.75],
-          [-170.0, -179.25],
-          [-161.0, -180.5],
-          [-152.25, -179.25],
-          [-148.25, -177.5],
-          [-150.25, -176.0],
-          [-150.5, -172.5],
-          [-147.25, -170.25],
-          [-144.5, -170.25],
-          [-142.75, -173.25],
-          [-143.5, -175.25],
-          [-137.0, -170.5]
-        ],
-        [
-          [-169.5, -172.75],
-          [-171.25, -167.0],
-          [-168.5, -164.75],
-          [-166.5, -164.75],
-          [-164.25, -168.0],
-          [-163.75, -171.0],
-          [-166.0, -173.25],
-          [-169.5, -172.75]
-        ],
-        [
-          [-158.75, -166.25],
-          [-158.25, -162.75],
-          [-156.25, -161.75],
-          [-141.75, -157.75],
-          [-138.75, -161.75],
-          [-139.0, -162.25],
-          [-142.5, -163.25],
-          [-144.0, -167.75],
-          [-154.75, -171.25],
-          [-157.25, -170.0],
-          [-158.75, -166.25]
+          [-195.0, -146.5]
         ]
       ]
     },
@@ -3896,28 +3929,28 @@
       "old": 9
     },
     {
-      "id": "n_loot_02",
-      "kind": "loot",
-      "name": "Loot 02",
-      "tags": ["loot", "area:Management School (Girls)"],
+      "id": "n_j_010",
+      "kind": "junction",
+      "name": "Near Management School (Girls)",
+      "tags": [],
       "e": -57.9,
       "n": 148.4,
       "old": 10
     },
     {
-      "id": "n_j_011",
-      "kind": "junction",
-      "name": "Near College of Pharmacy",
-      "tags": [],
+      "id": "n_loot_02",
+      "kind": "loot",
+      "name": "Loot 02",
+      "tags": ["loot", "area:College of Pharmacy"],
       "e": -202.8,
       "n": 132.3,
       "old": 11
     },
     {
-      "id": "n_j_012",
-      "kind": "junction",
-      "name": "Near JIET Auditorium",
-      "tags": [],
+      "id": "n_loot_03",
+      "kind": "loot",
+      "name": "Loot 03",
+      "tags": ["loot", "area:JIET Auditorium"],
       "e": -127.8,
       "n": 116.8,
       "old": 12
@@ -3941,10 +3974,10 @@
       "old": 14
     },
     {
-      "id": "n_j_015",
-      "kind": "junction",
-      "name": "Junction 015",
-      "tags": [],
+      "id": "n_loot_04",
+      "kind": "loot",
+      "name": "Loot 04",
+      "tags": ["loot"],
       "e": -44.7,
       "n": 108.8,
       "old": 15
@@ -4004,28 +4037,28 @@
       "old": 21
     },
     {
-      "id": "n_loot_03",
+      "id": "n_loot_05",
       "kind": "loot",
-      "name": "Loot 03",
+      "name": "Loot 05",
       "tags": ["loot", "area:Girls Hostel 3"],
       "e": -127.4,
       "n": 29.7,
       "old": 22
     },
     {
-      "id": "n_loot_04",
-      "kind": "loot",
-      "name": "Loot 04",
-      "tags": ["loot"],
+      "id": "n_j_023",
+      "kind": "junction",
+      "name": "Junction 023",
+      "tags": [],
       "e": 131.1,
       "n": 19.7,
       "old": 23
     },
     {
-      "id": "n_j_024",
-      "kind": "junction",
-      "name": "Near East Parking",
-      "tags": [],
+      "id": "n_loot_06",
+      "kind": "loot",
+      "name": "Loot 06",
+      "tags": ["loot", "area:East Parking"],
       "e": 168.2,
       "n": 27.1,
       "old": 24
@@ -4049,10 +4082,10 @@
       "old": 27
     },
     {
-      "id": "n_j_028",
-      "kind": "junction",
-      "name": "Near Siwana Super Store",
-      "tags": [],
+      "id": "n_loot_07",
+      "kind": "loot",
+      "name": "Loot 07",
+      "tags": ["loot", "area:Siwana Super Store"],
       "e": 61.0,
       "n": -7.0,
       "old": 28
@@ -4076,10 +4109,10 @@
       "old": 31
     },
     {
-      "id": "n_loot_05",
-      "kind": "loot",
-      "name": "Loot 05",
-      "tags": ["loot", "area:Boys Hostel"],
+      "id": "n_j_032",
+      "kind": "junction",
+      "name": "Near Boys Hostel",
+      "tags": [],
       "e": -0.7,
       "n": -33.4,
       "old": 32
@@ -4130,10 +4163,10 @@
       "old": 37
     },
     {
-      "id": "n_j_038",
-      "kind": "junction",
-      "name": "Near Boys Hostel",
-      "tags": [],
+      "id": "n_loot_08",
+      "kind": "loot",
+      "name": "Loot 08",
+      "tags": ["loot", "area:Boys Hostel"],
       "e": -32.2,
       "n": -45.2,
       "old": 38
@@ -4167,10 +4200,10 @@
       "old": 41
     },
     {
-      "id": "n_j_042",
-      "kind": "junction",
-      "name": "Junction 042",
-      "tags": [],
+      "id": "n_loot_09",
+      "kind": "loot",
+      "name": "Loot 09",
+      "tags": ["loot"],
       "e": -138.2,
       "n": -87.4,
       "old": 42
@@ -4185,19 +4218,19 @@
       "old": 43
     },
     {
-      "id": "n_loot_06",
+      "id": "n_loot_10",
       "kind": "loot",
-      "name": "Loot 06",
+      "name": "Loot 10",
       "tags": ["loot", "area:Stadium Parking"],
       "e": 219.8,
       "n": -81.2,
       "old": 44
     },
     {
-      "id": "n_loot_07",
-      "kind": "loot",
-      "name": "Loot 07",
-      "tags": ["loot", "area:Jambeshawar Tea Stall"],
+      "id": "n_j_047",
+      "kind": "junction",
+      "name": "Near Jambeshawar Tea Stall",
+      "tags": [],
       "e": -82.0,
       "n": -109.0,
       "old": 47
@@ -4248,10 +4281,10 @@
       "old": 53
     },
     {
-      "id": "n_j_054",
-      "kind": "junction",
-      "name": "Near Boys Hostel",
-      "tags": [],
+      "id": "n_loot_11",
+      "kind": "loot",
+      "name": "Loot 11",
+      "tags": ["loot", "area:Boys Hostel"],
       "e": -11.6,
       "n": -131.4,
       "old": 54
@@ -4320,10 +4353,10 @@
       "old": 61
     },
     {
-      "id": "n_loot_08",
-      "kind": "loot",
-      "name": "Loot 08",
-      "tags": ["loot", "area:West Crossing"],
+      "id": "n_j_062",
+      "kind": "junction",
+      "name": "Near West Crossing",
+      "tags": [],
       "e": -196.2,
       "n": -154.5,
       "old": 62
@@ -4336,52 +4369,6 @@
       "e": -161.1,
       "n": -146.4,
       "old": 63
-    },
-    {
-      "id": "n_landmark_west_crossing",
-      "kind": "landmark",
-      "name": "West Crossing",
-      "tags": ["calibration", "gate", "poi:gate_w"],
-      "e": -107.9,
-      "n": -169.68,
-      "old": 64,
-      "orig": [-115.9, -155.8]
-    },
-    {
-      "id": "n_j_066",
-      "kind": "junction",
-      "name": "Near Jambeshawar Tea Stall",
-      "tags": [],
-      "e": -86.4,
-      "n": -141.7,
-      "old": 66
-    },
-    {
-      "id": "n_j_067",
-      "kind": "junction",
-      "name": "Near Jambeshawar Tea Stall",
-      "tags": [],
-      "e": -59.0,
-      "n": -141.1,
-      "old": 67
-    },
-    {
-      "id": "n_j_068",
-      "kind": "junction",
-      "name": "Near Boys Hostel",
-      "tags": [],
-      "e": -20.9,
-      "n": -147.2,
-      "old": 68
-    },
-    {
-      "id": "n_loot_09",
-      "kind": "loot",
-      "name": "Loot 09",
-      "tags": ["loot", "area:Volleyball Court"],
-      "e": 15.2,
-      "n": -161.7,
-      "old": 69
     },
     {
       "id": "n_j_070",
@@ -4438,42 +4425,6 @@
       "old": 75
     },
     {
-      "id": "n_j_076",
-      "kind": "junction",
-      "name": "Jambeshawar Tea Stall",
-      "tags": ["poi:tea_stall"],
-      "e": -104.3,
-      "n": -173.0,
-      "old": 76
-    },
-    {
-      "id": "n_j_077",
-      "kind": "junction",
-      "name": "Near Jambeshawar Tea Stall",
-      "tags": [],
-      "e": -68.8,
-      "n": -162.8,
-      "old": 77
-    },
-    {
-      "id": "n_j_078",
-      "kind": "junction",
-      "name": "Near Volleyball Court",
-      "tags": [],
-      "e": 51.1,
-      "n": -175.2,
-      "old": 78
-    },
-    {
-      "id": "n_j_079",
-      "kind": "junction",
-      "name": "Near Volleyball Court",
-      "tags": [],
-      "e": 58.2,
-      "n": -163.2,
-      "old": 79
-    },
-    {
       "id": "n_j_080",
       "kind": "junction",
       "name": "Near JIET Canteen",
@@ -4483,73 +4434,19 @@
       "old": 80
     },
     {
-      "id": "n_j_081",
-      "kind": "junction",
-      "name": "Near Volleyball Court",
-      "tags": [],
-      "e": 81.5,
-      "n": -189.7,
-      "old": 81
-    },
-    {
-      "id": "n_j_082",
-      "kind": "junction",
-      "name": "Near Study Library",
-      "tags": [],
-      "e": 112.6,
-      "n": -202.7,
-      "old": 82
-    },
-    {
       "id": "n_landmark_canteen",
       "kind": "landmark",
       "name": "JIET Canteen",
       "tags": ["entrance", "poi:canteen"],
-      "e": 189.15,
-      "n": -201.34,
+      "e": 197.21,
+      "n": -197.93,
       "old": 83,
       "orig": [185.7, -202.8]
     },
     {
-      "id": "n_j_084",
-      "kind": "junction",
-      "name": "Umax Garden",
-      "tags": ["poi:umax"],
-      "e": -120.6,
-      "n": -237.0,
-      "old": 84
-    },
-    {
-      "id": "n_j_085",
-      "kind": "junction",
-      "name": "Near Umax Garden",
-      "tags": [],
-      "e": -82.6,
-      "n": -218.4,
-      "old": 85
-    },
-    {
-      "id": "n_loot_10",
+      "id": "n_loot_12",
       "kind": "loot",
-      "name": "Loot 10",
-      "tags": ["loot", "area:JIET Canteen"],
-      "e": 143.7,
-      "n": -215.7,
-      "old": 86
-    },
-    {
-      "id": "n_j_087",
-      "kind": "junction",
-      "name": "Near JIET Canteen",
-      "tags": [],
-      "e": 174.8,
-      "n": -228.7,
-      "old": 87
-    },
-    {
-      "id": "n_loot_11",
-      "kind": "loot",
-      "name": "Loot 11",
+      "name": "Loot 12",
       "tags": ["loot", "area:South-East Crossing"],
       "e": 245.6,
       "n": -214.0,
@@ -4564,60 +4461,6 @@
       "n": -240.38,
       "old": 89,
       "orig": [283.2, -234.1]
-    },
-    {
-      "id": "n_j_091",
-      "kind": "junction",
-      "name": "Near Umax Garden",
-      "tags": [],
-      "e": -66.2,
-      "n": -246.7,
-      "old": 91
-    },
-    {
-      "id": "n_j_092",
-      "kind": "junction",
-      "name": "Near South-East Crossing",
-      "tags": [],
-      "e": 223.1,
-      "n": -248.9,
-      "old": 92
-    },
-    {
-      "id": "n_j_094",
-      "kind": "junction",
-      "name": "Near South-East Crossing",
-      "tags": [],
-      "e": 254.2,
-      "n": -247.2,
-      "old": 94
-    },
-    {
-      "id": "n_j_095",
-      "kind": "junction",
-      "name": "Junction 095",
-      "tags": [],
-      "e": -50.8,
-      "n": -276.8,
-      "old": 95
-    },
-    {
-      "id": "n_loot_12",
-      "kind": "loot",
-      "name": "Loot 12",
-      "tags": ["loot"],
-      "e": -34.7,
-      "n": -306.7,
-      "old": 96
-    },
-    {
-      "id": "n_j_097",
-      "kind": "junction",
-      "name": "Junction 097",
-      "tags": [],
-      "e": -16.2,
-      "n": -333.8,
-      "old": 97
     }
   ],
   "edges": [
@@ -4664,7 +4507,7 @@
     {
       "id": "e_004",
       "frm": "n_j_004",
-      "to": "n_j_011",
+      "to": "n_loot_02",
       "kind": "path",
       "weight": 38.33,
       "pts": [
@@ -4688,7 +4531,7 @@
     {
       "id": "e_006",
       "frm": "n_j_007",
-      "to": "n_loot_02",
+      "to": "n_j_010",
       "kind": "path",
       "weight": 32.87,
       "pts": [
@@ -4700,7 +4543,7 @@
     {
       "id": "e_007",
       "frm": "n_j_008",
-      "to": "n_j_011",
+      "to": "n_loot_02",
       "kind": "path",
       "weight": 29.71,
       "pts": [
@@ -4712,7 +4555,7 @@
     {
       "id": "e_008",
       "frm": "n_j_009",
-      "to": "n_loot_02",
+      "to": "n_j_010",
       "kind": "path",
       "weight": 35.0,
       "pts": [
@@ -4724,7 +4567,7 @@
     },
     {
       "id": "e_009",
-      "frm": "n_j_012",
+      "frm": "n_loot_03",
       "to": "n_j_009",
       "kind": "path",
       "weight": 51.39,
@@ -4738,8 +4581,8 @@
     },
     {
       "id": "e_010",
-      "frm": "n_loot_02",
-      "to": "n_j_015",
+      "frm": "n_j_010",
+      "to": "n_loot_04",
       "kind": "path",
       "weight": 41.88,
       "pts": [
@@ -4752,7 +4595,7 @@
     },
     {
       "id": "e_011",
-      "frm": "n_j_011",
+      "frm": "n_loot_02",
       "to": "n_j_013",
       "kind": "path",
       "weight": 40.89,
@@ -4764,7 +4607,7 @@
     },
     {
       "id": "e_012",
-      "frm": "n_j_011",
+      "frm": "n_loot_02",
       "to": "n_j_014",
       "kind": "path",
       "weight": 52.57,
@@ -4777,7 +4620,7 @@
     {
       "id": "e_013",
       "frm": "n_j_014",
-      "to": "n_j_012",
+      "to": "n_loot_03",
       "kind": "path",
       "weight": 28.09,
       "pts": [
@@ -4789,7 +4632,7 @@
     {
       "id": "e_014",
       "frm": "n_j_016",
-      "to": "n_j_012",
+      "to": "n_loot_03",
       "kind": "path",
       "weight": 41.94,
       "pts": [
@@ -4815,7 +4658,7 @@
     },
     {
       "id": "e_016",
-      "frm": "n_j_015",
+      "frm": "n_loot_04",
       "to": "n_hide_01",
       "kind": "path",
       "weight": 42.01,
@@ -4879,7 +4722,7 @@
     {
       "id": "e_021",
       "frm": "n_j_019",
-      "to": "n_loot_03",
+      "to": "n_loot_05",
       "kind": "path",
       "weight": 25.27,
       "pts": [
@@ -4890,7 +4733,7 @@
     },
     {
       "id": "e_022",
-      "frm": "n_loot_03",
+      "frm": "n_loot_05",
       "to": "n_j_021",
       "kind": "path",
       "weight": 44.82,
@@ -4915,7 +4758,7 @@
     {
       "id": "e_024",
       "frm": "n_j_027",
-      "to": "n_loot_03",
+      "to": "n_loot_05",
       "kind": "path",
       "weight": 23.06,
       "pts": [
@@ -4926,8 +4769,8 @@
     },
     {
       "id": "e_025",
-      "frm": "n_j_024",
-      "to": "n_loot_04",
+      "frm": "n_loot_06",
+      "to": "n_j_023",
       "kind": "path",
       "weight": 37.85,
       "pts": [
@@ -4939,7 +4782,7 @@
     },
     {
       "id": "e_026",
-      "frm": "n_loot_04",
+      "frm": "n_j_023",
       "to": "n_hide_03",
       "kind": "path",
       "weight": 37.76,
@@ -4953,7 +4796,7 @@
     {
       "id": "e_027",
       "frm": "n_j_025",
-      "to": "n_j_024",
+      "to": "n_loot_06",
       "kind": "path",
       "weight": 37.76,
       "pts": [
@@ -4980,7 +4823,7 @@
     {
       "id": "e_029",
       "frm": "n_hide_03",
-      "to": "n_j_028",
+      "to": "n_loot_07",
       "kind": "path",
       "weight": 37.84,
       "pts": [
@@ -4992,7 +4835,7 @@
     },
     {
       "id": "e_030",
-      "frm": "n_j_028",
+      "frm": "n_loot_07",
       "to": "n_j_033",
       "kind": "path",
       "weight": 33.55,
@@ -5006,7 +4849,7 @@
     {
       "id": "e_031",
       "frm": "n_j_034",
-      "to": "n_j_028",
+      "to": "n_loot_07",
       "kind": "path",
       "weight": 31.33,
       "pts": [
@@ -5031,7 +4874,7 @@
     {
       "id": "e_033",
       "frm": "n_j_033",
-      "to": "n_loot_05",
+      "to": "n_j_032",
       "kind": "path",
       "weight": 33.62,
       "pts": [
@@ -5043,8 +4886,8 @@
     },
     {
       "id": "e_034",
-      "frm": "n_loot_05",
-      "to": "n_j_038",
+      "frm": "n_j_032",
+      "to": "n_loot_08",
       "kind": "path",
       "weight": 33.64,
       "pts": [
@@ -5095,7 +4938,7 @@
     {
       "id": "e_038",
       "frm": "n_j_036",
-      "to": "n_j_042",
+      "to": "n_loot_09",
       "kind": "path",
       "weight": 36.43,
       "pts": [
@@ -5107,7 +4950,7 @@
     },
     {
       "id": "e_039",
-      "frm": "n_j_038",
+      "frm": "n_loot_08",
       "to": "n_j_037",
       "kind": "path",
       "weight": 33.58,
@@ -5153,7 +4996,7 @@
     },
     {
       "id": "e_042",
-      "frm": "n_loot_06",
+      "frm": "n_loot_10",
       "to": "n_hide_05",
       "kind": "path",
       "weight": 32.32,
@@ -5168,7 +5011,7 @@
     {
       "id": "e_043",
       "frm": "n_j_043",
-      "to": "n_j_042",
+      "to": "n_loot_09",
       "kind": "path",
       "weight": 47.39,
       "pts": [
@@ -5180,7 +5023,7 @@
     },
     {
       "id": "e_044",
-      "frm": "n_j_042",
+      "frm": "n_loot_09",
       "to": "n_j_053",
       "kind": "path",
       "weight": 50.33,
@@ -5194,7 +5037,7 @@
     {
       "id": "e_045",
       "frm": "n_j_043",
-      "to": "n_loot_07",
+      "to": "n_j_047",
       "kind": "path",
       "weight": 40.97,
       "pts": [
@@ -5206,7 +5049,7 @@
     },
     {
       "id": "e_046",
-      "frm": "n_loot_06",
+      "frm": "n_loot_10",
       "to": "n_j_051",
       "kind": "path",
       "weight": 12.95,
@@ -5218,33 +5061,8 @@
     },
     {
       "id": "e_047",
-      "frm": "n_loot_07",
-      "to": "n_j_066",
-      "kind": "path",
-      "weight": 32.99,
-      "pts": [
-        [-82.0, -109.0],
-        [-86.4, -141.7]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_048",
-      "frm": "n_loot_07",
-      "to": "n_j_067",
-      "kind": "path",
-      "weight": 40.87,
-      "pts": [
-        [-82.0, -109.0],
-        [-79.2, -121.2],
-        [-59.0, -141.1]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_049",
       "frm": "n_j_048",
-      "to": "n_j_054",
+      "to": "n_loot_11",
       "kind": "path",
       "weight": 41.37,
       "pts": [
@@ -5254,7 +5072,7 @@
       "bypass": false
     },
     {
-      "id": "e_050",
+      "id": "e_048",
       "frm": "n_landmark_engineering_block",
       "to": "n_spawn_01",
       "kind": "path",
@@ -5266,7 +5084,7 @@
       "bypass": false
     },
     {
-      "id": "e_051",
+      "id": "e_049",
       "frm": "n_j_050",
       "to": "n_j_058",
       "kind": "path",
@@ -5278,7 +5096,7 @@
       "bypass": false
     },
     {
-      "id": "e_052",
+      "id": "e_050",
       "frm": "n_spawn_02",
       "to": "n_j_050",
       "kind": "path",
@@ -5291,7 +5109,7 @@
       "bypass": false
     },
     {
-      "id": "e_053",
+      "id": "e_051",
       "frm": "n_j_051",
       "to": "n_spawn_03",
       "kind": "path",
@@ -5304,7 +5122,7 @@
       "bypass": false
     },
     {
-      "id": "e_054",
+      "id": "e_052",
       "frm": "n_j_053",
       "to": "n_hide_07",
       "kind": "path",
@@ -5317,53 +5135,9 @@
       "bypass": false
     },
     {
-      "id": "e_055",
-      "frm": "n_landmark_west_crossing",
-      "to": "n_j_053",
-      "kind": "path",
-      "weight": 45.76,
-      "pts": [
-        [-107.9, -169.68],
-        [-115.9, -155.8],
-        [-117.2, -152.2],
-        [-117.2, -145.8],
-        [-113.8, -142.2],
-        [-119.2, -137.8],
-        [-126.6, -136.1]
-      ],
-      "bypass": true
-    },
-    {
-      "id": "e_056",
-      "frm": "n_j_054",
-      "to": "n_j_067",
-      "kind": "path",
-      "weight": 51.8,
-      "pts": [
-        [-11.6, -131.4],
-        [-14.8, -130.2],
-        [-27.8, -128.2],
-        [-42.2, -128.8],
-        [-59.0, -141.1]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_057",
-      "frm": "n_j_054",
-      "to": "n_j_068",
-      "kind": "path",
-      "weight": 18.33,
-      "pts": [
-        [-11.6, -131.4],
-        [-20.9, -147.2]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_058",
+      "id": "e_053",
       "frm": "n_j_070",
-      "to": "n_j_054",
+      "to": "n_loot_11",
       "kind": "path",
       "weight": 29.56,
       "pts": [
@@ -5374,7 +5148,7 @@
       "bypass": false
     },
     {
-      "id": "e_059",
+      "id": "e_054",
       "frm": "n_j_055",
       "to": "n_hide_08",
       "kind": "path",
@@ -5386,7 +5160,7 @@
       "bypass": false
     },
     {
-      "id": "e_060",
+      "id": "e_055",
       "frm": "n_spawn_01",
       "to": "n_hide_06",
       "kind": "path",
@@ -5398,7 +5172,7 @@
       "bypass": false
     },
     {
-      "id": "e_061",
+      "id": "e_056",
       "frm": "n_hide_06",
       "to": "n_hide_08",
       "kind": "path",
@@ -5411,7 +5185,7 @@
       "bypass": false
     },
     {
-      "id": "e_062",
+      "id": "e_057",
       "frm": "n_j_074",
       "to": "n_hide_06",
       "kind": "path",
@@ -5423,7 +5197,7 @@
       "bypass": false
     },
     {
-      "id": "e_063",
+      "id": "e_058",
       "frm": "n_j_058",
       "to": "n_spawn_01",
       "kind": "path",
@@ -5436,7 +5210,7 @@
       "bypass": false
     },
     {
-      "id": "e_064",
+      "id": "e_059",
       "frm": "n_landmark_cricket_ground",
       "to": "n_j_058",
       "kind": "path",
@@ -5448,7 +5222,7 @@
       "bypass": false
     },
     {
-      "id": "e_065",
+      "id": "e_060",
       "frm": "n_spawn_03",
       "to": "n_spawn_02",
       "kind": "path",
@@ -5461,7 +5235,7 @@
       "bypass": false
     },
     {
-      "id": "e_066",
+      "id": "e_061",
       "frm": "n_spawn_03",
       "to": "n_spawn_04",
       "kind": "path",
@@ -5474,9 +5248,9 @@
       "bypass": false
     },
     {
-      "id": "e_067",
+      "id": "e_062",
       "frm": "n_hide_07",
-      "to": "n_loot_08",
+      "to": "n_j_062",
       "kind": "path",
       "weight": 36.31,
       "pts": [
@@ -5488,108 +5262,7 @@
       "bypass": false
     },
     {
-      "id": "e_068",
-      "frm": "n_landmark_west_crossing",
-      "to": "n_j_076",
-      "kind": "path",
-      "weight": 6.07,
-      "pts": [
-        [-107.9, -169.68],
-        [-104.2, -170.8],
-        [-104.3, -173.0]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_069",
-      "frm": "n_j_066",
-      "to": "n_j_067",
-      "kind": "path",
-      "weight": 27.41,
-      "pts": [
-        [-86.4, -141.7],
-        [-59.0, -141.1]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_070",
-      "frm": "n_j_077",
-      "to": "n_j_066",
-      "kind": "path",
-      "weight": 27.48,
-      "pts": [
-        [-68.8, -162.8],
-        [-86.4, -141.7]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_071",
-      "frm": "n_j_067",
-      "to": "n_j_068",
-      "kind": "path",
-      "weight": 38.89,
-      "pts": [
-        [-59.0, -141.1],
-        [-48.8, -143.8],
-        [-25.8, -145.2],
-        [-20.9, -147.2]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_072",
-      "frm": "n_j_067",
-      "to": "n_j_077",
-      "kind": "path",
-      "weight": 23.81,
-      "pts": [
-        [-59.0, -141.1],
-        [-68.8, -162.8]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_073",
-      "frm": "n_j_068",
-      "to": "n_loot_09",
-      "kind": "path",
-      "weight": 38.9,
-      "pts": [
-        [-20.9, -147.2],
-        [15.2, -161.7]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_074",
-      "frm": "n_loot_09",
-      "to": "n_j_070",
-      "kind": "path",
-      "weight": 21.84,
-      "pts": [
-        [15.2, -161.7],
-        [16.6, -139.9]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_075",
-      "frm": "n_loot_09",
-      "to": "n_j_078",
-      "kind": "path",
-      "weight": 38.81,
-      "pts": [
-        [15.2, -161.7],
-        [32.8, -168.8],
-        [39.2, -173.2],
-        [51.1, -175.2]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_076",
+      "id": "e_063",
       "frm": "n_j_071",
       "to": "n_j_070",
       "kind": "path",
@@ -5604,7 +5277,7 @@
       "bypass": false
     },
     {
-      "id": "e_077",
+      "id": "e_064",
       "frm": "n_hide_08",
       "to": "n_j_071",
       "kind": "path",
@@ -5617,19 +5290,7 @@
       "bypass": false
     },
     {
-      "id": "e_078",
-      "frm": "n_j_079",
-      "to": "n_j_071",
-      "kind": "path",
-      "weight": 23.4,
-      "pts": [
-        [58.2, -163.2],
-        [44.4, -144.3]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_079",
+      "id": "e_065",
       "frm": "n_j_072",
       "to": "n_hide_08",
       "kind": "path",
@@ -5641,7 +5302,7 @@
       "bypass": false
     },
     {
-      "id": "e_080",
+      "id": "e_066",
       "frm": "n_j_074",
       "to": "n_j_072",
       "kind": "path",
@@ -5653,31 +5314,7 @@
       "bypass": false
     },
     {
-      "id": "e_081",
-      "frm": "n_j_079",
-      "to": "n_j_072",
-      "kind": "path",
-      "weight": 15.01,
-      "pts": [
-        [58.2, -163.2],
-        [69.4, -153.2]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_082",
-      "frm": "n_j_074",
-      "to": "n_j_081",
-      "kind": "path",
-      "weight": 41.29,
-      "pts": [
-        [99.0, -152.3],
-        [81.5, -189.7]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_083",
+      "id": "e_067",
       "frm": "n_spawn_04",
       "to": "n_j_080",
       "kind": "path",
@@ -5689,61 +5326,21 @@
       "bypass": false
     },
     {
-      "id": "e_084",
-      "frm": "n_j_085",
-      "to": "n_j_076",
-      "kind": "path",
-      "weight": 51.93,
-      "pts": [
-        [-82.6, -218.4],
-        [-90.2, -202.8],
-        [-104.8, -182.8],
-        [-104.3, -173.0]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_085",
-      "frm": "n_j_079",
-      "to": "n_j_078",
-      "kind": "path",
-      "weight": 14.18,
-      "pts": [
-        [58.2, -163.2],
-        [55.2, -170.8],
-        [51.1, -175.2]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_086",
-      "frm": "n_j_078",
-      "to": "n_j_081",
-      "kind": "path",
-      "weight": 33.81,
-      "pts": [
-        [51.1, -175.2],
-        [57.8, -179.8],
-        [81.5, -189.7]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_087",
+      "id": "e_068",
       "frm": "n_landmark_canteen",
       "to": "n_j_080",
       "kind": "path",
-      "weight": 54.55,
+      "weight": 45.8,
       "pts": [
-        [189.15, -201.34],
+        [197.21, -197.93],
         [239.4, -180.1]
       ],
       "bypass": false
     },
     {
-      "id": "e_088",
+      "id": "e_069",
       "frm": "n_j_080",
-      "to": "n_loot_11",
+      "to": "n_loot_12",
       "kind": "path",
       "weight": 34.46,
       "pts": [
@@ -5754,182 +5351,18 @@
       "bypass": false
     },
     {
-      "id": "e_089",
-      "frm": "n_j_081",
-      "to": "n_j_082",
-      "kind": "path",
-      "weight": 33.71,
-      "pts": [
-        [81.5, -189.7],
-        [112.6, -202.7]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_090",
-      "frm": "n_j_082",
-      "to": "n_loot_10",
-      "kind": "path",
-      "weight": 33.71,
-      "pts": [
-        [112.6, -202.7],
-        [143.7, -215.7]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_091",
-      "frm": "n_landmark_canteen",
-      "to": "n_j_087",
-      "kind": "path",
-      "weight": 35.51,
-      "pts": [
-        [189.15, -201.34],
-        [189.85, -203.01],
-        [190.1, -204.74],
-        [190.27, -206.48],
-        [189.44, -208.01],
-        [188.25, -209.23],
-        [186.51, -209.4],
-        [184.76, -209.52],
-        [183.01, -209.65],
-        [182.98, -209.25],
-        [174.8, -228.7]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_092",
-      "frm": "n_j_084",
-      "to": "n_j_085",
-      "kind": "path",
-      "weight": 42.31,
-      "pts": [
-        [-120.6, -237.0],
-        [-82.6, -218.4]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_093",
-      "frm": "n_j_091",
-      "to": "n_j_085",
-      "kind": "path",
-      "weight": 33.87,
-      "pts": [
-        [-66.2, -246.7],
-        [-68.8, -240.2],
-        [-73.1, -237.6],
-        [-75.2, -229.8],
-        [-78.8, -226.2],
-        [-82.6, -218.4]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_094",
-      "frm": "n_loot_10",
-      "to": "n_j_087",
-      "kind": "path",
-      "weight": 33.71,
-      "pts": [
-        [143.7, -215.7],
-        [174.8, -228.7]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_095",
-      "frm": "n_j_087",
-      "to": "n_j_092",
-      "kind": "path",
-      "weight": 52.35,
-      "pts": [
-        [174.8, -228.7],
-        [223.1, -248.9]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_096",
-      "frm": "n_loot_11",
-      "to": "n_j_094",
-      "kind": "path",
-      "weight": 34.48,
-      "pts": [
-        [245.6, -214.0],
-        [251.2, -241.2],
-        [254.2, -247.2]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_097",
+      "id": "e_070",
       "frm": "n_j_089",
-      "to": "n_j_094",
-      "kind": "path",
-      "weight": 16.57,
-      "pts": [
-        [269.3, -240.38],
-        [254.2, -247.2]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_098",
-      "frm": "n_j_095",
-      "to": "n_j_091",
-      "kind": "path",
-      "weight": 33.84,
-      "pts": [
-        [-50.8, -276.8],
-        [-64.2, -251.8],
-        [-66.2, -246.7]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_099",
-      "frm": "n_j_094",
-      "to": "n_j_092",
-      "kind": "path",
-      "weight": 46.73,
-      "pts": [
-        [254.2, -247.2],
-        [254.2, -247.2],
-        [251.8, -253.2],
-        [251.8, -259.1],
-        [246.8, -261.8],
-        [237.2, -260.2],
-        [227.2, -255.8],
-        [223.1, -248.9]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_100",
-      "frm": "n_loot_12",
-      "to": "n_j_095",
-      "kind": "path",
-      "weight": 33.96,
-      "pts": [
-        [-34.7, -306.7],
-        [-50.8, -276.8]
-      ],
-      "bypass": false
-    },
-    {
-      "id": "e_101",
-      "frm": "n_j_097",
       "to": "n_loot_12",
       "kind": "path",
-      "weight": 33.89,
+      "weight": 51.05,
       "pts": [
-        [-16.2, -333.8],
-        [-21.2, -331.8],
-        [-34.7, -306.7]
+        [269.3, -240.38],
+        [254.2, -247.2],
+        [251.2, -241.2],
+        [245.6, -214.0]
       ],
-      "bypass": false
+      "bypass": true
     }
   ],
   "scopes": [
@@ -6130,6 +5563,7 @@
   ],
   "report": {
     "dropped": [
+      [64, "West Crossing", "no walkable point outside within 40 m: DROPPED (owner to decide)"],
       [3, "SETG Parking", "inside restricted zone or building"],
       [26, "East Parking", "inside restricted zone or building"],
       [30, "Path", "inside restricted zone or building"],
@@ -6137,16 +5571,35 @@
       [46, "Path", "inside restricted zone or building"],
       [52, "Path", "inside restricted zone or building"],
       [65, "Near West Crossing", "inside restricted zone or building"],
+      [66, "Near Jambeshawar Tea Stall", "inside restricted zone or building"],
+      [67, "Near Jambeshawar Tea Stall", "inside restricted zone or building"],
+      [68, "Near Boys Hostel", "inside restricted zone or building"],
+      [69, "Near Volleyball Court", "inside restricted zone or building"],
+      [76, "Jambeshawar Tea Stall", "inside restricted zone or building"],
+      [77, "Near Jambeshawar Tea Stall", "inside restricted zone or building"],
+      [78, "Near Volleyball Court", "inside restricted zone or building"],
+      [79, "Near Volleyball Court", "inside restricted zone or building"],
+      [81, "Near Volleyball Court", "inside restricted zone or building"],
+      [82, "Near Study Library", "inside restricted zone or building"],
+      [84, "Umax Garden", "inside restricted zone or building"],
+      [85, "Near Umax Garden", "inside restricted zone or building"],
+      [86, "Near JIET Canteen", "inside restricted zone or building"],
+      [87, "Near JIET Canteen", "inside restricted zone or building"],
       [90, "Bus Parking", "inside restricted zone or building"],
-      [93, "South-East Crossing", "inside restricted zone or building"]
+      [91, "Near Umax Garden", "inside restricted zone or building"],
+      [92, "Near South-East Crossing", "inside restricted zone or building"],
+      [93, "South-East Crossing", "inside restricted zone or building"],
+      [94, "Near South-East Crossing", "inside restricted zone or building"],
+      [95, "Path", "inside restricted zone or building"],
+      [96, "Path", "inside restricted zone or building"],
+      [97, "Path", "inside restricted zone or building"]
     ],
     "relocated": [
       [40, "Central Library", "inside Central Library footprint", 17.0],
-      [83, "JIET Canteen", "inside Canteen footprint", 3.8],
-      [89, "Near Bus Parking", "inside bus yard and a building", 15.2],
-      [64, "West Crossing", "inside the West Crossing gate buffer", 17.0]
+      [83, "JIET Canteen", "inside Canteen footprint", 12.5],
+      [89, "Near Bus Parking", "inside bus yard and a building", 15.2]
     ],
-    "bypass": [[64, 53, 45.8]],
+    "bypass": [[89, 88, 51.1]],
     "spawn": ["n_spawn_01", "n_spawn_02", "n_spawn_03", "n_spawn_04"],
     "hide_spots": [
       "n_hide_01",
@@ -6174,7 +5627,6 @@
     ],
     "hide_zones": [
       "z_hide_setg_garden",
-      "z_hide_umax_garden",
       "z_hide_cover_01",
       "z_hide_cover_02",
       "z_hide_cover_03",
