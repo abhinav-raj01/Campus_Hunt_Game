@@ -31,6 +31,7 @@ export interface CombatPlayerSnapshot {
   reloading: boolean;
   swapUntil: number;
   lastFireAtMs: number | null;
+  recentShotTsMs?: readonly number[];
   lastFireSeq: number;
   spawnProtectedUntilMs: number;
   zoneType: ProtocolZoneType | null;
@@ -173,8 +174,20 @@ export function resolveFire(params: {
   if (shooter.mag <= 0) {
     return rejectResult(msg.seq, mode, "NO_AMMO");
   }
-  if (shooter.lastFireAtMs !== null && now - shooter.lastFireAtMs < weaponStats.fireIntervalMs) {
-    return rejectResult(msg.seq, mode, "COOLDOWN");
+  const minIntervalMs = Math.max(0, weaponStats.fireIntervalMs - BALANCE.fireRules.intervalSlackMs);
+  if (shooter.lastFireAtMs !== null && now - shooter.lastFireAtMs < minIntervalMs) {
+    return rejectResult(msg.seq, mode, "FIRE_RATE");
+  }
+  if (shooter.recentShotTsMs && shooter.recentShotTsMs.length > 0) {
+    let recentShotsInWindow = 0;
+    for (const ts of shooter.recentShotTsMs) {
+      if (now - ts < 1000) {
+        recentShotsInWindow += 1;
+      }
+    }
+    if (recentShotsInWindow >= BALANCE.fireRules.maxShotsPerSecond) {
+      return rejectResult(msg.seq, mode, "FIRE_RATE");
+    }
   }
   if (isManual && !(config.allowManualAim && BALANCE.fallback.enabled)) {
     return rejectResult(msg.seq, mode, "MANUAL_AIM_DISABLED");

@@ -4,6 +4,9 @@ import rawBalance from "../balance.json" with { type: "json" };
 export const WeaponKeySchema = z.enum(["rifle", "sidearm"]);
 export type WeaponKey = z.infer<typeof WeaponKeySchema>;
 
+export const WeaponFireModeSchema = z.enum(["auto", "semi"]);
+export type WeaponFireMode = z.infer<typeof WeaponFireModeSchema>;
+
 const WeaponStatsSchema = z.object({
   bodyDmg: z.number().int().positive(),
   headDmg: z.number().int().positive(),
@@ -11,6 +14,7 @@ const WeaponStatsSchema = z.object({
   fireIntervalMs: z.number().int().positive(),
   reloadMs: z.number().int().positive(),
   rangeM: z.number().positive(),
+  fireMode: WeaponFireModeSchema,
 });
 
 const RoleReserveAmmoSchema = z.object({
@@ -172,6 +176,15 @@ export const BalanceSchema = z.object({
   fireRules: z.object({
     fireWithoutLock: z.boolean(),
     consumeAmmoOnMiss: z.boolean(),
+    intervalSlackMs: z.number().int().nonnegative(),
+    autoReloadOnEmpty: z.boolean(),
+    holdToFireAutoWeapons: z.boolean(),
+    maxShotsPerSecond: z.number().int().positive(),
+  }),
+  scope: z.object({
+    zoom: z.number().positive(),
+    transitionMs: z.number().int().nonnegative(),
+    canFireWhileScoped: z.boolean(),
   }),
   fallback: z.object({
     enabled: z.boolean(),
@@ -180,13 +193,11 @@ export const BalanceSchema = z.object({
     damageMultiplier: z.number().positive().max(1),
     allowHeadshots: z.boolean(),
   }),
-  testMatch: z
-    .object({
-      hideSecMin: z.number().int().positive(),
-      revealEverySecMin: z.number().int().positive(),
-      huntSecMin: z.number().int().positive(),
-    })
-    .optional(),
+  testMatch: z.object({
+    hideSecMin: z.number().int().positive(),
+    revealEverySecMin: z.number().int().positive(),
+    huntSecMin: z.number().int().positive(),
+  }),
 });
 
 export type BalanceConfig = z.infer<typeof BalanceSchema>;

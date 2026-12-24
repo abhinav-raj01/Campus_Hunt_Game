@@ -71,6 +71,7 @@ interface PlayerState {
   reloadSlot: WeaponKey | null;
   swapUntil: number;
   lastFireAtMs: number | null;
+  recentShotTsMs?: number[];
   lastFireSeq: number;
   spawnProtectedUntilMs: number;
   respawnAtMs: number | null;
@@ -149,7 +150,7 @@ function defaultMatchConfig(): RoomConfig {
   return {
     mode: "hide_seek",
     scope: "classic",
-    mapId: "campus-stub-v0",
+    mapId: "pilot-v0",
     findersCount: BALANCE.match.hideSeekDefaultFinders,
     durationSec: BALANCE.match.huntSec,
     hideSec: BALANCE.match.hideSec,
@@ -202,6 +203,7 @@ function makeEmptyPlayer(
     reloadSlot: null,
     swapUntil: 0,
     lastFireAtMs: null,
+    recentShotTsMs: [],
     lastFireSeq: -1,
     spawnProtectedUntilMs: 0,
     respawnAtMs: null,
@@ -812,6 +814,7 @@ export class MatchRoom extends DurableObject<Env> {
       p.reloadSlot = null;
       p.swapUntil = 0;
       p.lastFireAtMs = null;
+      p.recentShotTsMs = [];
       p.lastFireSeq = -1;
       p.spawnProtectedUntilMs = 0;
       p.respawnAtMs = null;
@@ -1005,6 +1008,9 @@ export class MatchRoom extends DurableObject<Env> {
         if (p.lastPosServerTs !== null) p.lastPosServerTs += pauseDuration;
         if (p.prevPosServerTs !== null) p.prevPosServerTs += pauseDuration;
         if (p.lastFireAtMs !== null) p.lastFireAtMs += pauseDuration;
+        if (p.recentShotTsMs && p.recentShotTsMs.length > 0) {
+          p.recentShotTsMs = p.recentShotTsMs.map((ts) => ts + pauseDuration);
+        }
         if (p.swapUntil > 0) p.swapUntil += pauseDuration;
         if (p.reloadEndsAtMs !== null) p.reloadEndsAtMs += pauseDuration;
         if (p.spawnProtectedUntilMs > 0) p.spawnProtectedUntilMs += pauseDuration;
@@ -1329,6 +1335,7 @@ export class MatchRoom extends DurableObject<Env> {
       reloading: p.reloading,
       swapUntil: p.swapUntil,
       lastFireAtMs: p.lastFireAtMs,
+      recentShotTsMs: p.recentShotTsMs ?? [],
       lastFireSeq: p.lastFireSeq ?? -1,
       spawnProtectedUntilMs: p.spawnProtectedUntilMs ?? 0,
       zoneType: p.zoneType,
@@ -1464,7 +1471,27 @@ export class MatchRoom extends DurableObject<Env> {
     );
     player.shots += 1;
     player.lastFireAtMs = now;
+    const recentShots = (player.recentShotTsMs ?? []).filter((ts) => now - ts < 1000);
+    recentShots.push(now);
+    player.recentShotTsMs = recentShots;
     player.lastFireSeq = msg.seq;
+
+    if (msg.claim.zoom !== undefined) {
+      console.debug(`[fire] seq=${msg.seq} player=${player.playerId} zoom=${msg.claim.zoom}`);
+    }
+
+    // R-44a: auto-start timed reload when magazine reaches 0 with reserve ammo remaining
+    const firedSlot = player.weapons[resolution.weaponId];
+    if (
+      BALANCE.fireRules.autoReloadOnEmpty &&
+      firedSlot.mag === 0 &&
+      firedSlot.reserve > 0 &&
+      !player.reloading
+    ) {
+      player.reloading = true;
+      player.reloadSlot = resolution.weaponId;
+      player.reloadEndsAtMs = now + BALANCE.weapons[resolution.weaponId].reloadMs;
+    }
 
     this.sendMessage(ws, resolution.hitResult);
 
@@ -1497,6 +1524,7 @@ export class MatchRoom extends DurableObject<Env> {
           killerId: player.playerId,
           weapon: resolution.weaponId,
           head: resolution.head,
+          ...(msg.claim.zoom !== undefined ? { zoom: msg.claim.zoom } : {}),
         },
         now,
       );
@@ -1724,6 +1752,7 @@ export class MatchRoom extends DurableObject<Env> {
           p.reloading = false;
           p.reloadEndsAtMs = null;
           p.reloadSlot = null;
+          p.recentShotTsMs = [];
           p.healingEndsAtMs = null;
           p.swapUntil = 0;
           p.zoneGraceType = null;
@@ -2149,9 +2178,11 @@ export class MatchRoom extends DurableObject<Env> {
       weapon: {
         slot: player.activeSlot,
         id: activeId,
+        fireMode: BALANCE.weapons[activeId].fireMode,
         mag: activeWep.mag,
         reserve: activeWep.reserve,
         reloading: player.reloading,
+        reloadEndsAt: player.reloading ? player.reloadEndsAtMs : null,
         swapUntil: player.swapUntil,
       },
       other: {

@@ -210,7 +210,7 @@ describe("Worker HTTP & MatchRoom Durable Object", () => {
     expect(closed.code).toBe(CLOSE_CODES.BAD_MESSAGE);
   });
 
-  it("closes with 4006 RATE_LIMIT when exceeding 20 messages/sec", async () => {
+  it("closes with 4006 RATE_LIMIT when exceeding rateLimitMsgPerSec (30 msg/s)", async () => {
     const ws = await connectWs("/api/rooms/ECHO00/ws");
     const joinPromise = nextMessage(ws);
     ws.send(
@@ -234,7 +234,7 @@ describe("Worker HTTP & MatchRoom Durable Object", () => {
     });
     const closePromise = waitForClose(ws);
 
-    for (let i = 0; i < 25; i++) {
+    for (let i = 0; i < 35; i++) {
       ws.send(JSON.stringify({ t: "PING", id: i, clientTs: 1000 + i }));
     }
 

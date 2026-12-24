@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BALANCE, WeaponKeySchema } from "./balance.js";
+import { BALANCE, WeaponFireModeSchema, WeaponKeySchema } from "./balance.js";
 
 export const PROTOCOL_VERSION = 1 as const;
 export const ECHO_ROOM_CODE = "ECHO00" as const;
@@ -113,9 +113,11 @@ export type RoomConfig = z.infer<typeof RoomConfigSchema>;
  * Returns null if valid, or a descriptive error reason string if invalid.
  */
 export function validateRoomConfigRanges(config: RoomConfig): string | null {
-  const testHideMin = BALANCE.testMatch?.hideSecMin ?? 10;
-  const testRevealMin = BALANCE.testMatch?.revealEverySecMin ?? 20;
-  const testHuntMin = BALANCE.testMatch?.huntSecMin ?? 120;
+  const {
+    hideSecMin: testHideMin,
+    revealEverySecMin: testRevealMin,
+    huntSecMin: testHuntMin,
+  } = BALANCE.testMatch;
 
   const minReveal = config.testMatch ? testRevealMin : BALANCE.reveal.everySecRange[0];
   const maxReveal = BALANCE.reveal.everySecRange[1];
@@ -252,6 +254,7 @@ export const FireClaimSchema = z.object({
   conf: z.number().finite().min(0).max(1).default(0),
   bboxH: z.number().finite().min(0).max(1).default(0),
   ageMs: z.number().finite().nonnegative().default(0),
+  zoom: z.number().finite().positive().optional(),
 });
 export type FireClaim = z.infer<typeof FireClaimSchema>;
 
@@ -403,9 +406,11 @@ export type PhaseMessage = z.infer<typeof PhaseMessageSchema>;
 export const StateWeaponSchema = z.object({
   slot: z.union([z.literal(1), z.literal(2)]),
   id: WeaponKeySchema,
+  fireMode: WeaponFireModeSchema.optional(),
   mag: z.number().int().nonnegative(),
   reserve: z.number().int().nonnegative(),
   reloading: z.boolean(),
+  reloadEndsAt: z.number().finite().nullable().optional(),
   swapUntil: z.number().finite(),
 });
 export type StateWeapon = z.infer<typeof StateWeaponSchema>;

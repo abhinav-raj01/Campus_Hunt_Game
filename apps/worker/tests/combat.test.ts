@@ -894,7 +894,7 @@ describe("Combat resolution & pilot-v0 loader (Issue #27 / Rules §§4.2-4.3)", 
     mate1.ws.send(JSON.stringify({ t: "POS", ...farPos, heading: 0, ts: Date.now() }));
     await new Promise((r) => setTimeout(r, 20));
 
-    // Enemy shoots mate2 twice -> drops HP (100 -> 80 -> 60); damage cancels in-progress heal!
+    // Enemy shoots mate2 twice -> drops HP (100 -> 91 -> 82); damage cancels in-progress heal!
     enemy.col.drain();
     mate2.col.drain();
     enemy.ws.send(
@@ -919,7 +919,7 @@ describe("Combat resolution & pilot-v0 loader (Issue #27 / Rules §§4.2-4.3)", 
     expect(hit1.outcome).toBe("hit");
     expect(hit1.targetId).toBe(mate2.joinOk.you.id);
     const dmg1 = await mate2.col.waitFor("DAMAGE");
-    expect(dmg1.hp).toBe(80);
+    expect(dmg1.hp).toBe(BALANCE.roles.free.hp - BALANCE.weapons.rifle.bodyDmg);
 
     // Start health_kit channel, then take damage -> cancelOnDamage clears heal channel
     mate2.ws.send(JSON.stringify({ t: "USE_ITEM", seq: 7, item: "health_kit" }));
@@ -948,9 +948,9 @@ describe("Combat resolution & pilot-v0 loader (Issue #27 / Rules §§4.2-4.3)", 
     const hit2 = await enemy.col.waitFor("HIT_RESULT");
     expect(hit2.outcome).toBe("hit");
     const dmg2 = await mate2.col.waitFor("DAMAGE");
-    expect(dmg2.hp).toBe(60);
+    expect(dmg2.hp).toBe(BALANCE.roles.free.hp - 2 * BALANCE.weapons.rifle.bodyDmg);
 
-    // Re-grant health_kit + ammo_pack and settle heal after healDurationMs -> 60 + 35 = 95 HP & +24 reserve
+    // Re-grant health_kit + ammo_pack and settle heal after healDurationMs -> min(maxHp, hp + 35) & +24 reserve
     await runInDurableObject(stub, (instance) => {
       const playersMap = (
         instance as unknown as {
@@ -992,8 +992,392 @@ describe("Combat resolution & pilot-v0 loader (Issue #27 / Rules §§4.2-4.3)", 
     mate2.col.drain();
     await runDurableObjectAlarm(stub);
     const healedState = await mate2.col.waitFor("STATE");
-    expect(healedState.hp).toBe(95);
+    expect(healedState.hp).toBe(
+      Math.min(
+        BALANCE.roles.free.hp,
+        BALANCE.roles.free.hp -
+          2 * BALANCE.weapons.rifle.bodyDmg +
+          BALANCE.items.health_kit.healAmount,
+      ),
+    );
 
     for (const c of clients) c.ws.close(1000, "done");
+  });
+
+  it("CHANGE-002 unit checks: fireRate slack, sidearm semi cadence, maxShotsPerSecond, and claim.zoom", async () => {
+    const loaded = await staticMapLoader.getMap("pilot-v0");
+    if (!loaded) throw new Error("pilot-v0 missing");
+    const map = loaded.flat;
+
+    const posA = { lat: 26.149334, lng: 73.04708, acc: 5, spd: 0 };
+    const posB = { lat: 26.149514, lng: 73.04708, acc: 5, spd: 0 };
+    const enemy = (a: CombatPlayerSnapshot, b: CombatPlayerSnapshot) => a.team !== b.team;
+
+    const target = makeSnapshot({
+      playerId: "20000000-0000-4000-8000-000000000002",
+      team: "blue",
+      pos: posB,
+    });
+
+    // Early by 20 ms (within 30 ms intervalSlackMs) -> accepted
+    const slackOk = resolveFire({
+      shooter: makeSnapshot({
+        playerId: "10000000-0000-4000-8000-000000000001",
+        team: "red",
+        pos: posA,
+        lastFireAtMs: 10000 - (BALANCE.weapons.rifle.fireIntervalMs - 20),
+      }),
+      players: [target],
+      msg: makeFireMsg({ pos: posA, heading: 0 }),
+      map,
+      config: PILOT_CONFIG,
+      phase: "HUNT",
+      now: 10000,
+      areEnemies: enemy,
+    });
+    expect(slackOk.kind).toBe("hit");
+
+    // Early by 60 ms (beyond 30 ms intervalSlackMs) -> rejected FIRE_RATE
+    const tooEarly = resolveFire({
+      shooter: makeSnapshot({
+        playerId: "10000000-0000-4000-8000-000000000001",
+        team: "red",
+        pos: posA,
+        lastFireAtMs: 10000 - (BALANCE.weapons.rifle.fireIntervalMs - 60),
+      }),
+      players: [target],
+      msg: makeFireMsg({ pos: posA, heading: 0 }),
+      map,
+      config: PILOT_CONFIG,
+      phase: "HUNT",
+      now: 10000,
+      areEnemies: enemy,
+    });
+    expect(tooEarly.kind).toBe("rejected");
+    if (tooEarly.kind === "rejected") expect(tooEarly.hitResult.reason).toBe("FIRE_RATE");
+
+    // Sidearm spaced < 220 - 30 ms -> rejected FIRE_RATE
+    const sidearmTooFast = resolveFire({
+      shooter: makeSnapshot({
+        playerId: "10000000-0000-4000-8000-000000000001",
+        team: "red",
+        activeSlot: 2,
+        mag: BALANCE.weapons.sidearm.magSize,
+        pos: posA,
+        lastFireAtMs: 10000 - (BALANCE.weapons.sidearm.fireIntervalMs - 50),
+      }),
+      players: [target],
+      msg: makeFireMsg({ pos: posA, heading: 0 }),
+      map,
+      config: PILOT_CONFIG,
+      phase: "HUNT",
+      now: 10000,
+      areEnemies: enemy,
+    });
+    expect(sidearmTooFast.kind).toBe("rejected");
+    if (sidearmTooFast.kind === "rejected")
+      expect(sidearmTooFast.hitResult.reason).toBe("FIRE_RATE");
+
+    // > maxShotsPerSecond (10 shots in last 1000 ms) -> excess rejected FIRE_RATE
+    const recentTen = Array.from(
+      { length: BALANCE.fireRules.maxShotsPerSecond },
+      (_, idx) => 9050 + idx * 90,
+    );
+    const overCap = resolveFire({
+      shooter: makeSnapshot({
+        playerId: "10000000-0000-4000-8000-000000000001",
+        team: "red",
+        pos: posA,
+        lastFireAtMs: 9900, // >= 90ms min interval, still blocked by 10/s cap
+        recentShotTsMs: recentTen,
+      }),
+      players: [target],
+      msg: makeFireMsg({ pos: posA, heading: 0 }),
+      map,
+      config: PILOT_CONFIG,
+      phase: "HUNT",
+      now: 10000,
+      areEnemies: enemy,
+    });
+    expect(overCap.kind).toBe("rejected");
+    if (overCap.kind === "rejected") expect(overCap.hitResult.reason).toBe("FIRE_RATE");
+
+    // claim.zoom = 2.2 accepted with identical hit/damage geometry
+    const scopedHit = resolveFire({
+      shooter: makeSnapshot({
+        playerId: "10000000-0000-4000-8000-000000000001",
+        team: "red",
+        pos: posA,
+      }),
+      players: [target],
+      msg: makeFireMsg({
+        pos: posA,
+        heading: 0,
+        claim: {
+          v: 1,
+          ai: "online",
+          hasTarget: true,
+          head: false,
+          conf: 0.9,
+          bboxH: 0.25,
+          ageMs: 40,
+          zoom: BALANCE.scope.zoom,
+        },
+      }),
+      map,
+      config: PILOT_CONFIG,
+      phase: "HUNT",
+      now: 10000,
+      areEnemies: enemy,
+    });
+    expect(scopedHit.kind).toBe("hit");
+    expect(
+      slackOk.kind === "hit" && scopedHit.kind === "hit" && scopedHit.damage === slackOk.damage,
+    ).toBe(true);
+  });
+
+  it("CHANGE-002 E2E: 8 auto-rifle shots in 1 s, auto-reload at 0 mag, swap cancels auto-reload, and reserve bounds", async () => {
+    const createRes = await SELF.fetch("https://example.com/api/rooms", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        mode: "solo",
+        scope: "classic",
+        mapId: "campus-stub-v0",
+        testMatch: true,
+      }),
+    });
+    const { roomCode } = (await createRes.json()) as { roomCode: string };
+
+    const p1 = "10000000-0000-4000-8000-000000000051";
+    const p2 = "20000000-0000-4000-8000-000000000052";
+    const shooter = await connectPlayer(roomCode, p1, "AutoShooter");
+    const target = await connectPlayer(roomCode, p2, "Dummy");
+    shooter.col.drain();
+
+    shooter.ws.send(JSON.stringify({ t: "ACK_RULES" }));
+    target.ws.send(JSON.stringify({ t: "ACK_RULES" }));
+    shooter.ws.send(JSON.stringify({ t: "START_MATCH" }));
+    await shooter.col.waitFor("PHASE");
+
+    const typedEnv = env as unknown as Env;
+    const stub = typedEnv.MATCH_ROOM.get(typedEnv.MATCH_ROOM.idFromName(roomCode));
+    await runInDurableObject(stub, (instance) => {
+      (instance as unknown as { phaseEndsAtMs: number | null }).phaseEndsAtMs = Date.now() - 10;
+    });
+    await runDurableObjectAlarm(stub);
+    await shooter.col.waitFor("PHASE");
+    const initState = await shooter.col.waitFor("STATE");
+    expect(initState.weapon.fireMode).toBe("auto");
+    expect(initState.weapon.reloadEndsAt).toBeNull();
+
+    const shootPos = { lat: 26.2735, lng: 73.0085, acc: 5, spd: 0 };
+    const noHitClaim = {
+      v: 1 as const,
+      ai: "online" as const,
+      hasTarget: false,
+      head: false,
+      conf: 0,
+      bboxH: 0,
+      ageMs: 0,
+      zoom: 2.2,
+    };
+
+    // 8 rifle shots spaced ~115 ms (~805 ms total): all 8 accepted within 1 s
+    shooter.col.drain();
+    const burstStart = Date.now();
+    for (let i = 1; i <= 8; i++) {
+      shooter.ws.send(
+        JSON.stringify({
+          t: "FIRE",
+          seq: i,
+          ts: Date.now(),
+          pos: shootPos,
+          heading: 90,
+          claim: noHitClaim,
+        }),
+      );
+      const hitRes = await shooter.col.waitFor("HIT_RESULT");
+      expect(hitRes.outcome).toBe("miss");
+      expect(hitRes.reason).toBeUndefined();
+      await shooter.col.waitFor("STATE");
+      if (i < 8) {
+        await new Promise((r) => setTimeout(r, 115));
+      }
+    }
+    expect(Date.now() - burstStart).toBeLessThan(1200);
+
+    // Swap to sidearm (fireMode === "semi") and wait past 400 ms swap lock
+    shooter.ws.send(JSON.stringify({ t: "SWAP_WEAPON", seq: 20, ts: Date.now(), to: "sidearm" }));
+    const sidearmState = await shooter.col.waitFor("STATE");
+    expect(sidearmState.weapon.fireMode).toBe("semi");
+    await new Promise((r) => setTimeout(r, BALANCE.weaponSwap.swapMs + 50));
+
+    // Sidearm rapid double tap -> 2nd rejected FIRE_RATE with 0 ammo spent
+    shooter.col.drain();
+    shooter.ws.send(
+      JSON.stringify({
+        t: "FIRE",
+        seq: 21,
+        ts: Date.now(),
+        pos: shootPos,
+        heading: 90,
+        claim: noHitClaim,
+      }),
+    );
+    const s1 = await shooter.col.waitFor("HIT_RESULT");
+    expect(s1.outcome).toBe("miss");
+    await shooter.col.waitFor("STATE");
+
+    shooter.ws.send(
+      JSON.stringify({
+        t: "FIRE",
+        seq: 22,
+        ts: Date.now(),
+        pos: shootPos,
+        heading: 90,
+        claim: noHitClaim,
+      }),
+    );
+    const s2 = await shooter.col.waitFor("HIT_RESULT");
+    expect(s2.outcome).toBe("rejected");
+    expect(s2.reason).toBe("FIRE_RATE");
+
+    // Empty last bullet with reserve > 0 -> auto-starts reload & emits STATE with reloading:true + reloadEndsAt
+    await runInDurableObject(stub, (instance) => {
+      const playersMap = (
+        instance as unknown as {
+          players: Map<
+            string,
+            {
+              weapons: {
+                rifle: { mag: number; reserve: number };
+                sidearm: { mag: number; reserve: number };
+              };
+              lastFireAtMs: number | null;
+            }
+          >;
+        }
+      ).players;
+      const sp = playersMap.get(p1);
+      if (sp) {
+        sp.weapons.sidearm.mag = 1;
+        sp.weapons.sidearm.reserve = 5;
+        sp.lastFireAtMs = null;
+      }
+    });
+    shooter.col.drain();
+    shooter.ws.send(
+      JSON.stringify({
+        t: "FIRE",
+        seq: 23,
+        ts: Date.now(),
+        pos: shootPos,
+        heading: 90,
+        claim: noHitClaim,
+      }),
+    );
+    await shooter.col.waitFor("HIT_RESULT");
+    const autoReloadState = await shooter.col.waitFor("STATE");
+    expect(autoReloadState.weapon.mag).toBe(0);
+    expect(autoReloadState.weapon.reloading).toBe(true);
+    expect(typeof autoReloadState.weapon.reloadEndsAt).toBe("number");
+
+    // Swapping mid-auto-reload cancels reload and clears reloadEndsAt
+    shooter.ws.send(JSON.stringify({ t: "SWAP_WEAPON", seq: 24, ts: Date.now(), to: "rifle" }));
+    const cancelSwapState = await shooter.col.waitFor("STATE");
+    expect(cancelSwapState.weapon.id).toBe("rifle");
+    expect(cancelSwapState.weapon.reloading).toBe(false);
+    expect(cancelSwapState.weapon.reloadEndsAt).toBeNull();
+
+    // Swap back to sidearm, auto-reload via empty shot with reserve=5, let alarm finish -> mag=5, reserve=0
+    await new Promise((r) => setTimeout(r, BALANCE.weaponSwap.swapMs + 50));
+    shooter.ws.send(JSON.stringify({ t: "SWAP_WEAPON", seq: 25, ts: Date.now(), to: "sidearm" }));
+    await shooter.col.waitFor("STATE");
+    await new Promise((r) => setTimeout(r, BALANCE.weaponSwap.swapMs + 50));
+
+    await runInDurableObject(stub, (instance) => {
+      const playersMap = (
+        instance as unknown as {
+          players: Map<
+            string,
+            {
+              weapons: { sidearm: { mag: number; reserve: number } };
+              lastFireAtMs: number | null;
+            }
+          >;
+        }
+      ).players;
+      const sp = playersMap.get(p1);
+      if (sp) {
+        sp.weapons.sidearm.mag = 1;
+        sp.weapons.sidearm.reserve = 5;
+        sp.lastFireAtMs = null;
+      }
+    });
+    shooter.ws.send(
+      JSON.stringify({
+        t: "FIRE",
+        seq: 26,
+        ts: Date.now(),
+        pos: shootPos,
+        heading: 90,
+        claim: noHitClaim,
+      }),
+    );
+    await shooter.col.waitFor("HIT_RESULT");
+    await shooter.col.waitFor("STATE");
+
+    await runInDurableObject(stub, (instance) => {
+      const playersMap = (
+        instance as unknown as { players: Map<string, { reloadEndsAtMs: number | null }> }
+      ).players;
+      const sp = playersMap.get(p1);
+      if (sp) sp.reloadEndsAtMs = Date.now() - 10;
+    });
+    shooter.col.drain();
+    await runDurableObjectAlarm(stub);
+    const finishedReload = await shooter.col.waitFor("STATE");
+    expect(finishedReload.weapon.reloading).toBe(false);
+    expect(finishedReload.weapon.reloadEndsAt).toBeNull();
+    expect(finishedReload.weapon.mag).toBe(5);
+    expect(finishedReload.weapon.reserve).toBe(0);
+
+    // Reserve = 0: firing down to 0 must NOT auto-reload or make reserve negative
+    await runInDurableObject(stub, (instance) => {
+      const playersMap = (
+        instance as unknown as {
+          players: Map<
+            string,
+            { weapons: { sidearm: { mag: number; reserve: number } }; lastFireAtMs: number | null }
+          >;
+        }
+      ).players;
+      const sp = playersMap.get(p1);
+      if (sp) {
+        sp.weapons.sidearm.mag = 1;
+        sp.weapons.sidearm.reserve = 0;
+        sp.lastFireAtMs = null;
+      }
+    });
+    shooter.ws.send(
+      JSON.stringify({
+        t: "FIRE",
+        seq: 27,
+        ts: Date.now(),
+        pos: shootPos,
+        heading: 90,
+        claim: noHitClaim,
+      }),
+    );
+    await shooter.col.waitFor("HIT_RESULT");
+    const emptyNoReserve = await shooter.col.waitFor("STATE");
+    expect(emptyNoReserve.weapon.mag).toBe(0);
+    expect(emptyNoReserve.weapon.reserve).toBe(0);
+    expect(emptyNoReserve.weapon.reloading).toBe(false);
+    expect(emptyNoReserve.weapon.reloadEndsAt).toBeNull();
+
+    shooter.ws.close(1000, "done");
+    target.ws.close(1000, "done");
   });
 });
