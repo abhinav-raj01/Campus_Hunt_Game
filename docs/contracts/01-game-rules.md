@@ -1,4 +1,4 @@
-# 01 - Game rules (v0.3.0 DRAFT)
+# 01 - Game rules (v0.3.1 DRAFT)
 
 Owner: Account A. Consumers: B (map), C (server), D (client).
 Keywords MUST / MUST NOT / SHOULD are used in the RFC sense. All numbers come from `packages/shared/balance.json` (key names in `code`). Rule ids (R-xx) are referenced by issues and tests.
@@ -86,6 +86,9 @@ Keywords MUST / MUST NOT / SHOULD are used in the RFC sense. All numbers come fr
 | `glass` | no | yes |
 | `fence` | no | yes |
 
+- **R-64** **Zone priority:** when zones overlap at a point, the highest-priority zone decides the rules there: `restricted` > `safe` > `start` > `hide` > `battle`. Positions outside every zone of the chosen scope count as `restricted` (R-61). Example: a point inside a hostel (safe) that is also inside a gate buffer (restricted) is restricted, so safety penalties apply first. Reveal exclusion (R-31) applies only to `safe`.
+- **R-65** **Wall semantics:** only `solid` walls block shots. `glass` and `fence` walls block walking only (they never block a shot or the camera view). Walls apply equally in both directions between shooter and target. Because every building is both a `safe` zone and a `solid` wall (v1 decision), nobody can be hit inside a building and no shot passes through one.
+
 ## 7. Elimination, spectating, respawn
 - **R-70** At 0 HP a player is eliminated: server sends ELIMINATED; the player becomes a spectator.
 - **R-71** Respawn: none in `hide_seek`; `respawn.teamBattleSec` at the team base in `team_battle`; `respawn.soloSec` in `solo`. Respawned players get full HP, full ammo and `spawnProtectionSec` of protection (team_battle and solo only).
@@ -151,6 +154,7 @@ Keywords MUST / MUST NOT / SHOULD are used in the RFC sense. All numbers come fr
 Scoring and MVP formula; Hider radar default (currently ON); minimum players for non-test matches; revive and shield (v2); field-test tuning of penalties (adopted as proposed in v0.2); fallback numbers after FT3.
 
 ## Changelog
+- v0.3.1: zone priority (R-64) and wall semantics (R-65), requested by Account B.
 - v0.3.0: automatic rifle (hold to fire), semi-auto sidearm, new rifle/sidearm numbers, timed reload with auto-reload, scope rules, test-match timers, weapon view rules.
 - v0.2.1: stale-GPS rule, explicit test-match flag, mode timer overrides, AI-offline host visibility, rules acknowledgement (answers to Account C's questions).
 - v0.2 (Dec 2026): two-weapon loadout with one-button swap; manual aiming model, FIRE always available, hit needs a valid claim; AI-offline fallback; R-S4 relaxed for in-app art, strict on sound and props; landscape HUD rules; penalties adopted.
