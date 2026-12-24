@@ -41,7 +41,8 @@ export async function askMotionPermission(): Promise<boolean> {
 
 export async function enterFullscreenLandscape() {
   try {
-    if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: "hide" });
+    if (!document.fullscreenElement)
+      await document.documentElement.requestFullscreen?.({ navigationUI: "hide" });
   } catch {
     /* not allowed on iPhone */
   }

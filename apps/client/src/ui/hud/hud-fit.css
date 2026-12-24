@@ -24,13 +24,44 @@
   pointer-events: none;
   transform: scale(var(--k));
 }
-.pa-lt { left: calc(var(--sl) + var(--x) * var(--k)); top: calc(var(--st) + var(--y) * var(--k)); transform-origin: 0 0; }
-.pa-rt { right: calc(var(--sr) + var(--x) * var(--k)); top: calc(var(--st) + var(--y) * var(--k)); transform-origin: 100% 0; }
-.pa-ct { left: 50%; top: calc(var(--st) + var(--y) * var(--k)); transform: translateX(-50%) scale(var(--k)); transform-origin: 50% 0; }
-.pa-cb { left: 50%; bottom: calc(var(--sb) + var(--y) * var(--k)); transform: translateX(-50%) scale(var(--k)); transform-origin: 50% 100%; }
-.pa-cm { left: 50%; top: 50%; transform: translate(-50%, -50%) scale(var(--k)); transform-origin: 50% 50%; }
-.pa-lb { left: calc(var(--sl) + var(--x) * var(--k)); bottom: calc(var(--sb) + var(--y) * var(--k)); transform-origin: 0 100%; }
-.pa-rb { right: calc(var(--sr) + var(--x) * var(--k)); bottom: calc(var(--sb) + var(--y) * var(--k)); transform-origin: 100% 100%; }
+.pa-lt {
+  left: calc(var(--sl) + var(--x) * var(--k));
+  top: calc(var(--st) + var(--y) * var(--k));
+  transform-origin: 0 0;
+}
+.pa-rt {
+  right: calc(var(--sr) + var(--x) * var(--k));
+  top: calc(var(--st) + var(--y) * var(--k));
+  transform-origin: 100% 0;
+}
+.pa-ct {
+  left: 50%;
+  top: calc(var(--st) + var(--y) * var(--k));
+  transform: translateX(-50%) scale(var(--k));
+  transform-origin: 50% 0;
+}
+.pa-cb {
+  left: 50%;
+  bottom: calc(var(--sb) + var(--y) * var(--k));
+  transform: translateX(-50%) scale(var(--k));
+  transform-origin: 50% 100%;
+}
+.pa-cm {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(var(--k));
+  transform-origin: 50% 50%;
+}
+.pa-lb {
+  left: calc(var(--sl) + var(--x) * var(--k));
+  bottom: calc(var(--sb) + var(--y) * var(--k));
+  transform-origin: 0 100%;
+}
+.pa-rb {
+  right: calc(var(--sr) + var(--x) * var(--k));
+  bottom: calc(var(--sb) + var(--y) * var(--k));
+  transform-origin: 100% 100%;
+}
 .pa > svg,
 .pa > canvas,
 .pa > .gun-pos,

@@ -110,7 +110,13 @@ export function Hud() {
             aria-hidden="true"
           >
             <img class="rc" src={gunUrl} width="300" height="150" alt="" />
-            <svg class="fl" width="60" height="60" viewBox="-30 -30 60 60" style="left:120px;top:-26px">
+            <svg
+              class="fl"
+              width="60"
+              height="60"
+              viewBox="-30 -30 60 60"
+              style="left:120px;top:-26px"
+            >
               <path d="M0-28L5-6L28 0L5 6L0 28L-5 6L-28 0L-5-6Z" fill="#FFE9A8" />
               <circle r="6" fill="#fff" />
             </svg>
@@ -128,30 +134,60 @@ export function Hud() {
         <Anchor h="c" y={14} w={236} hgt={36}>
           <div class="hud-a" style="left:0;top:0;width:236px;height:36px">
             <Frame w={236} hgt={36} c={9} />
-            <span class="mi" style="left:14px;top:5px">{ph?.phase ?? "Time"}</span>
+            <span class="mi" style="left:14px;top:5px">
+              {ph?.phase ?? "Time"}
+            </span>
             <b class="o" style="left:14px;top:15px;font-size:15px">
               {ph?.endsAt ? mmss(ph.endsAt - now) : "--:--"}
             </b>
-            <span class="mi" style="left:96px;top:5px">Reveal</span>
+            <span class="mi" style="left:96px;top:5px">
+              Reveal
+            </span>
             <b class="o" style="left:96px;top:15px;font-size:15px;color:#FF7BA8">
               {revealIn != null ? mmss(revealIn) : "--:--"}
             </b>
-            <span class="mi" style="left:176px;top:5px">Kills</span>
-            <b class="o" style="left:176px;top:15px;font-size:15px">{kills.value}</b>
+            <span class="mi" style="left:176px;top:5px">
+              Kills
+            </span>
+            <b class="o" style="left:176px;top:15px;font-size:15px">
+              {kills.value}
+            </b>
           </div>
         </Anchor>
 
         <Anchor h="r" x={18} y={12} w={118} hgt={118}>
           <MiniMap />
-          <svg class="ring-spin" width="118" height="118" viewBox="-59 -59 118 118" style="left:0;top:0" aria-hidden="true">
-            <circle r="57" fill="none" stroke="#38D6FF" stroke-opacity=".6" stroke-dasharray="1.5 5" />
+          <svg
+            class="ring-spin"
+            width="118"
+            height="118"
+            viewBox="-59 -59 118 118"
+            style="left:0;top:0"
+            aria-hidden="true"
+          >
+            <circle
+              r="57"
+              fill="none"
+              stroke="#38D6FF"
+              stroke-opacity=".6"
+              stroke-dasharray="1.5 5"
+            />
           </svg>
-          <svg class="sweep" width="118" height="118" viewBox="-59 -59 118 118" style="left:0;top:0" aria-hidden="true">
+          <svg
+            class="sweep"
+            width="118"
+            height="118"
+            viewBox="-59 -59 118 118"
+            style="left:0;top:0"
+            aria-hidden="true"
+          >
             <path d="M0 0L0-56A56 56 0 0 1 28-48Z" fill="#38D6FF" fill-opacity=".14" />
           </svg>
         </Anchor>
         <Anchor h="r" x={18} y={136} w={236} hgt={20}>
-          <div class="hud-a feed" style="left:0;top:0;width:236px" aria-live="polite">{feed}</div>
+          <div class="hud-a feed" style="left:0;top:0;width:236px" aria-live="polite">
+            {feed}
+          </div>
         </Anchor>
 
         <Anchor h="c" v="b" y={12} w={250} hgt={38}>

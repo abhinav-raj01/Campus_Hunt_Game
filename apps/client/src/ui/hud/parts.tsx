@@ -15,7 +15,23 @@ const hexPts = (cx: number, cy: number, r: number) =>
  * `v`: top, bottom or middle. x / y are the design offsets (844 x 390 tokens) from that edge, in design px.
  * --k = screen height / 390 (set in Hud.tsx), so parts keep their size and hug the real screen edges on any phone shape.
  */
-export const Anchor = ({ h, v = "t", x = 0, y = 0, w, hgt, children }: { h: "l" | "r" | "c"; v?: "t" | "b" | "m"; x?: number; y?: number; w: number; hgt: number; children: ComponentChildren }) => (
+export const Anchor = ({
+  h,
+  v = "t",
+  x = 0,
+  y = 0,
+  w,
+  hgt,
+  children,
+}: {
+  h: "l" | "r" | "c";
+  v?: "t" | "b" | "m";
+  x?: number;
+  y?: number;
+  w: number;
+  hgt: number;
+  children: ComponentChildren;
+}) => (
   <div class={`pa pa-${h}${v}`} style={`--x:${x}px;--y:${y}px;width:${w}px;height:${hgt}px`}>
     {children}
   </div>

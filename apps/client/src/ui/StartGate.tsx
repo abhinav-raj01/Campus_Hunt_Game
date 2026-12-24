@@ -44,8 +44,8 @@ export function StartGate({ onStart }: { onStart: (demo: boolean, name: string) 
         />
         {iphone && (
           <p class="warn">
-            iPhone tip: tap Share, then "Add to Home Screen", and open the game from the icon for full
-            screen.
+            iPhone tip: tap Share, then "Add to Home Screen", and open the game from the icon for
+            full screen.
           </p>
         )}
         {insecure && (
