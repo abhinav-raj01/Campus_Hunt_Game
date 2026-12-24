@@ -1,0 +1,82 @@
+{
+ "version": "1.0.0",
+ "note": "Weapon art for the rifle. Canvas = the 2688x1512 (16:9) frame the art was drawn in. s = screenHeight/1512 * k.",
+ "canvas": [
+  2688,
+  1512
+ ],
+ "hip": {
+  "file": "rifle-hip.webp",
+  "bbox": [
+   376,
+   654,
+   2195,
+   1512
+  ],
+  "size": [
+   900,
+   424
+  ],
+  "k": 0.9,
+  "dxFracH": 0.1667,
+  "dyFracH": 0.0556,
+  "placement": "left = W/2 + (bbox.x0-1344)*s + dx ; top = H + (bbox.y0-1512)*s + dy ; width=(bbox.x1-bbox.x0)*s ; dx=dxFracH*H ; dy=dyFracH*H",
+  "muzzleCanvas": [
+   851,
+   999
+  ]
+ },
+ "scope": {
+  "file": "rifle-ads.webp",
+  "bbox": [
+   399,
+   620,
+   1712,
+   1512
+  ],
+  "size": [
+   1000,
+   679
+  ],
+  "k": 1.5,
+  "anchorCanvas": [
+   1320.3,
+   737.3
+  ],
+  "placement": "place so anchor maps to the screen centre: left = W/2 + (bbox.x0-anchor.x)*s ; top = H/2 + (bbox.y0-anchor.y)*s ; width=(bbox.x1-bbox.x0)*s",
+  "hudReticle": "hide the HUD reticle while scoped; the baked sight reticle is the aim point"
+ },
+ "reload": {
+  "file": "rifle-reload-sheet.webp",
+  "frames": 20,
+  "cols": 5,
+  "rows": 4,
+  "frameW": 640,
+  "frameH": 360,
+  "sourceCanvas": [
+   1280,
+   720
+  ],
+  "placement": "each frame is the FULL 16:9 canvas: use the hip mapping with the full canvas: left = W/2 - 1344*s + dx ; top = H - 1512*s + dy ; width = 2688*s",
+  "durationMs": "reloadMs from balance.json (rifle 2600): frame = floor(progress * frames); progress from server reloadEndsAt",
+  "crossfadeMs": 100,
+  "hipHiddenWhilePlaying": true
+ },
+ "fire": {
+  "mode": "auto",
+  "flashAnchor": "hip: muzzleCanvas; scope: anchorCanvas (centre of the sight)",
+  "flashMs": 65,
+  "recoilMs": 70,
+  "recoilPxAtH390": 5
+ },
+ "known_limits": [
+  "reload clip start/end pose differs slightly from the hip still (fade 100 ms hides most of it); regenerate the clip from the hip still as first and last frame for a perfect loop",
+  "no sidearm art yet (reuse rifle art until generated)",
+  "small engraved text on the receiver is unreadable at game size; do not enlarge"
+ ],
+ "sizesKB": {
+  "rifle-hip.webp": 40,
+  "rifle-ads.webp": 59,
+  "rifle-reload-sheet.webp": 360
+ }
+}

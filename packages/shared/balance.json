@@ -1,5 +1,5 @@
 {
-  "version": "0.2.1",
+  "version": "0.3.0",
   "status": "DRAFT - starting values, tune after field tests. Lock before Week 3.",
   "match": {
     "minPlayers": 4,
@@ -40,22 +40,22 @@
     "finder": {
       "hp": 100,
       "reserveAmmo": {
-        "rifle": 36,
-        "sidearm": 16
+        "rifle": 90,
+        "sidearm": 36
       }
     },
     "hider": {
       "hp": 100,
       "reserveAmmo": {
-        "rifle": 12,
-        "sidearm": 16
+        "rifle": 30,
+        "sidearm": 36
       }
     },
     "free": {
       "hp": 100,
       "reserveAmmo": {
-        "rifle": 36,
-        "sidearm": 16
+        "rifle": 90,
+        "sidearm": 36
       }
     },
     "loadout": [
@@ -65,20 +65,22 @@
   },
   "weapons": {
     "rifle": {
-      "bodyDmg": 20,
-      "headDmg": 30,
-      "magSize": 12,
-      "fireIntervalMs": 700,
-      "reloadMs": 2000,
-      "rangeM": 30
+      "bodyDmg": 9,
+      "headDmg": 14,
+      "magSize": 30,
+      "fireIntervalMs": 120,
+      "reloadMs": 2600,
+      "rangeM": 30,
+      "fireMode": "auto"
     },
     "sidearm": {
-      "bodyDmg": 15,
-      "headDmg": 22,
-      "magSize": 8,
-      "fireIntervalMs": 900,
-      "reloadMs": 1600,
-      "rangeM": 20
+      "bodyDmg": 11,
+      "headDmg": 17,
+      "magSize": 12,
+      "fireIntervalMs": 220,
+      "reloadMs": 1800,
+      "rangeM": 20,
+      "fireMode": "semi"
     }
   },
   "damage": {
@@ -195,7 +197,7 @@
     "combatDistanceM": 50,
     "pingIntervalMs": 10000,
     "idleCloseSec": 30,
-    "rateLimitMsgPerSec": 20,
+    "rateLimitMsgPerSec": 30,
     "disconnectAwaySec": 45,
     "disconnectOutSec": 180
   },
@@ -205,7 +207,11 @@
   },
   "fireRules": {
     "fireWithoutLock": true,
-    "consumeAmmoOnMiss": true
+    "consumeAmmoOnMiss": true,
+    "intervalSlackMs": 30,
+    "autoReloadOnEmpty": true,
+    "holdToFireAutoWeapons": true,
+    "maxShotsPerSecond": 10
   },
   "fallback": {
     "enabled": true,
@@ -213,5 +219,15 @@
     "coneMaxDeg": 15,
     "damageMultiplier": 0.7,
     "allowHeadshots": false
+  },
+  "scope": {
+    "zoom": 2.2,
+    "transitionMs": 160,
+    "canFireWhileScoped": true
+  },
+  "testMatch": {
+    "hideSecMin": 10,
+    "revealEverySecMin": 20,
+    "huntSecMin": 120
   }
 }
