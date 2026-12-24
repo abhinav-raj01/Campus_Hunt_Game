@@ -159,6 +159,17 @@ describe("Combat resolution & pilot-v0 loader (Issue #27 / Rules §§4.2-4.3)", 
     expect(loaded?.flat.solidWalls.length).toBeGreaterThanOrEqual(1);
   });
 
+  it("loads draft maps/campus-v1.geojson in Worker mapLoader with sealed mapHash and bounded size", async () => {
+    const loaded = await staticMapLoader.getMap("campus-v1");
+    expect(loaded).not.toBeNull();
+    expect(loaded?.raw.meta.status).toBe("draft-unverified");
+    expect(loaded?.mapHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(loaded?.mapHash).toBe(loaded?.raw.meta.hash);
+    expect(loaded?.flat.nodes.some((n) => n.kind === "junction")).toBe(true);
+    expect(loaded?.flat.edges.every((e) => e.weight > 0)).toBe(true);
+    expect(loaded?.flat.solidWalls.length).toBeGreaterThan(100);
+  });
+
   it("rejects failed preconditions, treats weak AI claims as misses, and enforces solid vs glass/fence walls on pilot-v0", async () => {
     const loaded = await staticMapLoader.getMap("pilot-v0");
     if (!loaded) throw new Error("pilot-v0 missing");

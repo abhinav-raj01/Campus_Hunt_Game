@@ -16,7 +16,10 @@ export interface MapMeta {
   id: string;
   version: string;
   origin: LatLng;
+  bbox?: [number, number, number, number];
   hash?: string;
+  status?: "draft-unverified" | "draft-partial" | "release";
+  source?: string;
   attribution?: string;
 }
 
@@ -57,6 +60,7 @@ export interface NodeFeature {
     kind: NodeKind;
     name: string;
     tags?: string[];
+    origLngLat?: [number, number];
   };
   geometry: {
     type: "Point";
@@ -72,7 +76,7 @@ export interface EdgeFeature {
     from: string;
     to: string;
     kind: EdgeKind;
-    weight?: number;
+    weight: number;
   };
   geometry: {
     type: "LineString";
@@ -527,6 +531,7 @@ export const STUB_MAP: CampusMapGeoJson = {
         from: "n_spawn_finder",
         to: "n_landmark_quad",
         kind: "path",
+        weight: 57.1,
       },
       geometry: {
         type: "LineString",
@@ -544,6 +549,7 @@ export const STUB_MAP: CampusMapGeoJson = {
         from: "n_landmark_quad",
         to: "n_choke_01",
         kind: "path",
+        weight: 36.6,
       },
       geometry: {
         type: "LineString",
@@ -561,6 +567,7 @@ export const STUB_MAP: CampusMapGeoJson = {
         from: "n_choke_01",
         to: "n_hide_01",
         kind: "path",
+        weight: 43.7,
       },
       geometry: {
         type: "LineString",
@@ -578,6 +585,7 @@ export const STUB_MAP: CampusMapGeoJson = {
         from: "n_choke_01",
         to: "n_loot_01",
         kind: "path",
+        weight: 36.6,
       },
       geometry: {
         type: "LineString",
@@ -595,6 +603,7 @@ export const STUB_MAP: CampusMapGeoJson = {
         from: "n_landmark_quad",
         to: "n_spawn_hider",
         kind: "path",
+        weight: 78.9,
       },
       geometry: {
         type: "LineString",

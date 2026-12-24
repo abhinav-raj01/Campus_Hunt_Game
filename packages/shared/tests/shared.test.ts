@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   BALANCE,
@@ -11,12 +14,16 @@ import {
   crossesSolidWall,
   findZoneTypeAt,
   flattenCampusMap,
+  fromLocalMeters,
   haversineDistanceM,
+  metersPerDegLat,
+  metersPerDegLng,
   parseBalance,
   parseClientMessage,
   parseServerMessage,
   toLocalMeters,
   validateRoomConfigRanges,
+  type CampusMapGeoJson,
 } from "../src/index.js";
 
 describe("@campus/shared balance v0.3.0", () => {
@@ -97,6 +104,101 @@ describe("@campus/shared map hash & geometry", () => {
     expect(
       crossesSolidWall(flat, { lat: 26.2734, lng: 73.00895 }, { lat: 26.2736, lng: 73.00895 }),
     ).toBe(false);
+    expect(flat.edges.every((e) => Number.isFinite(e.weight) && e.weight > 0)).toBe(true);
+  });
+
+  it("loads campus-v1.geojson within 500 KB, verifies sealed hash, junctions, weights, and zone/wall queries", async () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const campusPath = resolve(here, "../../../maps/campus-v1.geojson");
+    const rawText = readFileSync(campusPath, "utf8");
+    const byteSize = Buffer.byteLength(rawText, "utf8");
+    expect(byteSize).toBeLessThan(500 * 1024);
+
+    const campusV1 = JSON.parse(rawText) as CampusMapGeoJson;
+    expect(campusV1.meta.status).toBe("draft-unverified");
+    expect(await computeMapHash(campusV1)).toBe(campusV1.meta.hash);
+
+    const t0 = performance.now();
+    const flat = flattenCampusMap(campusV1);
+    const elapsedMs = performance.now() - t0;
+
+    expect(elapsedMs).toBeLessThan(200);
+    expect(flat.nodes.filter((n) => n.kind === "junction").length).toBeGreaterThanOrEqual(30);
+    expect(flat.edges.length).toBeGreaterThanOrEqual(50);
+    expect(flat.edges.every((e) => e.weight > 0)).toBe(true);
+    expect(flat.scopes.map((s) => s.id)).toEqual(["classic", "small_core", "small_west"]);
+    expect(findZoneTypeAt(flat, campusV1.meta.origin)).not.toBeNull();
+  });
+
+  it("enforces R-64 zone overlap priority (restricted > safe > start > hide > battle) and R-65 bidirectional wall semantics", () => {
+    const layeredMap: CampusMapGeoJson = {
+      type: "FeatureCollection",
+      meta: { id: "priority-test", version: "1.0.0", origin: { lat: 26.15, lng: 73.04 } },
+      features: [
+        {
+          type: "Feature",
+          properties: { layer: "zones", id: "z_b", type: "battle", name: "B" },
+          geometry: {
+            type: "Polygon",
+            coordinates: [
+              [
+                [73.039, 26.149],
+                [73.041, 26.149],
+                [73.041, 26.151],
+                [73.039, 26.151],
+                [73.039, 26.149],
+              ],
+            ],
+          },
+        },
+        {
+          type: "Feature",
+          properties: { layer: "zones", id: "z_safe", type: "safe", name: "S" },
+          geometry: {
+            type: "Polygon",
+            coordinates: [
+              [
+                [73.0395, 26.1495],
+                [73.0405, 26.1495],
+                [73.0405, 26.1505],
+                [73.0395, 26.1505],
+                [73.0395, 26.1495],
+              ],
+            ],
+          },
+        },
+        {
+          type: "Feature",
+          properties: { layer: "zones", id: "z_res", type: "restricted", name: "R" },
+          geometry: {
+            type: "Polygon",
+            coordinates: [
+              [
+                [73.0398, 26.1498],
+                [73.0402, 26.1498],
+                [73.0402, 26.1502],
+                [73.0398, 26.1502],
+                [73.0398, 26.1498],
+              ],
+            ],
+          },
+        },
+      ],
+    };
+    const flat = flattenCampusMap(layeredMap);
+    // Point inside restricted + safe + battle -> restricted wins (R-64 example)
+    expect(findZoneTypeAt(flat, { lat: 26.15, lng: 73.04 })).toBe("restricted");
+    // Point inside safe + battle -> safe wins
+    expect(findZoneTypeAt(flat, { lat: 26.1496, lng: 73.04 })).toBe("safe");
+    // Point inside battle only -> battle
+    expect(findZoneTypeAt(flat, { lat: 26.1492, lng: 73.04 })).toBe("battle");
+
+    // R-65: solid wall blocks identically in both directions
+    const flatStub = flattenCampusMap(STUB_MAP);
+    const pA = { lat: 26.2731, lng: 73.00905 };
+    const pB = { lat: 26.2733, lng: 73.00905 };
+    expect(crossesSolidWall(flatStub, pA, pB)).toBe(true);
+    expect(crossesSolidWall(flatStub, pB, pA)).toBe(true);
   });
 });
 
@@ -421,5 +523,17 @@ describe("@campus/shared geo helpers", () => {
     const local = toLocalMeters(origin, north);
     expect(local.x).toBeCloseTo(0, 3);
     expect(local.y).toBeGreaterThan(9.5);
+
+    // WGS84 latitude scaling at 26.15 N (~110,790 m/deg vs equatorial 111,320)
+    const latScale = metersPerDegLat(26.15);
+    expect(latScale).toBeGreaterThan(110_785);
+    expect(latScale).toBeLessThan(110_795);
+    expect(metersPerDegLng(26.15)).toBeGreaterThan(99_985);
+    expect(metersPerDegLng(26.15)).toBeLessThan(99_995);
+
+    const shifted = fromLocalMeters({ lat: 26.15, lng: 73.04 }, { x: 12.5, y: 90 });
+    const roundTrip = toLocalMeters({ lat: 26.15, lng: 73.04 }, shifted);
+    expect(roundTrip.x).toBeCloseTo(12.5, 6);
+    expect(roundTrip.y).toBeCloseTo(90, 6);
   });
 });
