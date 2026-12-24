@@ -1,4 +1,4 @@
-# 01 - Game rules (v0.2.1 DRAFT)
+# 01 - Game rules (v0.3.0 DRAFT)
 
 Owner: Account A. Consumers: B (map), C (server), D (client).
 Keywords MUST / MUST NOT / SHOULD are used in the RFC sense. All numbers come from `packages/shared/balance.json` (key names in `code`). Rule ids (R-xx) are referenced by issues and tests.
@@ -41,6 +41,9 @@ Keywords MUST / MUST NOT / SHOULD are used in the RFC sense. All numbers come fr
 - **R-46a FIRE is always available** (with or without a lock). A FIRE that passes the preconditions below always consumes ammo; whether it hits depends on R-46b.
 - **Preconditions (server MUST check all):** shooter alive; phase HUNT or OVERTIME and not PAUSED; shooter not in a Safe zone; ammo in magazine > 0; not reloading; not swapping; time since last shot >= `fireIntervalMs`; `pos.spd <= safety.fireDisabledAboveMps`; sequence number greater than the last. Otherwise the FIRE is rejected with a reason and consumes nothing.
 - **R-46b Hit needs a valid claim (AI online):** a shot can hit only if `claim.hasTarget = true`, `conf >= hitValidation.claimMinConf`, `bboxH >= hitValidation.minBboxHeightFraction` and `ageMs <= hitValidation.claimMaxAgeMs`. No valid claim = `miss` (ammo spent).
+- **R-46c Fire modes:** `weapons.<id>.fireMode` is `auto` (rifle: hold the FIRE button to keep firing, one shot every `fireIntervalMs`) or `semi` (sidearm: one shot per tap). The client sends one FIRE per shot. The server enforces the interval itself and accepts a FIRE that arrives at most `fireRules.intervalSlackMs` early (network jitter); anything faster is rejected with reason `FIRE_RATE` and spends no ammo. No weapon may exceed `fireRules.maxShotsPerSecond`.
+- **R-44a Reload and empty magazine:** reload takes the weapon's `reloadMs` (rifle 2600 ms, sidearm 1800 ms); the client plays the reload animation over exactly that time using the server's `reloadEndsAt`. If the magazine reaches 0 and reserve ammo exists, the server starts a reload automatically (`fireRules.autoReloadOnEmpty`). Swapping weapons cancels the reload.
+- **R-49 Scope (aim down sights):** the Scope button toggles the scoped view. Zoom is `scope.zoom` (2.2x), the transition takes `scope.transitionMs`, and the player may fire while scoped. The client MUST report `claim.bboxH` normalised to the un-zoomed frame (box height divided by the zoom) and may send `claim.zoom`; the server rules do not change.
 - **R-47 AI OFFLINE fallback:** if the camera AI cannot run, the client sends `claim.ai = "offline"` and shows an "AI OFFLINE - manual aim" chip. If the host allows it (`fallback.enabled`, host may disable in LOBBY), the server resolves the shot with geometry only (section 4.3, no `estDistM` check), with the aiming cone capped at `fallback.coneMaxDeg`, damage multiplied by `fallback.damageMultiplier`, no headshots, and marks the result `mode: "manual"`. Players using the fallback are shown to the host.
 ### 4.3 Hit resolution
 1. For each enemy (not same team, alive, not in a Safe zone, not spawn-protected) take the last known position, extrapolated up to `maxExtrapolationMs` using recent velocity. Ignore any enemy whose last GPS fix is older than `hitValidation.maxGpsAgeMs` (stale targets cannot be hit; see R-94).
@@ -104,6 +107,7 @@ Keywords MUST / MUST NOT / SHOULD are used in the RFC sense. All numbers come fr
 - **R-95** **Test match:** the host may set `config.testMatch = true` in LOBBY. Only then may a match start with fewer than `match.minPlayers` players (at least `match.testMatchMinPlayers`). Without the flag, START_MATCH is rejected with reason `NOT_ENOUGH_PLAYERS`. Test matches are labelled in the database and do not count toward leaderboards (`match.testMatchRecordsStats` = false).
 - **R-96** **Mode timers:** `hide_seek` uses `match.huntSec` (range `match.huntSecRange`); `team_battle` and `solo` use `modes.<mode>.durationSec` (ranges in `modes.<mode>.durationSecRange`). The host may override the main duration in LOBBY within the range; the server validates it.
 - **R-97** **AI status:** the client reports `CLIENT_STATUS {ai:"online"|"offline"}` whenever the detector state changes. The server keeps `aiOffline` per player and shows it only to the host (lobby and in-match player list).
+- **R-99** **Test-match timers:** when `config.testMatch` is true the host may shorten timers for field tests down to `testMatch.hideSecMin`, `testMatch.revealEverySecMin` and `testMatch.huntSecMin`. Outside test matches the normal ranges apply.
 - **R-98** **Rules acknowledgement:** each player sends `ACK_RULES`; the match cannot leave COUNTDOWN until every connected player has acknowledged (`safety.rulesCardAckRequired`).
 
 ## 10. Fair play
@@ -139,6 +143,7 @@ Keywords MUST / MUST NOT / SHOULD are used in the RFC sense. All numbers come fr
 - **R-H2** Required elements: squad strip (top-left), timer + reveal countdown + kills (top-centre), radar (top-right), reticle (centre), weapon swap button directly above the health bar (bottom-centre), Scope and Medic (bottom-left), Reload and FIRE (bottom-right). No distance-travelled stat.
 - **R-H3** Reticle states: **idle** (thin white reticle, FIRE dim); **spotted** (enemy in view, faint magenta brackets); **locked** (crosshair on enemy: bright magenta brackets, BODY LOCK or HEAD LOCK with distance, FIRE glows); **teammate** (cyan brackets with name, FIRE stays dim, item pass enabled).
 - **R-H4** On every FIRE: muzzle flash (about 150 ms), small recoil, shot sound; on a hit confirmation: white hit marker and damage number; on a kill: red marker.
+- **R-H7** **Weapon view:** hip view by default (rifle art lower right, front sight near the centre), scope view when scoped (baked reticle at the exact screen centre, sight window see-through so the camera shows through), reload animation synced to the reload time. Art and placement: `docs/design/assets/weapon/` and `weapon-manifest.json`. Auto fire restarts the muzzle flash on every shot (60 to 70 ms) with a small recoil (about 70 ms).
 - **R-H5** Visual effects MUST use only transform and opacity (no blur, no large shadows) and MUST be disabled when the OS reduce-motion setting is on.
 - **R-H6** Colours: cyan = you and teammates; magenta = enemy, lock, FIRE; red = damage and low health.
 
@@ -146,6 +151,7 @@ Keywords MUST / MUST NOT / SHOULD are used in the RFC sense. All numbers come fr
 Scoring and MVP formula; Hider radar default (currently ON); minimum players for non-test matches; revive and shield (v2); field-test tuning of penalties (adopted as proposed in v0.2); fallback numbers after FT3.
 
 ## Changelog
+- v0.3.0: automatic rifle (hold to fire), semi-auto sidearm, new rifle/sidearm numbers, timed reload with auto-reload, scope rules, test-match timers, weapon view rules.
 - v0.2.1: stale-GPS rule, explicit test-match flag, mode timer overrides, AI-offline host visibility, rules acknowledgement (answers to Account C's questions).
 - v0.2 (Dec 2026): two-weapon loadout with one-button swap; manual aiming model, FIRE always available, hit needs a valid claim; AI-offline fallback; R-S4 relaxed for in-app art, strict on sound and props; landscape HUD rules; penalties adopted.
 - v0.1 (Dec 2026): first draft from the Master Roadmap section 5.
