@@ -21,7 +21,7 @@ import {
   toggleScope,
   useMedkit,
 } from "../game/state";
-import { Icons, RingButton, WeaponSwap } from "./hud/parts";
+import { Anchor, Icons, RingButton, WeaponSwap } from "./hud/parts";
 
 const gpsNote = () =>
   import.meta.env.DEV && demo.value
@@ -60,7 +60,7 @@ function FireButton() {
           ? ""
           : "";
   return (
-    <div class="fire-wrap" style="left:690px;top:244px;width:104px;height:104px">
+    <div class="fire-wrap" style="left:0;top:0;width:104px;height:104px">
       <svg
         class="ring-spin"
         width="104"
@@ -124,8 +124,6 @@ function ReloadButton() {
     <span ref={ref} class={need ? "need" : ""} style="display:contents">
       <RingButton
         size={46}
-        left={744}
-        top={176}
         aria="Reload"
         active={!!reload.value}
         handlers={{
@@ -167,8 +165,6 @@ function MedicButton() {
   return (
     <RingButton
       size={54}
-      left={139}
-      top={318}
       label="MEDIC"
       aria={`Medic, ${kits.value} medkits. Tap to heal, swipe up to pass.`}
       active={healing.value}
@@ -184,32 +180,40 @@ export function Controls() {
   const g = gun.value;
   return (
     <>
-      <RingButton
-        size={86}
-        left={27}
-        top={277}
-        label="SCOPE"
-        aria="Scope"
-        active={scoped.value}
-        handlers={{
-          onPointerDown: (e) => {
-            e.preventDefault();
-            toggleScope();
-          },
-        }}
-      >
-        {Icons.scope}
-      </RingButton>
-      <WeaponSwap
-        name={WEAPONS[g.id].name}
-        mag={g.mag}
-        reserve={g.reserve}
-        slot={(slot.value + 1) as 1 | 2}
-        onSwap={swapWeapon}
-      />
-      <MedicButton />
-      <ReloadButton />
-      <FireButton />
+      <Anchor h="l" x={27} y={277} w={86} hgt={86}>
+        <RingButton
+          size={86}
+          label="SCOPE"
+          aria="Scope"
+          active={scoped.value}
+          handlers={{
+            onPointerDown: (e) => {
+              e.preventDefault();
+              toggleScope();
+            },
+          }}
+        >
+          {Icons.scope}
+        </RingButton>
+      </Anchor>
+      <Anchor h="l" x={18} y={176} w={140} hgt={38}>
+        <WeaponSwap
+          name={WEAPONS[g.id].name}
+          mag={g.mag}
+          reserve={g.reserve}
+          slot={(slot.value + 1) as 1 | 2}
+          onSwap={swapWeapon}
+        />
+      </Anchor>
+      <Anchor h="l" x={139} y={318} w={54} hgt={54}>
+        <MedicButton />
+      </Anchor>
+      <Anchor h="r" x={54} y={176} w={46} hgt={46}>
+        <ReloadButton />
+      </Anchor>
+      <Anchor h="r" x={50} y={244} w={104} hgt={104}>
+        <FireButton />
+      </Anchor>
     </>
   );
 }

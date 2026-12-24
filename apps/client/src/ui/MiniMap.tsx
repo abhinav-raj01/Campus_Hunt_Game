@@ -121,7 +121,7 @@ export function MiniMap() {
       class="minimap"
       role="img"
       aria-label="Radar"
-      style="left:708px;top:12px;width:118px;height:118px"
+      style="left:0;top:0;width:118px;height:118px"
     />
   );
 }

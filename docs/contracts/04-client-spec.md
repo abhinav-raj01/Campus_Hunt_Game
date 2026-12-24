@@ -12,7 +12,7 @@ If anything conflicts with `01-game-rules.md` or `03-protocol.md`, those win.
 Permission wizard, Home, Lobby (+ rules card and safety acknowledgement, issue #24), Briefing, Map view (issue #23), Scope/HUD view, Death/Spectate, Results.
 
 ### 2.1 HUD layout (Account A's design pack v1.0: `docs/design/`)
-A fixed 844 x 390 landscape stage fitted to the screen with ONE transform (safe-area aware); its centre is the camera centre. Positions come from `design-tokens.json`:
+Edge-anchored: every part sticks to a real screen edge (left, right, centre; top or bottom) and is scaled by `--k = screen height / 390`, never by width, so 20:9, 16:9 and notch phones fill the screen. Safe-area insets are added to the offsets; the camera is full-bleed behind it and the screen centre is the camera centre. Design offsets come from `design-tokens.json` (844 x 390):
 squad hexes (top-left), top bar = phase timer + reveal countdown + kills (top-centre), radar 118 px with a one-line kill feed under it (top-right), weapon swap (left-middle), Scope 86 and Medic 54 (bottom-left), health bar (bottom-centre), Reload 46 and FIRE 104 (bottom-right), reticle (centre) and the held rifle (bottom-centre, behind the controls). No distance-travelled stat. Fonts Orbitron + Rajdhani; cyan = us, magenta = enemy/lock/FIRE, red = damage. Effects: transform/opacity only; ambient animations limited to radar sweep, FIRE ring, FIRE pulse (only while locked); all off under reduced motion.
 Reticle states (R-H3): idle / spotted (person in view) / locked (BODY LOCK or HEAD LOCK + distance) / teammate (cyan, name; item pass enabled). Sidearm art is TODO on A's side: the rifle is shown smaller.
 

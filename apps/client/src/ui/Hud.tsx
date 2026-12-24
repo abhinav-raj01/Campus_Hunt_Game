@@ -17,8 +17,9 @@ import {
 } from "../game/state";
 import { Controls } from "./Controls";
 import { MiniMap } from "./MiniMap";
-import { Frame, HealthBar, Reticle, Squad, type ReticleState } from "./hud/parts";
+import { Anchor, Frame, HealthBar, Reticle, Squad, type ReticleState } from "./hud/parts";
 import "./hud/hud-theme.css";
+import "./hud/hud-fit.css";
 
 const tick = signal(0); // re-render twice a second for the clocks
 const mmss = (ms: number) => {
@@ -26,36 +27,42 @@ const mmss = (ms: number) => {
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 };
 
+/** Design height the tokens were drawn for (design-tokens.json: 844 x 390). */
+const DESIGN_H = 390;
+const MIN_W = 700; // narrowest screen the side clusters fit on without touching
+
 /**
- * Account A's HUD (design-tokens.json): a fixed 844 x 390 stage fitted to the screen with ONE transform.
- * Its centre is the centre of the camera, so the reticle and the lock test line up.
+ * Account A's HUD, laid out for any phone shape: every part is anchored to a real screen edge and scaled by
+ * --k = height / 390 (never by width), so 20:9, 16:9 and notch phones all fill the screen. The camera is full-bleed
+ * behind it, and the screen centre (reticle) is the camera centre, so the lock test still lines up.
  */
 export function Hud() {
-  const wrap = useRef<HTMLDivElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const w = wrap.current!,
-      s = stage.current!;
     const fit = () => {
-      const r = w.getBoundingClientRect(),
-        k = Math.min(r.width / 844, r.height / 390);
-      s.style.transform = `translate(${(r.width - 844 * k) / 2}px, ${(r.height - 390 * k) / 2}px) scale(${k})`;
+      const vv = window.visualViewport,
+        W = vv?.width ?? window.innerWidth,
+        H = vv?.height ?? window.innerHeight;
+      document.documentElement.style.setProperty("--k", String(Math.min(H / DESIGN_H, W / MIN_W)));
     };
     fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(w);
+    window.addEventListener("resize", fit);
+    window.addEventListener("orientationchange", fit);
+    window.visualViewport?.addEventListener("resize", fit);
     const id = window.setInterval(() => tick.value++, 500);
     return () => {
-      ro.disconnect();
+      window.removeEventListener("resize", fit);
+      window.removeEventListener("orientationchange", fit);
+      window.visualViewport?.removeEventListener("resize", fit);
       clearInterval(id);
     };
   }, []);
 
-  // ~160 ms recoil + muzzle flash on every shot (R-H4): toggle the "go" class on the stage
+  // ~160 ms recoil + muzzle flash on every shot (R-H4): toggle the "go" class
   const shots = flashN.value;
   useEffect(() => {
-    const s = stage.current;
+    const s = root.current;
     if (!s || !shots) return;
     s.classList.remove("go");
     void s.offsetWidth;
@@ -94,86 +101,64 @@ export function Hud() {
 
   return (
     <div class="hud">
-      <div class="hud-fit" ref={wrap}>
-        <div class="hud-stage" ref={stage}>
-          <div class="hud-vignette" />
-          {/* held weapon, behind the controls. Sidearm art is TODO (Account A): the rifle is shown smaller. */}
+      <div class="hud-in" ref={root}>
+        {/* held weapon, behind the controls. Sidearm art is TODO (Account A): the rifle is shown smaller. */}
+        <Anchor h="c" v="b" y={-12} w={300} hgt={150}>
           <div
             class="gun-pos"
-            style={`left:272px;top:252px;width:300px;height:150px;transform:${sidearm ? "translateY(26px) scale(.72)" : "none"}`}
+            style={`left:0;top:0;width:300px;height:150px;transform:${sidearm ? "translateY(26px) scale(.72)" : "none"}`}
             aria-hidden="true"
           >
             <img class="rc" src={gunUrl} width="300" height="150" alt="" />
-            <svg
-              class="fl"
-              width="60"
-              height="60"
-              viewBox="-30 -30 60 60"
-              style="left:120px;top:-26px"
-            >
+            <svg class="fl" width="60" height="60" viewBox="-30 -30 60 60" style="left:120px;top:-26px">
               <path d="M0-28L5-6L28 0L5 6L0 28L-5 6L-28 0L-5-6Z" fill="#FFE9A8" />
               <circle r="6" fill="#fff" />
             </svg>
           </div>
-          <Reticle state={rState} label={label} dist={L.locked ? L.distM : null} />
+        </Anchor>
 
+        <Anchor h="c" v="m" w={240} hgt={240}>
+          <Reticle state={rState} label={label} dist={L.locked ? L.distM : null} />
+        </Anchor>
+
+        <Anchor h="l" x={18} y={14} w={154} hgt={46}>
           <Squad members={squad} />
-          <div class="hud-a" style="left:304px;top:14px;width:236px;height:36px">
+        </Anchor>
+
+        <Anchor h="c" y={14} w={236} hgt={36}>
+          <div class="hud-a" style="left:0;top:0;width:236px;height:36px">
             <Frame w={236} hgt={36} c={9} />
-            <span class="mi" style="left:14px;top:5px">
-              {ph?.phase ?? "Time"}
-            </span>
+            <span class="mi" style="left:14px;top:5px">{ph?.phase ?? "Time"}</span>
             <b class="o" style="left:14px;top:15px;font-size:15px">
               {ph?.endsAt ? mmss(ph.endsAt - now) : "--:--"}
             </b>
-            <span class="mi" style="left:96px;top:5px">
-              Reveal
-            </span>
+            <span class="mi" style="left:96px;top:5px">Reveal</span>
             <b class="o" style="left:96px;top:15px;font-size:15px;color:#FF7BA8">
               {revealIn != null ? mmss(revealIn) : "--:--"}
             </b>
-            <span class="mi" style="left:176px;top:5px">
-              Kills
-            </span>
-            <b class="o" style="left:176px;top:15px;font-size:15px">
-              {kills.value}
-            </b>
+            <span class="mi" style="left:176px;top:5px">Kills</span>
+            <b class="o" style="left:176px;top:15px;font-size:15px">{kills.value}</b>
           </div>
+        </Anchor>
 
+        <Anchor h="r" x={18} y={12} w={118} hgt={118}>
           <MiniMap />
-          <svg
-            class="ring-spin"
-            width="118"
-            height="118"
-            viewBox="-59 -59 118 118"
-            style="left:708px;top:12px"
-            aria-hidden="true"
-          >
-            <circle
-              r="57"
-              fill="none"
-              stroke="#38D6FF"
-              stroke-opacity=".6"
-              stroke-dasharray="1.5 5"
-            />
+          <svg class="ring-spin" width="118" height="118" viewBox="-59 -59 118 118" style="left:0;top:0" aria-hidden="true">
+            <circle r="57" fill="none" stroke="#38D6FF" stroke-opacity=".6" stroke-dasharray="1.5 5" />
           </svg>
-          <svg
-            class="sweep"
-            width="118"
-            height="118"
-            viewBox="-59 -59 118 118"
-            style="left:708px;top:12px"
-            aria-hidden="true"
-          >
+          <svg class="sweep" width="118" height="118" viewBox="-59 -59 118 118" style="left:0;top:0" aria-hidden="true">
             <path d="M0 0L0-56A56 56 0 0 1 28-48Z" fill="#38D6FF" fill-opacity=".14" />
           </svg>
-          <div class="hud-a feed" style="left:590px;top:136px;width:236px" aria-live="polite">
-            {feed}
-          </div>
+        </Anchor>
+        <Anchor h="r" x={18} y={136} w={236} hgt={20}>
+          <div class="hud-a feed" style="left:0;top:0;width:236px" aria-live="polite">{feed}</div>
+        </Anchor>
 
+        <Anchor h="c" v="b" y={12} w={250} hgt={38}>
           <HealthBar hp={hp.value} />
-          <Controls />
-        </div>
+        </Anchor>
+
+        <Controls />
       </div>
     </div>
   );

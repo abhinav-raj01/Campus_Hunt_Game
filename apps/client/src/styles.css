@@ -16,12 +16,17 @@
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
 }
+html {
+  color-scheme: dark;
+  background: #02060e;
+  overscroll-behavior: none;
+}
 html,
 body,
 #app {
   margin: 0;
   height: 100%;
-  background: #000;
+  background: #02060e;
   color: var(--ice);
   overflow: hidden;
   touch-action: none;
@@ -85,22 +90,6 @@ b {
 }
 
 /* ---------- HUD (844 x 390 stage, scaled with one transform) ---------- */
-.hud {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-}
-.hud-fit {
-  position: absolute;
-  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-    env(safe-area-inset-left);
-}
-.hud-stage > svg,
-.hud-stage > canvas,
-.hud-stage > .gun-pos,
-.hud-stage > .feed {
-  position: absolute;
-}
 .hud-a > *,
 .ring > *,
 .gun-pos > *,
@@ -304,7 +293,7 @@ b {
 }
 .toast {
   left: 50%;
-  top: 20%;
+  top: 23%;
   transform: translateX(-50%);
   background: var(--panel);
   border: 1px solid var(--line);
@@ -316,7 +305,7 @@ b {
 }
 .chip {
   left: 50%;
-  bottom: 1.5%;
+  top: 12%;
   transform: translateX(-50%);
   background: var(--panel);
   padding: 0.4vh 1.6vh;
@@ -328,7 +317,7 @@ b {
   text-transform: uppercase;
 }
 .chip.warn-chip {
-  bottom: 9%;
+  top: 17%;
   color: #fff;
   background: var(--mag);
   font-weight: 700;

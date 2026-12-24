@@ -41,7 +41,7 @@ export async function askMotionPermission(): Promise<boolean> {
 
 export async function enterFullscreenLandscape() {
   try {
-    await document.documentElement.requestFullscreen?.();
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: "hide" });
   } catch {
     /* not allowed on iPhone */
   }
@@ -151,4 +151,16 @@ export function startDemoSensors(): () => void {
     50,
   );
   return () => clearInterval(id);
+}
+
+/**
+ * Keeps the game full-screen and landscape: when the player leaves fullscreen (swipe, back gesture) the next tap
+ * puts it back, because browsers only allow fullscreen from a user gesture. No-op where unsupported (iPhone Safari).
+ */
+export function keepFullscreen(): () => void {
+  const again = () => {
+    if (!document.fullscreenElement) void enterFullscreenLandscape();
+  };
+  document.addEventListener("pointerdown", again, { passive: true });
+  return () => document.removeEventListener("pointerdown", again);
 }

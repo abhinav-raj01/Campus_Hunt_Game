@@ -1,5 +1,5 @@
 import { connect, demo, phase } from "./game/state";
-import { startDemoSensors, startSensors } from "./sensors";
+import { keepFullscreen, startDemoSensors, startSensors } from "./sensors";
 import { CameraView } from "./ui/CameraView";
 import { Hud } from "./ui/Hud";
 import { Overlays } from "./ui/Overlays";
@@ -11,6 +11,7 @@ function begin(isDemo: boolean, name: string) {
   // Demo on a dev machine fakes the compass; in a production build the real sensors run so FIRE can get a GPS fix.
   if (isDemo && import.meta.env.DEV) startDemoSensors();
   else startSensors();
+  keepFullscreen();
   connect(name);
   phase.value = "play";
 }
