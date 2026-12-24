@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   BALANCE,
@@ -11,12 +14,16 @@ import {
   crossesSolidWall,
   findZoneTypeAt,
   flattenCampusMap,
+  fromLocalMeters,
   haversineDistanceM,
+  metersPerDegLat,
+  metersPerDegLng,
   parseBalance,
   parseClientMessage,
   parseServerMessage,
   toLocalMeters,
   validateRoomConfigRanges,
+  type CampusMapGeoJson,
 } from "../src/index.js";
 
 describe("@campus/shared balance v0.3.0", () => {
@@ -97,6 +104,30 @@ describe("@campus/shared map hash & geometry", () => {
     expect(
       crossesSolidWall(flat, { lat: 26.2734, lng: 73.00895 }, { lat: 26.2736, lng: 73.00895 }),
     ).toBe(false);
+    expect(flat.edges.every((e) => Number.isFinite(e.weight) && e.weight > 0)).toBe(true);
+  });
+
+  it("loads campus-v1.geojson within 500 KB, verifies sealed hash, junctions, weights, and zone/wall queries", async () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const campusPath = resolve(here, "../../../maps/campus-v1.geojson");
+    const rawText = readFileSync(campusPath, "utf8");
+    const byteSize = Buffer.byteLength(rawText, "utf8");
+    expect(byteSize).toBeLessThan(500 * 1024);
+
+    const campusV1 = JSON.parse(rawText) as CampusMapGeoJson;
+    expect(campusV1.meta.status).toBe("draft-unverified");
+    expect(await computeMapHash(campusV1)).toBe(campusV1.meta.hash);
+
+    const t0 = performance.now();
+    const flat = flattenCampusMap(campusV1);
+    const elapsedMs = performance.now() - t0;
+
+    expect(elapsedMs).toBeLessThan(200);
+    expect(flat.nodes.filter((n) => n.kind === "junction").length).toBe(59);
+    expect(flat.edges.length).toBe(101);
+    expect(flat.edges.every((e) => e.weight > 0)).toBe(true);
+    expect(flat.scopes.map((s) => s.id)).toEqual(["classic", "small_core", "small_west"]);
+    expect(findZoneTypeAt(flat, campusV1.meta.origin)).not.toBeNull();
   });
 });
 
@@ -421,5 +452,17 @@ describe("@campus/shared geo helpers", () => {
     const local = toLocalMeters(origin, north);
     expect(local.x).toBeCloseTo(0, 3);
     expect(local.y).toBeGreaterThan(9.5);
+
+    // WGS84 latitude scaling at 26.15 N (~110,790 m/deg vs equatorial 111,320)
+    const latScale = metersPerDegLat(26.15);
+    expect(latScale).toBeGreaterThan(110_785);
+    expect(latScale).toBeLessThan(110_795);
+    expect(metersPerDegLng(26.15)).toBeGreaterThan(99_985);
+    expect(metersPerDegLng(26.15)).toBeLessThan(99_995);
+
+    const shifted = fromLocalMeters({ lat: 26.15, lng: 73.04 }, { x: 12.5, y: 90 });
+    const roundTrip = toLocalMeters({ lat: 26.15, lng: 73.04 }, shifted);
+    expect(roundTrip.x).toBeCloseTo(12.5, 6);
+    expect(roundTrip.y).toBeCloseTo(90, 6);
   });
 });

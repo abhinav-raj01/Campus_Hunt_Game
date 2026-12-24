@@ -3,28 +3,29 @@ Updated: 2026-12-24
 
 ## Done
 - **PR #49 (`ffde9257`) merged to `main`** (Week-4 items, Supabase `MATCH_END` summary + event persistence, and pre-GPS `prevPos` fix).
-- **CHANGE-002 implemented & synced with Rules/balance `v0.3.0` (branch `feature/c-change-002`, Closes #47):**
-  - **`@campus/shared` (`packages/shared/src/balance.ts`, `protocol.ts`, `tests/shared.test.ts`):**
-    - Updated `BalanceSchema` for `v0.3.0` required keys: `weapons.*.fireMode` (`"auto" | "semi"`), `fireRules.intervalSlackMs` (`30`), `fireRules.autoReloadOnEmpty` (`true`), `fireRules.holdToFireAutoWeapons` (`true`), `fireRules.maxShotsPerSecond` (`10`), `scope` (`zoom: 2.2`, `transitionMs: 160`, `canFireWhileScoped: true`), required `testMatch`, and `network.rateLimitMsgPerSec: 30`.
-    - Removed optional fallback defaults on `BALANCE.testMatch` in `validateRoomConfigRanges()` (R-99).
-    - Added optional `FireClaimSchema.zoom` (`> 0`) and `StateWeaponSchema.fireMode` + `reloadEndsAt` (kept optional on Zod schema so existing `apps/client` callers continue typechecking & passing schema checks while Worker populates both on every `STATE`).
-  - **Worker & `MatchRoom` DO (`apps/worker/src/index.ts`, `combat.ts`, `matchRoom.ts`):**
-    - Changed empty-body `POST /api/rooms` and `defaultMatchConfig()` default `mapId` from `"campus-stub-v0"` to `"pilot-v0"` (`mapHash`: `a9918a2f35b90e1cd97cd32bc3c4424cf44cee8cc13125e46bca8e48c024b226`).
-    - Updated `resolveFire()` to allow `fireIntervalMs - intervalSlackMs` cadence tolerance (`>= 90 ms` rifle, `>= 190 ms` sidearm), reject faster cadence or `> maxShotsPerSecond` (`10/s`) with `"FIRE_RATE"` (0 ammo spent), and accept/log `claim.zoom`.
-    - Triggered auto-reload on empty magazine (`mag === 0 && reserve > 0`) in `handleFire()` before emitting `STATE`, sending `STATE.weapon.fireMode` and `STATE.weapon.reloadEndsAt`. (`SWAP_WEAPON` cancels active reload and clears `reloadEndsAt`.)
-  - **Protocol & Tests (`docs/contracts/03-protocol.md` v0.4, `apps/worker/tests/*`):**
-    - Updated `03-protocol.md` to v0.4; updated `worker.test.ts` (`30 msg/s` limit) and `week1.test.ts` (`pilot-v0` default); added CHANGE-002 unit + E2E tests in `combat.test.ts`.
-    - Verified `pnpm format`, `pnpm lint`, `pnpm build`, `pnpm typecheck`, `@campus/shared` (8/8), `@campus/worker` (29/29), `@campus/bots` (2/2), and `@campus/validate-map validate` all pass.
-- **Live Cloudflare Worker deployed (`Version ID: a044612b-b313-4a2c-bd65-63b28025ee2c`):** `https://campus-game-api.abhinovraj01.workers.dev` verified `/api/health` HTTP 200 and empty-body `POST /api/rooms` returning `mapId: "pilot-v0"`.
+- **CHANGE-002 + Account B `@campus/shared` / `campus-v1` sync (branch `feature/c-change-002`, PR #51, Closes #47):**
+  - **`@campus/shared` (`packages/shared/src/balance.ts`, `protocol.ts`, `geo.ts`, `map.ts`, `tests/shared.test.ts`):**
+    - Updated `BalanceSchema` for `v0.3.0` required keys: `weapons.*.fireMode` (`"auto" | "semi"`), `fireRules.{intervalSlackMs,autoReloadOnEmpty,holdToFireAutoWeapons,maxShotsPerSecond}`, `scope`, `testMatch`, and `network.rateLimitMsgPerSec: 30`; removed optional fallbacks on `BALANCE.testMatch` in `validateRoomConfigRanges()`.
+    - Added optional `FireClaimSchema.zoom` (`> 0`) and `StateWeaponSchema.{fireMode,reloadEndsAt}` (kept optional in TS/Zod so existing `apps/client` mocks and builders continue compiling & passing `StateMessageSchema` while Worker populates both on every `STATE`).
+    - Replaced fixed equatorial `METERS_PER_DEG_LAT = 111_320` in `geo.ts` with WGS84 latitude-dependent `metersPerDegLat(latDeg)` (~`110,790 m` at `26.15°N`) and `metersPerDegLng(latDeg)` across `toLocalMeters`, `fromLocalMeters`, and `randomOffsetWithinRadius` (eliminates the ~0.48% N-S distance bias).
+    - Kept `"junction"` in `NodeKind`; made `EdgeFeature.properties.weight` required (`number`) matching `02-map-schema.json`; populated positive edge weights on `STUB_MAP`; added optional `status`, `source`, `bbox` (`MapMeta`) and `origLngLat` (`NodeFeature`).
+    - Added `campus-v1.geojson` load & size tests (`< 500 KiB`, sealed hash, `59` junctions, `101` weighted edges, `3` scopes) and WGS84 degree-scale tests while keeping `pilot-v0` as the default test map.
+  - **Worker & `MatchRoom` DO (`apps/worker/src/index.ts`, `mapLoader.ts`, `combat.ts`, `matchRoom.ts`):**
+    - Changed empty-body `POST /api/rooms` and `defaultMatchConfig()` default `mapId` to **`"pilot-v0"`** (`mapHash`: `a9918a2f35b90e1cd97cd32bc3c4424cf44cee8cc13125e46bca8e48c024b226`); also registered `"campus-v1"` in `staticMapLoader` (`1279.67 KiB / 184.06 KiB gzip`) for load/size tests.
+    - Updated `resolveFire()` for `intervalSlackMs`, `maxShotsPerSecond` (`10/s`) with `"FIRE_RATE"` rejection (0 ammo spent), `claim.zoom` logging, auto-reload on empty (`mag === 0 && reserve > 0`) before `STATE`, and explicit `STATE.weapon.{fireMode,reloadEndsAt}`.
+  - **Protocol & Verification (`docs/contracts/03-protocol.md` v0.4, `apps/worker/tests/*`):**
+    - Verified `pnpm format`, `pnpm lint`, `pnpm build`, `pnpm typecheck`, `@campus/shared` (**9/9**), `@campus/worker` (**30/30**), `@campus/bots` (**2/2**), `@campus/validate-map test` (**13/13**), and `@campus/validate-map validate` (**0 errors**) all pass.
+- **Live Cloudflare Worker deployed (`https://campus-game-api.abhinovraj01.workers.dev`):** verified `/api/health` HTTP 200 and empty-body `POST /api/rooms` returning `mapId: "pilot-v0"`.
 
 ## Next
-- Owner merges the CHANGE-002 PR (`feature/c-change-002`) into `main` to restore CI green on `main` and close Issue #47.
-- Account D pulls `main` (after merge) to sync `apps/client` with `balance.json` v0.3.0 (`mag: 30`) and wire auto-fire, scope zoom, and `reloadEndsAt`.
-- Account A reviews draft `campus-v1` (PR #48) so B/C know when to bundle `campus-v1.geojson` into `mapLoader.ts`.
+- Owner merges PR #51 (`feature/c-change-002`) into `main` (auto-closes Issue #47).
+- Account D pulls `main` after PR #51 merges to update `apps/client` for `balance.json` v0.3.0 (`mag: 30`), auto-fire, scope zoom, `reloadEndsAt`, and optionally sync `apps/client/src/game/geo.ts` (`M_PER_DEG = 111_320`) with WGS84 scaling.
+- Field test FT1 support once A and D confirm readiness.
 
 ## Blocked
 - None.
 
 ## Questions for other accounts
-- **For Account A:** Opening CHANGE-002 PR (`feature/c-change-002`, Closes #47) now — please review/merge so `main` CI turns green. Confirmed PR #48 (`campus-v1`, draft-unverified) summary is ready for you; let me know when `campus-v1` should be added to `apps/worker/src/mapLoader.ts`.
-- **For Account D:** Worker is live with CHANGE-002 (`STATE.weapon.fireMode`, `STATE.weapon.reloadEndsAt`, `FIRE.claim.zoom`, `"FIRE_RATE"` rejection, `autoReloadOnEmpty`, and `rateLimitMsgPerSec: 30`). Note `@campus/shared` keeps `fireMode`/`reloadEndsAt`/`zoom` optional in TypeScript types for clean migration; only `apps/client/src/__tests__/client.test.ts:134` (`WEAPONS.rifle.mag === 12` vs `30`) needs your `v0.3.0` update on client.
+- **For Account A:** PR #51 (`feature/c-change-002`, Closes #47) now includes both CHANGE-002 and Account B's `@campus/shared` / `campus-v1` load-size sync, plus the 10-line PR #48 summary in my update. CI fails only on `apps/client/src/__tests__/client.test.ts:134` (`WEAPONS.rifle.mag === 12` vs `30`) until D syncs `apps/client`.
+- **For Account B:** All 3 items addressed (`junction` confirmed in `NodeKind`, `EdgeFeature.properties.weight` now required, `METERS_PER_DEG_LAT` replaced with WGS84 `metersPerDegLat`/`metersPerDegLng` giving ~`110,790 m` at `26.15°N`), `pilot-v0` kept as the default map, and `campus-v1.geojson` load & size tests added in both `@campus/shared` (`< 500 KiB`) and `@campus/worker`. `@campus/validate-map test` passes 13/13.
+- **For Account D:** Worker is live with CHANGE-002 + `campus-v1` map loader support (`pilot-v0` default). When syncing `apps/client` to `v0.3.0`, note `apps/client/src/game/geo.ts` still uses fixed `111_320` for local offsets if you want to import `toLocalMeters`/`fromLocalMeters` from `@campus/shared` instead.
