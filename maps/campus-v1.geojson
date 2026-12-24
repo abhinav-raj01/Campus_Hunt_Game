@@ -10,13 +10,13 @@
       "lng": 73.045585
     },
     "bbox": [
-      73.040747,
-      26.145703,
+      73.040234,
+      26.145493,
       73.049703,
-      26.15244
+      26.152761
     ],
     "attribution": "DRAFT. Traced by hand from map screenshots, unverified, about 8 m accuracy. Five keypoint positions come from OpenStreetMap (c) OpenStreetMap contributors, ODbL 1.0. Gate buffers, parking extents and all game layers are proposals. To be replaced layer by layer with OpenStreetMap data and a GPS survey before beta.",
-    "hash": "802be89bee09dc02457f4a32e099acbeb1d772a34ef59b33ae0772d364eb5492"
+    "hash": "86b0ab4afe1f6f380101cce89ade72612ca9d514f4629667f9cfe256cf1a1bd2"
   },
   "features": [
     {
@@ -912,6 +912,361 @@
       "type": "Feature",
       "properties": {
         "layer": "zones",
+        "id": "z_restricted_owner_nw",
+        "type": "restricted",
+        "name": "North-west block (owner-marked)",
+        "rules": {}
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              73.040234,
+              26.151407
+            ],
+            [
+              73.040722,
+              26.149749
+            ],
+            [
+              73.043481,
+              26.15043
+            ],
+            [
+              73.042983,
+              26.15207
+            ],
+            [
+              73.040234,
+              26.151407
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "zones",
+        "id": "z_restricted_owner_north",
+        "type": "restricted",
+        "name": "North-east open ground (owner-marked)",
+        "rules": {}
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              73.046403,
+              26.152559
+            ],
+            [
+              73.045946,
+              26.152394
+            ],
+            [
+              73.04551,
+              26.152338
+            ],
+            [
+              73.045946,
+              26.1521
+            ],
+            [
+              73.046302,
+              26.151853
+            ],
+            [
+              73.046606,
+              26.151533
+            ],
+            [
+              73.046708,
+              26.15112
+            ],
+            [
+              73.046657,
+              26.150708
+            ],
+            [
+              73.046407,
+              26.150346
+            ],
+            [
+              73.047165,
+              26.150415
+            ],
+            [
+              73.047976,
+              26.150461
+            ],
+            [
+              73.048585,
+              26.150453
+            ],
+            [
+              73.048839,
+              26.150664
+            ],
+            [
+              73.048991,
+              26.151123
+            ],
+            [
+              73.048737,
+              26.151534
+            ],
+            [
+              73.048331,
+              26.152011
+            ],
+            [
+              73.047823,
+              26.152175
+            ],
+            [
+              73.047468,
+              26.152102
+            ],
+            [
+              73.047184,
+              26.152312
+            ],
+            [
+              73.047082,
+              26.152615
+            ],
+            [
+              73.046859,
+              26.152761
+            ],
+            [
+              73.046403,
+              26.152559
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "zones",
+        "id": "z_restricted_owner_south",
+        "type": "restricted",
+        "name": "South road loop L8-L12 (owner-marked)",
+        "rules": {}
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              73.048746,
+              26.146279
+            ],
+            [
+              73.048755,
+              26.146439
+            ],
+            [
+              73.048714,
+              26.146604
+            ],
+            [
+              73.048624,
+              26.146772
+            ],
+            [
+              73.048487,
+              26.146941
+            ],
+            [
+              73.048305,
+              26.147107
+            ],
+            [
+              73.048081,
+              26.147268
+            ],
+            [
+              73.047818,
+              26.147419
+            ],
+            [
+              73.047523,
+              26.14756
+            ],
+            [
+              73.047199,
+              26.147688
+            ],
+            [
+              73.046852,
+              26.147801
+            ],
+            [
+              73.046487,
+              26.147896
+            ],
+            [
+              73.046113,
+              26.147972
+            ],
+            [
+              73.045733,
+              26.148028
+            ],
+            [
+              73.045356,
+              26.148062
+            ],
+            [
+              73.044988,
+              26.148075
+            ],
+            [
+              73.044634,
+              26.148065
+            ],
+            [
+              73.044301,
+              26.148033
+            ],
+            [
+              73.043995,
+              26.147981
+            ],
+            [
+              73.043721,
+              26.147908
+            ],
+            [
+              73.043483,
+              26.147815
+            ],
+            [
+              73.043286,
+              26.147705
+            ],
+            [
+              73.043133,
+              26.147579
+            ],
+            [
+              73.043027,
+              26.147439
+            ],
+            [
+              73.042969,
+              26.147289
+            ],
+            [
+              73.04296,
+              26.14713
+            ],
+            [
+              73.043001,
+              26.146964
+            ],
+            [
+              73.043091,
+              26.146796
+            ],
+            [
+              73.043228,
+              26.146627
+            ],
+            [
+              73.043411,
+              26.146461
+            ],
+            [
+              73.043635,
+              26.146301
+            ],
+            [
+              73.043897,
+              26.146149
+            ],
+            [
+              73.044192,
+              26.146008
+            ],
+            [
+              73.044517,
+              26.14588
+            ],
+            [
+              73.044864,
+              26.145768
+            ],
+            [
+              73.045228,
+              26.145672
+            ],
+            [
+              73.045603,
+              26.145596
+            ],
+            [
+              73.045982,
+              26.14554
+            ],
+            [
+              73.046359,
+              26.145506
+            ],
+            [
+              73.046728,
+              26.145493
+            ],
+            [
+              73.047081,
+              26.145503
+            ],
+            [
+              73.047414,
+              26.145535
+            ],
+            [
+              73.04772,
+              26.145587
+            ],
+            [
+              73.047994,
+              26.145661
+            ],
+            [
+              73.048232,
+              26.145753
+            ],
+            [
+              73.048429,
+              26.145863
+            ],
+            [
+              73.048582,
+              26.14599
+            ],
+            [
+              73.048688,
+              26.146129
+            ],
+            [
+              73.048746,
+              26.146279
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "layer": "zones",
         "id": "z_start_01",
         "type": "start",
         "name": "Cricket Ground start area",
@@ -966,8 +1321,16 @@
               26.1482
             ],
             [
-              73.04704,
-              26.147546
+              73.04698,
+              26.147769
+            ],
+            [
+              73.047203,
+              26.147697
+            ],
+            [
+              73.047388,
+              26.147623
             ],
             [
               73.048105,
@@ -1091,107 +1454,6 @@
             [
               73.04413,
               26.150953
-            ]
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "zones",
-        "id": "z_hide_umax_garden",
-        "type": "hide",
-        "name": "Umax Garden",
-        "rules": {}
-      },
-      "geometry": {
-        "type": "Polygon",
-        "coordinates": [
-          [
-            [
-              73.04459,
-              26.147011
-            ],
-            [
-              73.04464,
-              26.147067
-            ],
-            [
-              73.04467,
-              26.147133
-            ],
-            [
-              73.04468,
-              26.147203
-            ],
-            [
-              73.04467,
-              26.147273
-            ],
-            [
-              73.04464,
-              26.147338
-            ],
-            [
-              73.04459,
-              26.147395
-            ],
-            [
-              73.04453,
-              26.147438
-            ],
-            [
-              73.044457,
-              26.147465
-            ],
-            [
-              73.04438,
-              26.147474
-            ],
-            [
-              73.044302,
-              26.147465
-            ],
-            [
-              73.04423,
-              26.147438
-            ],
-            [
-              73.044167,
-              26.147395
-            ],
-            [
-              73.044117,
-              26.147334
-            ],
-            [
-              73.044102,
-              26.147302
-            ],
-            [
-              73.04426,
-              26.146957
-            ],
-            [
-              73.044302,
-              26.146941
-            ],
-            [
-              73.04438,
-              26.146932
-            ],
-            [
-              73.044457,
-              26.146941
-            ],
-            [
-              73.04453,
-              26.146968
-            ],
-            [
-              73.04459,
-              26.147011
             ]
           ]
         ]
@@ -1426,7 +1688,7 @@
               26.149676
             ],
             [
-              73.04484,
+              73.044842,
               26.149692
             ],
             [
@@ -1747,7 +2009,7 @@
             ],
             [
               73.046308,
-              26.148117
+              26.148114
             ],
             [
               73.046275,
@@ -1766,24 +2028,16 @@
               26.147984
             ],
             [
-              73.046305,
-              26.14792
+              73.046288,
+              26.147941
             ],
             [
-              73.046375,
-              26.147873
+              73.046488,
+              26.1479
             ],
             [
-              73.046458,
-              26.147841
-            ],
-            [
-              73.046545,
-              26.14783
-            ],
-            [
-              73.046635,
-              26.147841
+              73.046668,
+              26.147855
             ],
             [
               73.046715,
@@ -1811,32 +2065,28 @@
         "coordinates": [
           [
             [
-              73.044215,
-              26.147803
+              73.043635,
+              26.14802
             ],
             [
-              73.044267,
-              26.147866
+              73.043645,
+              26.147941
             ],
             [
-              73.04428,
+              73.043667,
               26.147891
             ],
             [
-              73.04427,
-              26.147936
+              73.04372,
+              26.147911
             ],
             [
-              73.044275,
-              26.147972
-            ],
-            [
-              73.044292,
-              26.148006
+              73.043992,
+              26.147986
             ],
             [
               73.044312,
-              26.148031
+              26.148038
             ],
             [
               73.044302,
@@ -1903,10 +2153,6 @@
               26.148182
             ],
             [
-              73.04368,
-              26.148173
-            ],
-            [
               73.043665,
               26.148142
             ],
@@ -1925,146 +2171,6 @@
             [
               73.043635,
               26.14802
-            ],
-            [
-              73.043645,
-              26.147941
-            ],
-            [
-              73.04368,
-              26.147866
-            ],
-            [
-              73.043732,
-              26.147803
-            ],
-            [
-              73.043805,
-              26.147756
-            ],
-            [
-              73.043885,
-              26.147724
-            ],
-            [
-              73.043975,
-              26.147713
-            ],
-            [
-              73.044062,
-              26.147724
-            ],
-            [
-              73.044102,
-              26.14774
-            ],
-            [
-              73.044082,
-              26.147753
-            ],
-            [
-              73.04408,
-              26.147785
-            ],
-            [
-              73.044112,
-              26.147805
-            ],
-            [
-              73.04414,
-              26.147805
-            ],
-            [
-              73.044157,
-              26.147778
-            ],
-            [
-              73.04415,
-              26.14776
-            ],
-            [
-              73.044215,
-              26.147803
-            ]
-          ],
-          [
-            [
-              73.04389,
-              26.147783
-            ],
-            [
-              73.043872,
-              26.147835
-            ],
-            [
-              73.0439,
-              26.147855
-            ],
-            [
-              73.04392,
-              26.147855
-            ],
-            [
-              73.043942,
-              26.147826
-            ],
-            [
-              73.043947,
-              26.147799
-            ],
-            [
-              73.043925,
-              26.147778
-            ],
-            [
-              73.04389,
-              26.147783
-            ]
-          ],
-          [
-            [
-              73.043997,
-              26.147841
-            ],
-            [
-              73.044002,
-              26.147873
-            ],
-            [
-              73.044022,
-              26.147882
-            ],
-            [
-              73.044167,
-              26.147918
-            ],
-            [
-              73.044197,
-              26.147882
-            ],
-            [
-              73.044195,
-              26.147878
-            ],
-            [
-              73.04416,
-              26.147868
-            ],
-            [
-              73.044145,
-              26.147828
-            ],
-            [
-              73.044037,
-              26.147796
-            ],
-            [
-              73.044012,
-              26.147808
-            ],
-            [
-              73.043997,
-              26.147841
             ]
           ]
         ]
@@ -12483,13 +12589,10 @@
       "type": "Feature",
       "properties": {
         "layer": "nodes",
-        "id": "n_loot_02",
-        "kind": "loot",
-        "name": "Loot 02",
-        "tags": [
-          "loot",
-          "area:Management School (Girls)"
-        ]
+        "id": "n_j_010",
+        "kind": "junction",
+        "name": "Near Management School (Girls)",
+        "tags": []
       },
       "geometry": {
         "type": "Point",
@@ -12503,10 +12606,13 @@
       "type": "Feature",
       "properties": {
         "layer": "nodes",
-        "id": "n_j_011",
-        "kind": "junction",
-        "name": "Near College of Pharmacy",
-        "tags": []
+        "id": "n_loot_02",
+        "kind": "loot",
+        "name": "Loot 02",
+        "tags": [
+          "loot",
+          "area:College of Pharmacy"
+        ]
       },
       "geometry": {
         "type": "Point",
@@ -12520,10 +12626,13 @@
       "type": "Feature",
       "properties": {
         "layer": "nodes",
-        "id": "n_j_012",
-        "kind": "junction",
-        "name": "Near JIET Auditorium",
-        "tags": []
+        "id": "n_loot_03",
+        "kind": "loot",
+        "name": "Loot 03",
+        "tags": [
+          "loot",
+          "area:JIET Auditorium"
+        ]
       },
       "geometry": {
         "type": "Point",
@@ -12573,10 +12682,12 @@
       "type": "Feature",
       "properties": {
         "layer": "nodes",
-        "id": "n_j_015",
-        "kind": "junction",
-        "name": "Junction 015",
-        "tags": []
+        "id": "n_loot_04",
+        "kind": "loot",
+        "name": "Loot 04",
+        "tags": [
+          "loot"
+        ]
       },
       "geometry": {
         "type": "Point",
@@ -12697,9 +12808,9 @@
       "type": "Feature",
       "properties": {
         "layer": "nodes",
-        "id": "n_loot_03",
+        "id": "n_loot_05",
         "kind": "loot",
-        "name": "Loot 03",
+        "name": "Loot 05",
         "tags": [
           "loot",
           "area:Girls Hostel 3"
@@ -12717,12 +12828,10 @@
       "type": "Feature",
       "properties": {
         "layer": "nodes",
-        "id": "n_loot_04",
-        "kind": "loot",
-        "name": "Loot 04",
-        "tags": [
-          "loot"
-        ]
+        "id": "n_j_023",
+        "kind": "junction",
+        "name": "Junction 023",
+        "tags": []
       },
       "geometry": {
         "type": "Point",
@@ -12736,10 +12845,13 @@
       "type": "Feature",
       "properties": {
         "layer": "nodes",
-        "id": "n_j_024",
-        "kind": "junction",
-        "name": "Near East Parking",
-        "tags": []
+        "id": "n_loot_06",
+        "kind": "loot",
+        "name": "Loot 06",
+        "tags": [
+          "loot",
+          "area:East Parking"
+        ]
       },
       "geometry": {
         "type": "Point",
@@ -12789,10 +12901,13 @@
       "type": "Feature",
       "properties": {
         "layer": "nodes",
-        "id": "n_j_028",
-        "kind": "junction",
-        "name": "Near Siwana Super Store",
-        "tags": []
+        "id": "n_loot_07",
+        "kind": "loot",
+        "name": "Loot 07",
+        "tags": [
+          "loot",
+          "area:Siwana Super Store"
+        ]
       },
       "geometry": {
         "type": "Point",
@@ -12842,13 +12957,10 @@
       "type": "Feature",
       "properties": {
         "layer": "nodes",
-        "id": "n_loot_05",
-        "kind": "loot",
-        "name": "Loot 05",
-        "tags": [
-          "loot",
-          "area:Boys Hostel"
-        ]
+        "id": "n_j_032",
+        "kind": "junction",
+        "name": "Near Boys Hostel",
+        "tags": []
       },
       "geometry": {
         "type": "Point",
@@ -12950,10 +13062,13 @@
       "type": "Feature",
       "properties": {
         "layer": "nodes",
-        "id": "n_j_038",
-        "kind": "junction",
-        "name": "Near Boys Hostel",
-        "tags": []
+        "id": "n_loot_08",
+        "kind": "loot",
+        "name": "Loot 08",
+        "tags": [
+          "loot",
+          "area:Boys Hostel"
+        ]
       },
       "geometry": {
         "type": "Point",
@@ -13031,10 +13146,12 @@
       "type": "Feature",
       "properties": {
         "layer": "nodes",
-        "id": "n_j_042",
-        "kind": "junction",
-        "name": "Junction 042",
-        "tags": []
+        "id": "n_loot_09",
+        "kind": "loot",
+        "name": "Loot 09",
+        "tags": [
+          "loot"
+        ]
       },
       "geometry": {
         "type": "Point",
@@ -13065,9 +13182,9 @@
       "type": "Feature",
       "properties": {
         "layer": "nodes",
-        "id": "n_loot_06",
+        "id": "n_loot_10",
         "kind": "loot",
-        "name": "Loot 06",
+        "name": "Loot 10",
         "tags": [
           "loot",
           "area:Stadium Parking"
@@ -13085,13 +13202,10 @@
       "type": "Feature",
       "properties": {
         "layer": "nodes",
-        "id": "n_loot_07",
-        "kind": "loot",
-        "name": "Loot 07",
-        "tags": [
-          "loot",
-          "area:Jambeshawar Tea Stall"
-        ]
+        "id": "n_j_047",
+        "kind": "junction",
+        "name": "Near Jambeshawar Tea Stall",
+        "tags": []
       },
       "geometry": {
         "type": "Point",
@@ -13195,10 +13309,13 @@
       "type": "Feature",
       "properties": {
         "layer": "nodes",
-        "id": "n_j_054",
-        "kind": "junction",
-        "name": "Near Boys Hostel",
-        "tags": []
+        "id": "n_loot_11",
+        "kind": "loot",
+        "name": "Loot 11",
+        "tags": [
+          "loot",
+          "area:Boys Hostel"
+        ]
       },
       "geometry": {
         "type": "Point",
@@ -13349,13 +13466,10 @@
       "type": "Feature",
       "properties": {
         "layer": "nodes",
-        "id": "n_loot_08",
-        "kind": "loot",
-        "name": "Loot 08",
-        "tags": [
-          "loot",
-          "area:West Crossing"
-        ]
+        "id": "n_j_062",
+        "kind": "junction",
+        "name": "Near West Crossing",
+        "tags": []
       },
       "geometry": {
         "type": "Point",
@@ -13382,102 +13496,6 @@
         "coordinates": [
           73.043974,
           26.148021
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "nodes",
-        "id": "n_landmark_west_crossing",
-        "kind": "landmark",
-        "name": "West Crossing",
-        "tags": [
-          "calibration",
-          "gate",
-          "poi:gate_w"
-        ],
-        "origLngLat": [
-          73.044426,
-          26.147936
-        ]
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          73.044506,
-          26.14781
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "nodes",
-        "id": "n_j_066",
-        "kind": "junction",
-        "name": "Near Jambeshawar Tea Stall",
-        "tags": []
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          73.044721,
-          26.148063
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "nodes",
-        "id": "n_j_067",
-        "kind": "junction",
-        "name": "Near Jambeshawar Tea Stall",
-        "tags": []
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          73.044995,
-          26.148068
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "nodes",
-        "id": "n_j_068",
-        "kind": "junction",
-        "name": "Near Boys Hostel",
-        "tags": []
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          73.045376,
-          26.148013
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "nodes",
-        "id": "n_loot_09",
-        "kind": "loot",
-        "name": "Loot 09",
-        "tags": [
-          "loot",
-          "area:Volleyball Court"
-        ]
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          73.045737,
-          26.147882
         ]
       }
     },
@@ -13596,76 +13614,6 @@
       "type": "Feature",
       "properties": {
         "layer": "nodes",
-        "id": "n_j_076",
-        "kind": "junction",
-        "name": "Jambeshawar Tea Stall",
-        "tags": [
-          "poi:tea_stall"
-        ]
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          73.044542,
-          26.14778
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "nodes",
-        "id": "n_j_077",
-        "kind": "junction",
-        "name": "Near Jambeshawar Tea Stall",
-        "tags": []
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          73.044897,
-          26.147873
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "nodes",
-        "id": "n_j_078",
-        "kind": "junction",
-        "name": "Near Volleyball Court",
-        "tags": []
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          73.046096,
-          26.147761
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "nodes",
-        "id": "n_j_079",
-        "kind": "junction",
-        "name": "Near Volleyball Court",
-        "tags": []
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          73.046167,
-          26.147869
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "nodes",
         "id": "n_j_080",
         "kind": "junction",
         "name": "Near JIET Canteen",
@@ -13676,40 +13624,6 @@
         "coordinates": [
           73.047979,
           26.147716
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "nodes",
-        "id": "n_j_081",
-        "kind": "junction",
-        "name": "Near Volleyball Court",
-        "tags": []
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          73.0464,
-          26.14763
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "nodes",
-        "id": "n_j_082",
-        "kind": "junction",
-        "name": "Near Study Library",
-        "tags": []
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          73.046711,
-          26.147512
         ]
       }
     },
@@ -13732,8 +13646,8 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          73.047477,
-          26.147525
+          73.047557,
+          26.147555
         ]
       }
     },
@@ -13741,82 +13655,9 @@
       "type": "Feature",
       "properties": {
         "layer": "nodes",
-        "id": "n_j_084",
-        "kind": "junction",
-        "name": "Umax Garden",
-        "tags": [
-          "poi:umax"
-        ]
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          73.044379,
-          26.147203
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "nodes",
-        "id": "n_j_085",
-        "kind": "junction",
-        "name": "Near Umax Garden",
-        "tags": []
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          73.044759,
-          26.147371
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "nodes",
-        "id": "n_loot_10",
+        "id": "n_loot_12",
         "kind": "loot",
-        "name": "Loot 10",
-        "tags": [
-          "loot",
-          "area:JIET Canteen"
-        ]
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          73.047022,
-          26.147395
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "nodes",
-        "id": "n_j_087",
-        "kind": "junction",
-        "name": "Near JIET Canteen",
-        "tags": []
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          73.047333,
-          26.147278
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "nodes",
-        "id": "n_loot_11",
-        "kind": "loot",
-        "name": "Loot 11",
+        "name": "Loot 12",
         "tags": [
           "loot",
           "area:South-East Crossing"
@@ -13848,110 +13689,6 @@
         "coordinates": [
           73.048278,
           26.147172
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "nodes",
-        "id": "n_j_091",
-        "kind": "junction",
-        "name": "Near Umax Garden",
-        "tags": []
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          73.044923,
-          26.147115
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "nodes",
-        "id": "n_j_092",
-        "kind": "junction",
-        "name": "Near South-East Crossing",
-        "tags": []
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          73.047816,
-          26.147095
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "nodes",
-        "id": "n_j_094",
-        "kind": "junction",
-        "name": "Near South-East Crossing",
-        "tags": []
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          73.048127,
-          26.147111
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "nodes",
-        "id": "n_j_095",
-        "kind": "junction",
-        "name": "Junction 095",
-        "tags": []
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          73.045077,
-          26.146844
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "nodes",
-        "id": "n_loot_12",
-        "kind": "loot",
-        "name": "Loot 12",
-        "tags": [
-          "loot"
-        ]
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          73.045238,
-          26.146574
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "nodes",
-        "id": "n_j_097",
-        "kind": "junction",
-        "name": "Junction 097",
-        "tags": []
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          73.045423,
-          26.146329
         ]
       }
     },
@@ -14049,7 +13786,7 @@
         "layer": "edges",
         "id": "e_004",
         "from": "n_j_004",
-        "to": "n_j_011",
+        "to": "n_loot_02",
         "kind": "path",
         "weight": 38.33
       },
@@ -14097,7 +13834,7 @@
         "layer": "edges",
         "id": "e_006",
         "from": "n_j_007",
-        "to": "n_loot_02",
+        "to": "n_j_010",
         "kind": "path",
         "weight": 32.87
       },
@@ -14121,7 +13858,7 @@
         "layer": "edges",
         "id": "e_007",
         "from": "n_j_008",
-        "to": "n_j_011",
+        "to": "n_loot_02",
         "kind": "path",
         "weight": 29.71
       },
@@ -14145,7 +13882,7 @@
         "layer": "edges",
         "id": "e_008",
         "from": "n_j_009",
-        "to": "n_loot_02",
+        "to": "n_j_010",
         "kind": "path",
         "weight": 35
       },
@@ -14172,7 +13909,7 @@
       "properties": {
         "layer": "edges",
         "id": "e_009",
-        "from": "n_j_012",
+        "from": "n_loot_03",
         "to": "n_j_009",
         "kind": "path",
         "weight": 51.39
@@ -14204,8 +13941,8 @@
       "properties": {
         "layer": "edges",
         "id": "e_010",
-        "from": "n_loot_02",
-        "to": "n_j_015",
+        "from": "n_j_010",
+        "to": "n_loot_04",
         "kind": "path",
         "weight": 41.88
       },
@@ -14236,7 +13973,7 @@
       "properties": {
         "layer": "edges",
         "id": "e_011",
-        "from": "n_j_011",
+        "from": "n_loot_02",
         "to": "n_j_013",
         "kind": "path",
         "weight": 40.89
@@ -14260,7 +13997,7 @@
       "properties": {
         "layer": "edges",
         "id": "e_012",
-        "from": "n_j_011",
+        "from": "n_loot_02",
         "to": "n_j_014",
         "kind": "path",
         "weight": 52.57
@@ -14285,7 +14022,7 @@
         "layer": "edges",
         "id": "e_013",
         "from": "n_j_014",
-        "to": "n_j_012",
+        "to": "n_loot_03",
         "kind": "path",
         "weight": 28.09
       },
@@ -14309,7 +14046,7 @@
         "layer": "edges",
         "id": "e_014",
         "from": "n_j_016",
-        "to": "n_j_012",
+        "to": "n_loot_03",
         "kind": "path",
         "weight": 41.94
       },
@@ -14368,7 +14105,7 @@
       "properties": {
         "layer": "edges",
         "id": "e_016",
-        "from": "n_j_015",
+        "from": "n_loot_04",
         "to": "n_hide_01",
         "kind": "path",
         "weight": 42.01
@@ -14501,7 +14238,7 @@
         "layer": "edges",
         "id": "e_021",
         "from": "n_j_019",
-        "to": "n_loot_03",
+        "to": "n_loot_05",
         "kind": "path",
         "weight": 25.27
       },
@@ -14524,7 +14261,7 @@
       "properties": {
         "layer": "edges",
         "id": "e_022",
-        "from": "n_loot_03",
+        "from": "n_loot_05",
         "to": "n_j_021",
         "kind": "path",
         "weight": 44.82
@@ -14573,7 +14310,7 @@
         "layer": "edges",
         "id": "e_024",
         "from": "n_j_027",
-        "to": "n_loot_03",
+        "to": "n_loot_05",
         "kind": "path",
         "weight": 23.06
       },
@@ -14596,8 +14333,8 @@
       "properties": {
         "layer": "edges",
         "id": "e_025",
-        "from": "n_j_024",
-        "to": "n_loot_04",
+        "from": "n_loot_06",
+        "to": "n_j_023",
         "kind": "path",
         "weight": 37.85
       },
@@ -14624,7 +14361,7 @@
       "properties": {
         "layer": "edges",
         "id": "e_026",
-        "from": "n_loot_04",
+        "from": "n_j_023",
         "to": "n_hide_03",
         "kind": "path",
         "weight": 37.76
@@ -14653,7 +14390,7 @@
         "layer": "edges",
         "id": "e_027",
         "from": "n_j_025",
-        "to": "n_j_024",
+        "to": "n_loot_06",
         "kind": "path",
         "weight": 37.76
       },
@@ -14713,7 +14450,7 @@
         "layer": "edges",
         "id": "e_029",
         "from": "n_hide_03",
-        "to": "n_j_028",
+        "to": "n_loot_07",
         "kind": "path",
         "weight": 37.84
       },
@@ -14740,7 +14477,7 @@
       "properties": {
         "layer": "edges",
         "id": "e_030",
-        "from": "n_j_028",
+        "from": "n_loot_07",
         "to": "n_j_033",
         "kind": "path",
         "weight": 33.55
@@ -14769,7 +14506,7 @@
         "layer": "edges",
         "id": "e_031",
         "from": "n_j_034",
-        "to": "n_j_028",
+        "to": "n_loot_07",
         "kind": "path",
         "weight": 31.33
       },
@@ -14821,7 +14558,7 @@
         "layer": "edges",
         "id": "e_033",
         "from": "n_j_033",
-        "to": "n_loot_05",
+        "to": "n_j_032",
         "kind": "path",
         "weight": 33.62
       },
@@ -14848,8 +14585,8 @@
       "properties": {
         "layer": "edges",
         "id": "e_034",
-        "from": "n_loot_05",
-        "to": "n_j_038",
+        "from": "n_j_032",
+        "to": "n_loot_08",
         "kind": "path",
         "weight": 33.64
       },
@@ -14957,7 +14694,7 @@
         "layer": "edges",
         "id": "e_038",
         "from": "n_j_036",
-        "to": "n_j_042",
+        "to": "n_loot_09",
         "kind": "path",
         "weight": 36.43
       },
@@ -14984,7 +14721,7 @@
       "properties": {
         "layer": "edges",
         "id": "e_039",
-        "from": "n_j_038",
+        "from": "n_loot_08",
         "to": "n_j_037",
         "kind": "path",
         "weight": 33.58
@@ -15096,7 +14833,7 @@
       "properties": {
         "layer": "edges",
         "id": "e_042",
-        "from": "n_loot_06",
+        "from": "n_loot_10",
         "to": "n_hide_05",
         "kind": "path",
         "weight": 32.32
@@ -15129,7 +14866,7 @@
         "layer": "edges",
         "id": "e_043",
         "from": "n_j_043",
-        "to": "n_j_042",
+        "to": "n_loot_09",
         "kind": "path",
         "weight": 47.39
       },
@@ -15156,7 +14893,7 @@
       "properties": {
         "layer": "edges",
         "id": "e_044",
-        "from": "n_j_042",
+        "from": "n_loot_09",
         "to": "n_j_053",
         "kind": "path",
         "weight": 50.33
@@ -15185,7 +14922,7 @@
         "layer": "edges",
         "id": "e_045",
         "from": "n_j_043",
-        "to": "n_loot_07",
+        "to": "n_j_047",
         "kind": "path",
         "weight": 40.97
       },
@@ -15212,7 +14949,7 @@
       "properties": {
         "layer": "edges",
         "id": "e_046",
-        "from": "n_loot_06",
+        "from": "n_loot_10",
         "to": "n_j_051",
         "kind": "path",
         "weight": 12.95
@@ -15236,60 +14973,8 @@
       "properties": {
         "layer": "edges",
         "id": "e_047",
-        "from": "n_loot_07",
-        "to": "n_j_066",
-        "kind": "path",
-        "weight": 32.99
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.044765,
-            26.148358
-          ],
-          [
-            73.044721,
-            26.148063
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_048",
-        "from": "n_loot_07",
-        "to": "n_j_067",
-        "kind": "path",
-        "weight": 40.87
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.044765,
-            26.148358
-          ],
-          [
-            73.044793,
-            26.148248
-          ],
-          [
-            73.044995,
-            26.148068
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_049",
         "from": "n_j_048",
-        "to": "n_j_054",
+        "to": "n_loot_11",
         "kind": "path",
         "weight": 41.37
       },
@@ -15311,7 +14996,7 @@
       "type": "Feature",
       "properties": {
         "layer": "edges",
-        "id": "e_050",
+        "id": "e_048",
         "from": "n_landmark_engineering_block",
         "to": "n_spawn_01",
         "kind": "path",
@@ -15335,7 +15020,7 @@
       "type": "Feature",
       "properties": {
         "layer": "edges",
-        "id": "e_051",
+        "id": "e_049",
         "from": "n_j_050",
         "to": "n_j_058",
         "kind": "path",
@@ -15359,7 +15044,7 @@
       "type": "Feature",
       "properties": {
         "layer": "edges",
-        "id": "e_052",
+        "id": "e_050",
         "from": "n_spawn_02",
         "to": "n_j_050",
         "kind": "path",
@@ -15387,7 +15072,7 @@
       "type": "Feature",
       "properties": {
         "layer": "edges",
-        "id": "e_053",
+        "id": "e_051",
         "from": "n_j_051",
         "to": "n_spawn_03",
         "kind": "path",
@@ -15415,7 +15100,7 @@
       "type": "Feature",
       "properties": {
         "layer": "edges",
-        "id": "e_054",
+        "id": "e_052",
         "from": "n_j_053",
         "to": "n_hide_07",
         "kind": "path",
@@ -15443,113 +15128,9 @@
       "type": "Feature",
       "properties": {
         "layer": "edges",
-        "id": "e_055",
-        "from": "n_landmark_west_crossing",
-        "to": "n_j_053",
-        "kind": "path",
-        "weight": 45.76
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.044506,
-            26.14781
-          ],
-          [
-            73.044426,
-            26.147936
-          ],
-          [
-            73.044413,
-            26.147968
-          ],
-          [
-            73.044413,
-            26.148026
-          ],
-          [
-            73.044447,
-            26.148058
-          ],
-          [
-            73.044393,
-            26.148098
-          ],
-          [
-            73.044319,
-            26.148114
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_056",
-        "from": "n_j_054",
-        "to": "n_j_067",
-        "kind": "path",
-        "weight": 51.8
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.045469,
-            26.148156
-          ],
-          [
-            73.045437,
-            26.148167
-          ],
-          [
-            73.045307,
-            26.148185
-          ],
-          [
-            73.045163,
-            26.148179
-          ],
-          [
-            73.044995,
-            26.148068
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_057",
-        "from": "n_j_054",
-        "to": "n_j_068",
-        "kind": "path",
-        "weight": 18.33
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.045469,
-            26.148156
-          ],
-          [
-            73.045376,
-            26.148013
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_058",
+        "id": "e_053",
         "from": "n_j_070",
-        "to": "n_j_054",
+        "to": "n_loot_11",
         "kind": "path",
         "weight": 29.56
       },
@@ -15575,7 +15156,7 @@
       "type": "Feature",
       "properties": {
         "layer": "edges",
-        "id": "e_059",
+        "id": "e_054",
         "from": "n_j_055",
         "to": "n_hide_08",
         "kind": "path",
@@ -15599,7 +15180,7 @@
       "type": "Feature",
       "properties": {
         "layer": "edges",
-        "id": "e_060",
+        "id": "e_055",
         "from": "n_spawn_01",
         "to": "n_hide_06",
         "kind": "path",
@@ -15623,7 +15204,7 @@
       "type": "Feature",
       "properties": {
         "layer": "edges",
-        "id": "e_061",
+        "id": "e_056",
         "from": "n_hide_06",
         "to": "n_hide_08",
         "kind": "path",
@@ -15651,7 +15232,7 @@
       "type": "Feature",
       "properties": {
         "layer": "edges",
-        "id": "e_062",
+        "id": "e_057",
         "from": "n_j_074",
         "to": "n_hide_06",
         "kind": "path",
@@ -15675,7 +15256,7 @@
       "type": "Feature",
       "properties": {
         "layer": "edges",
-        "id": "e_063",
+        "id": "e_058",
         "from": "n_j_058",
         "to": "n_spawn_01",
         "kind": "path",
@@ -15703,7 +15284,7 @@
       "type": "Feature",
       "properties": {
         "layer": "edges",
-        "id": "e_064",
+        "id": "e_059",
         "from": "n_landmark_cricket_ground",
         "to": "n_j_058",
         "kind": "path",
@@ -15727,7 +15308,7 @@
       "type": "Feature",
       "properties": {
         "layer": "edges",
-        "id": "e_065",
+        "id": "e_060",
         "from": "n_spawn_03",
         "to": "n_spawn_02",
         "kind": "path",
@@ -15755,7 +15336,7 @@
       "type": "Feature",
       "properties": {
         "layer": "edges",
-        "id": "e_066",
+        "id": "e_061",
         "from": "n_spawn_03",
         "to": "n_spawn_04",
         "kind": "path",
@@ -15783,9 +15364,9 @@
       "type": "Feature",
       "properties": {
         "layer": "edges",
-        "id": "e_067",
+        "id": "e_062",
         "from": "n_hide_07",
-        "to": "n_loot_08",
+        "to": "n_j_062",
         "kind": "path",
         "weight": 36.31
       },
@@ -15815,219 +15396,7 @@
       "type": "Feature",
       "properties": {
         "layer": "edges",
-        "id": "e_068",
-        "from": "n_landmark_west_crossing",
-        "to": "n_j_076",
-        "kind": "path",
-        "weight": 6.07
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.044506,
-            26.14781
-          ],
-          [
-            73.044543,
-            26.1478
-          ],
-          [
-            73.044542,
-            26.14778
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_069",
-        "from": "n_j_066",
-        "to": "n_j_067",
-        "kind": "path",
-        "weight": 27.41
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.044721,
-            26.148063
-          ],
-          [
-            73.044995,
-            26.148068
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_070",
-        "from": "n_j_077",
-        "to": "n_j_066",
-        "kind": "path",
-        "weight": 27.48
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.044897,
-            26.147873
-          ],
-          [
-            73.044721,
-            26.148063
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_071",
-        "from": "n_j_067",
-        "to": "n_j_068",
-        "kind": "path",
-        "weight": 38.89
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.044995,
-            26.148068
-          ],
-          [
-            73.045097,
-            26.148044
-          ],
-          [
-            73.045327,
-            26.148031
-          ],
-          [
-            73.045376,
-            26.148013
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_072",
-        "from": "n_j_067",
-        "to": "n_j_077",
-        "kind": "path",
-        "weight": 23.81
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.044995,
-            26.148068
-          ],
-          [
-            73.044897,
-            26.147873
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_073",
-        "from": "n_j_068",
-        "to": "n_loot_09",
-        "kind": "path",
-        "weight": 38.9
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.045376,
-            26.148013
-          ],
-          [
-            73.045737,
-            26.147882
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_074",
-        "from": "n_loot_09",
-        "to": "n_j_070",
-        "kind": "path",
-        "weight": 21.84
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.045737,
-            26.147882
-          ],
-          [
-            73.045751,
-            26.148079
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_075",
-        "from": "n_loot_09",
-        "to": "n_j_078",
-        "kind": "path",
-        "weight": 38.81
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.045737,
-            26.147882
-          ],
-          [
-            73.045913,
-            26.147818
-          ],
-          [
-            73.045977,
-            26.147779
-          ],
-          [
-            73.046096,
-            26.147761
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_076",
+        "id": "e_063",
         "from": "n_j_071",
         "to": "n_j_070",
         "kind": "path",
@@ -16063,7 +15432,7 @@
       "type": "Feature",
       "properties": {
         "layer": "edges",
-        "id": "e_077",
+        "id": "e_064",
         "from": "n_hide_08",
         "to": "n_j_071",
         "kind": "path",
@@ -16091,31 +15460,7 @@
       "type": "Feature",
       "properties": {
         "layer": "edges",
-        "id": "e_078",
-        "from": "n_j_079",
-        "to": "n_j_071",
-        "kind": "path",
-        "weight": 23.4
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.046167,
-            26.147869
-          ],
-          [
-            73.046029,
-            26.14804
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_079",
+        "id": "e_065",
         "from": "n_j_072",
         "to": "n_hide_08",
         "kind": "path",
@@ -16139,7 +15484,7 @@
       "type": "Feature",
       "properties": {
         "layer": "edges",
-        "id": "e_080",
+        "id": "e_066",
         "from": "n_j_074",
         "to": "n_j_072",
         "kind": "path",
@@ -16163,55 +15508,7 @@
       "type": "Feature",
       "properties": {
         "layer": "edges",
-        "id": "e_081",
-        "from": "n_j_079",
-        "to": "n_j_072",
-        "kind": "path",
-        "weight": 15.01
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.046167,
-            26.147869
-          ],
-          [
-            73.046279,
-            26.147959
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_082",
-        "from": "n_j_074",
-        "to": "n_j_081",
-        "kind": "path",
-        "weight": 41.29
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.046575,
-            26.147967
-          ],
-          [
-            73.0464,
-            26.14763
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_083",
+        "id": "e_067",
         "from": "n_spawn_04",
         "to": "n_j_080",
         "kind": "path",
@@ -16235,106 +15532,18 @@
       "type": "Feature",
       "properties": {
         "layer": "edges",
-        "id": "e_084",
-        "from": "n_j_085",
-        "to": "n_j_076",
-        "kind": "path",
-        "weight": 51.93
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.044759,
-            26.147371
-          ],
-          [
-            73.044683,
-            26.147512
-          ],
-          [
-            73.044537,
-            26.147692
-          ],
-          [
-            73.044542,
-            26.14778
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_085",
-        "from": "n_j_079",
-        "to": "n_j_078",
-        "kind": "path",
-        "weight": 14.18
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.046167,
-            26.147869
-          ],
-          [
-            73.046137,
-            26.1478
-          ],
-          [
-            73.046096,
-            26.147761
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_086",
-        "from": "n_j_078",
-        "to": "n_j_081",
-        "kind": "path",
-        "weight": 33.81
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.046096,
-            26.147761
-          ],
-          [
-            73.046163,
-            26.147719
-          ],
-          [
-            73.0464,
-            26.14763
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_087",
+        "id": "e_068",
         "from": "n_landmark_canteen",
         "to": "n_j_080",
         "kind": "path",
-        "weight": 54.55
+        "weight": 45.8
       },
       "geometry": {
         "type": "LineString",
         "coordinates": [
           [
-            73.047477,
-            26.147525
+            73.047557,
+            26.147555
           ],
           [
             73.047979,
@@ -16347,9 +15556,9 @@
       "type": "Feature",
       "properties": {
         "layer": "edges",
-        "id": "e_088",
+        "id": "e_069",
         "from": "n_j_080",
-        "to": "n_loot_11",
+        "to": "n_loot_12",
         "kind": "path",
         "weight": 34.46
       },
@@ -16375,259 +15584,11 @@
       "type": "Feature",
       "properties": {
         "layer": "edges",
-        "id": "e_089",
-        "from": "n_j_081",
-        "to": "n_j_082",
-        "kind": "path",
-        "weight": 33.71
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.0464,
-            26.14763
-          ],
-          [
-            73.046711,
-            26.147512
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_090",
-        "from": "n_j_082",
-        "to": "n_loot_10",
-        "kind": "path",
-        "weight": 33.71
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.046711,
-            26.147512
-          ],
-          [
-            73.047022,
-            26.147395
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_091",
-        "from": "n_landmark_canteen",
-        "to": "n_j_087",
-        "kind": "path",
-        "weight": 35.51
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.047477,
-            26.147525
-          ],
-          [
-            73.047484,
-            26.14751
-          ],
-          [
-            73.047486,
-            26.147494
-          ],
-          [
-            73.047488,
-            26.147478
-          ],
-          [
-            73.04748,
-            26.147464
-          ],
-          [
-            73.047468,
-            26.147453
-          ],
-          [
-            73.04745,
-            26.147452
-          ],
-          [
-            73.047433,
-            26.147451
-          ],
-          [
-            73.047415,
-            26.14745
-          ],
-          [
-            73.047415,
-            26.147453
-          ],
-          [
-            73.047333,
-            26.147278
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_092",
-        "from": "n_j_084",
-        "to": "n_j_085",
-        "kind": "path",
-        "weight": 42.31
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.044379,
-            26.147203
-          ],
-          [
-            73.044759,
-            26.147371
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_093",
-        "from": "n_j_091",
-        "to": "n_j_085",
-        "kind": "path",
-        "weight": 33.87
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.044923,
-            26.147115
-          ],
-          [
-            73.044897,
-            26.147174
-          ],
-          [
-            73.044854,
-            26.147197
-          ],
-          [
-            73.044833,
-            26.147268
-          ],
-          [
-            73.044797,
-            26.1473
-          ],
-          [
-            73.044759,
-            26.147371
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_094",
-        "from": "n_loot_10",
-        "to": "n_j_087",
-        "kind": "path",
-        "weight": 33.71
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.047022,
-            26.147395
-          ],
-          [
-            73.047333,
-            26.147278
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_095",
-        "from": "n_j_087",
-        "to": "n_j_092",
-        "kind": "path",
-        "weight": 52.35
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.047333,
-            26.147278
-          ],
-          [
-            73.047816,
-            26.147095
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_096",
-        "from": "n_loot_11",
-        "to": "n_j_094",
-        "kind": "path",
-        "weight": 34.48
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.048041,
-            26.14741
-          ],
-          [
-            73.048097,
-            26.147165
-          ],
-          [
-            73.048127,
-            26.147111
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_097",
+        "id": "e_070",
         "from": "n_j_089",
-        "to": "n_j_094",
+        "to": "n_loot_12",
         "kind": "path",
-        "weight": 16.57
+        "weight": 51.05
       },
       "geometry": {
         "type": "LineString",
@@ -16639,134 +15600,14 @@
           [
             73.048127,
             26.147111
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_098",
-        "from": "n_j_095",
-        "to": "n_j_091",
-        "kind": "path",
-        "weight": 33.84
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.045077,
-            26.146844
           ],
           [
-            73.044943,
-            26.147069
+            73.048097,
+            26.147165
           ],
           [
-            73.044923,
-            26.147115
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_099",
-        "from": "n_j_094",
-        "to": "n_j_092",
-        "kind": "path",
-        "weight": 46.73
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.048127,
-            26.147111
-          ],
-          [
-            73.048127,
-            26.147111
-          ],
-          [
-            73.048103,
-            26.147057
-          ],
-          [
-            73.048103,
-            26.147003
-          ],
-          [
-            73.048053,
-            26.146979
-          ],
-          [
-            73.047957,
-            26.146993
-          ],
-          [
-            73.047857,
-            26.147033
-          ],
-          [
-            73.047816,
-            26.147095
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_100",
-        "from": "n_loot_12",
-        "to": "n_j_095",
-        "kind": "path",
-        "weight": 33.96
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.045238,
-            26.146574
-          ],
-          [
-            73.045077,
-            26.146844
-          ]
-        ]
-      }
-    },
-    {
-      "type": "Feature",
-      "properties": {
-        "layer": "edges",
-        "id": "e_101",
-        "from": "n_j_097",
-        "to": "n_loot_12",
-        "kind": "path",
-        "weight": 33.89
-      },
-      "geometry": {
-        "type": "LineString",
-        "coordinates": [
-          [
-            73.045423,
-            26.146329
-          ],
-          [
-            73.045373,
-            26.146347
-          ],
-          [
-            73.045238,
-            26.146574
+            73.048041,
+            26.14741
           ]
         ]
       }

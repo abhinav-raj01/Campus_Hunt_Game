@@ -73,6 +73,14 @@ gate_w = (N[64]["e"], N[64]["n"])
 gate_se = (N[93]["e"], N[93]["n"])
 add_r("z_restricted_gate_west", "West Crossing gate buffer 15 m", circ(gate_w, GATE_R))
 add_r("z_restricted_gate_se", "South-East Crossing gate buffer 15 m", circ(gate_se, GATE_R))
+# Owner-marked restricted areas (2026-12-24, red marks on the planner Plan tab).
+# Metres, hand-fitted from screenshot pixels (about 3 m fit error). Replace with GPS-surveyed outlines later.
+OWNER_NW = [(-535.1, 228.8), (-260.2, 302.2), (-210.4, 120.5), (-486.3, 45.1)]
+OWNER_NORTH = [(-7.5, 331.9), (36.1, 338.1), (81.8, 356.4), (127.4, 378.8), (149.7, 362.6), (159.9, 329.1), (188.3, 305.8), (223.8, 313.9), (274.6, 295.7), (315.2, 242.9), (340.6, 197.3), (325.4, 146.5), (300.0, 123.1), (239.1, 124.0), (158.0, 118.9), (76.8, 110.7), (36.2, 88.3), (29.1, 74.1), (51.5, 67.0), (81.9, 110.7), (107.2, 151.3), (112.3, 197.0), (102.1, 242.7), (71.7, 278.2), (36.1, 305.6)]
+OWNER_SOUTH = [(316.1, -339.3), (310.3, -356.0), (299.7, -371.4), (284.4, -385.4), (264.7, -397.6), (240.9, -407.8), (213.5, -416.0), (182.9, -421.8), (149.6, -425.3), (114.3, -426.4), (77.4, -425.0), (39.7, -421.2), (1.8, -415.0), (-35.7, -406.6), (-72.1, -396.0), (-106.8, -383.6), (-139.3, -369.4), (-168.8, -353.8), (-195.0, -336.9), (-217.4, -319.2), (-235.7, -300.8), (-249.4, -282.1), (-258.4, -263.5), (-262.5, -245.1), (-261.6, -227.5), (-255.8, -210.8), (-245.2, -195.3), (-229.9, -181.4), (-210.2, -169.2), (-186.4, -158.9), (-159.0, -150.8), (-128.4, -145.0), (-95.1, -141.5), (-59.7, -140.4), (-22.9, -141.8), (14.8, -145.6), (52.8, -151.8), (90.2, -160.2), (126.7, -170.7), (161.4, -183.2), (193.8, -197.4), (223.3, -213.0), (249.6, -229.8), (272.0, -247.6), (290.2, -266.0), (303.9, -284.7), (312.9, -303.3), (317.0, -321.6)]
+add_r("z_restricted_owner_nw", "North-west block (owner-marked)", Polygon(OWNER_NW))
+add_r("z_restricted_owner_north", "North-east open ground (owner-marked)", largest(make_valid(Polygon(OWNER_NORTH))).simplify(0.3))
+add_r("z_restricted_owner_south", "South road loop L8-L12 (owner-marked)", Polygon(OWNER_SOUTH))
 rall = unary_union([p for _, p in restricted.values()])
 
 # ---------------------------------------------------------------- graph
@@ -246,7 +254,7 @@ assert len(components(keep, edges)) == 1, "graph is not connected"
 
 # ---------------------------------------------------------------- zones
 start_src = Polygon(next(a for a in src["areas"] if a["name"] == "Cricket Ground")["ring"])
-clear = unary_union([bun.buffer(0.5), rall])
+clear = unary_union([bun.buffer(0.5), rall.buffer(1.0)])
 start_poly = largest(start_src.buffer(-6).difference(clear))
 adjacent = lambda x: x
 
