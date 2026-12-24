@@ -9,7 +9,6 @@ export interface LocalPointM {
 }
 
 const EARTH_RADIUS_M = 6_371_000;
-const METERS_PER_DEG_LAT = 111_320;
 
 export function degToRad(deg: number): number {
   return (deg * Math.PI) / 180;
@@ -17,6 +16,23 @@ export function degToRad(deg: number): number {
 
 export function radToDeg(rad: number): number {
   return (rad * 180) / Math.PI;
+}
+
+/** WGS84 meridional meters per degree of latitude at `latDeg` (~110,790 m at 26.15 deg N). */
+export function metersPerDegLat(latDeg: number): number {
+  const latRad = degToRad(latDeg);
+  return (
+    111_132.92 -
+    559.82 * Math.cos(2 * latRad) +
+    1.175 * Math.cos(4 * latRad) -
+    0.0023 * Math.cos(6 * latRad)
+  );
+}
+
+/** WGS84 parallel meters per degree of longitude at `latDeg`. */
+export function metersPerDegLng(latDeg: number): number {
+  const latRad = degToRad(latDeg);
+  return 111_412.84 * Math.cos(latRad) - 93.5 * Math.cos(3 * latRad) + 0.118 * Math.cos(5 * latRad);
 }
 
 /** Normalize an angle in degrees into [0, 360). */
@@ -56,22 +72,20 @@ export function bearingDeg(from: LatLng, to: LatLng): number {
 
 /**
  * Convert WGS84 coordinates to local meters (east = +x, north = +y)
- * using an equirectangular projection centered at `origin`.
+ * using a WGS84-scaled equirectangular projection centered at `origin`.
  */
 export function toLocalMeters(origin: LatLng, point: LatLng): LocalPointM {
-  const cosLat = Math.cos(degToRad(origin.lat));
   return {
-    x: (point.lng - origin.lng) * METERS_PER_DEG_LAT * cosLat,
-    y: (point.lat - origin.lat) * METERS_PER_DEG_LAT,
+    x: (point.lng - origin.lng) * metersPerDegLng(origin.lat),
+    y: (point.lat - origin.lat) * metersPerDegLat(origin.lat),
   };
 }
 
 /** Convert local meter offsets back to WGS84 coordinates around `origin`. */
 export function fromLocalMeters(origin: LatLng, point: LocalPointM): LatLng {
-  const cosLat = Math.cos(degToRad(origin.lat));
   return {
-    lat: origin.lat + point.y / METERS_PER_DEG_LAT,
-    lng: origin.lng + point.x / (METERS_PER_DEG_LAT * cosLat),
+    lat: origin.lat + point.y / metersPerDegLat(origin.lat),
+    lng: origin.lng + point.x / metersPerDegLng(origin.lat),
   };
 }
 
@@ -90,11 +104,7 @@ export function randomOffsetWithinRadius(
   const angle = randAngle * 2 * Math.PI;
   const r = Math.sqrt(Math.max(0, Math.min(1, randRadius))) * maxRadiusM;
   const local = { x: r * Math.cos(angle), y: r * Math.sin(angle) };
-  const cosLat = Math.cos(degToRad(center.lat));
-  return {
-    lat: center.lat + local.y / METERS_PER_DEG_LAT,
-    lng: center.lng + local.x / (METERS_PER_DEG_LAT * cosLat),
-  };
+  return fromLocalMeters(center, local);
 }
 
 /** Ray-casting point-in-polygon check in local meter coordinates. */
