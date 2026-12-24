@@ -8,28 +8,15 @@
   --mag-soft: #ff7ba8;
   --panel: rgba(3, 14, 28, 0.66);
 }
-.hud-stage {
-  position: relative;
-  width: 844px;
-  height: 390px;
-  overflow: hidden;
-  transform-origin: 0 0;
-  font-family: "Rajdhani", "Arial Narrow", sans-serif;
-  color: var(--ice);
-  pointer-events: none;
-}
-.hud-stage * {
+.hud-in *,
+.hud-in *::before,
+.hud-in *::after {
   box-sizing: border-box;
 }
 .hud-a {
   position: absolute;
 }
-.hud-vignette {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse at center, transparent 60%, rgba(0, 3, 10, 0.6) 100%);
-}
+
 .mi {
   font: 600 9px/1 "Rajdhani";
   letter-spacing: 0.2em;

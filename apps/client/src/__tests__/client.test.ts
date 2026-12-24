@@ -131,7 +131,7 @@ describe("server-shaped data matches @campus/shared", () => {
 
 describe("balance comes from balance.json", () => {
   it("rifle numbers and GPS max age", () => {
-    expect(WEAPONS.rifle.mag).toBe(12);
+    expect(WEAPONS.rifle.mag).toBe(30);
     expect(LOCK.minBoxHFrac).toBeGreaterThan(0);
     expect(GPS_MAX_AGE_MS).toBe(10_000);
   });

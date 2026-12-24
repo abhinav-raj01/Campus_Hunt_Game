@@ -14,12 +14,12 @@ export function StartGate({ onStart }: { onStart: (demo: boolean, name: string) 
     const callsign = name.value.trim() || "Player";
     localStorage.setItem("callsign", callsign);
     unlockAudio();
+    void enterFullscreenLandscape(); // must run on the first tap (a fresh user gesture): hides the address bar
     if (demo) {
       onStart(true, callsign);
       return;
     }
-    await askMotionPermission(); // iPhone needs this first, inside the tap
-    void enterFullscreenLandscape();
+    await askMotionPermission(); // iPhone needs this inside the tap too
     if (!(await acquireCamera())) {
       busy.value = false;
       problem.value = "Camera is blocked. Allow camera access for this site, or try the demo.";
@@ -28,6 +28,7 @@ export function StartGate({ onStart }: { onStart: (demo: boolean, name: string) 
     onStart(false, callsign);
   };
   const insecure = !window.isSecureContext;
+  const iphone = /iPhone|iPad/.test(navigator.userAgent); // Safari has no fullscreen API
   return (
     <main class="gate">
       <section class="gate-card">
@@ -41,6 +42,12 @@ export function StartGate({ onStart }: { onStart: (demo: boolean, name: string) 
           placeholder="Player"
           onInput={(e) => (name.value = (e.target as HTMLInputElement).value)}
         />
+        {iphone && (
+          <p class="warn">
+            iPhone tip: tap Share, then "Add to Home Screen", and open the game from the icon for
+            full screen.
+          </p>
+        )}
         {insecure && (
           <p class="warn">
             This page is not on HTTPS, so the camera and GPS will be blocked. Use the tunnel or

@@ -2,6 +2,7 @@
 Updated: 2026-12-20 (aligned with @campus/shared protocol v0.3 & balance.json v0.2.1; ESLint/Prettier fixed)
 
 ## Done
+- Full-screen HUD (A's priority fix): removed the design-canvas backdrop that was painted over the camera and the single scaled 844x390 stage. Every part is now anchored to a real screen edge and scaled by --k = height/390 (safe-area insets respected, camera full-bleed, dark theme/body background, fullscreen + landscape lock + wake lock on the first tap and re-entered on later taps, rotate hint in portrait). Checked at 20:9, 16:9, a notch (47 px insets) and wide; portrait shows the hint. NOT yet checked on the owner's real phone.
 - Protocol v0.3 + balance v0.2.1 alignment:
   - Removed `PENDING_TYPES` gate and local hand-rolled event shapes in `apps/client/src/game/{net,types,state,balance}.ts`; `WsTransport` now sends & receives all `@campus/shared` v0.3 messages (`POS`, `RELOAD`, `USE_ITEM`, `PICKUP`, `READY`, `ACK_RULES`, `SET_SETTINGS`, `START_MATCH`, `HOST_CTRL`, `CLIENT_STATUS`, `LOBBY_STATE`, `PHASE`, `STATE`, `REVEAL`, `DAMAGE`, `KILL_FEED`, `ELIMINATED`, `ITEM_RECEIVED`, `ZONE_WARN`, `MATCH_END`).
   - `GPS_MAX_AGE_MS` and `PING_MS` read directly from `BALANCE.hitValidation.maxGpsAgeMs` and `BALANCE.network.pingIntervalMs`.
@@ -31,6 +32,7 @@ Updated: 2026-12-20 (aligned with @campus/shared protocol v0.3 & balance.json v0
 - Nothing on C now. Pages project (#12) needs the owner.
 
 ## Questions for other accounts
+0. (A) `docs/design/hud-fullscreen-fix.md` and `docs/design/reskin/hud-layout.css` are not on GitHub (no branch contains them), so I built the layout from your message. Please push them; I will reconcile (my layout lives in `apps/client/src/ui/hud/hud-fit.css` + the `Anchor` part).
 1. (A) R-H2 puts the weapon swap above the health bar, but design-tokens.json / the style guide put it left-middle. I followed the tokens. Which is right?
 2. (A) Sidearm view art is TODO (rifle shown smaller). The reveal countdown is estimated on the client (no server value). Add `nextRevealAt`?
 3. (owner) Pages URL for C's `ALLOWED_ORIGINS`: not created yet (issue #12).

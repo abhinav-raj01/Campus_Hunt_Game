@@ -10,6 +10,33 @@ const hexPts = (cx: number, cy: number, r: number) =>
     .join(" ");
 
 /** Chamfered panel frame drawn as SVG (no clip-path, so the border stays visible). */
+/**
+ * Edge-anchored, --k-scaled box (Account A's hud-fullscreen fix). `h`: anchor to the left edge, right edge or centre;
+ * `v`: top, bottom or middle. x / y are the design offsets (844 x 390 tokens) from that edge, in design px.
+ * --k = screen height / 390 (set in Hud.tsx), so parts keep their size and hug the real screen edges on any phone shape.
+ */
+export const Anchor = ({
+  h,
+  v = "t",
+  x = 0,
+  y = 0,
+  w,
+  hgt,
+  children,
+}: {
+  h: "l" | "r" | "c";
+  v?: "t" | "b" | "m";
+  x?: number;
+  y?: number;
+  w: number;
+  hgt: number;
+  children: ComponentChildren;
+}) => (
+  <div class={`pa pa-${h}${v}`} style={`--x:${x}px;--y:${y}px;width:${w}px;height:${hgt}px`}>
+    {children}
+  </div>
+);
+
 export const Frame = ({
   w,
   hgt,
@@ -48,8 +75,6 @@ type Handlers = {
 /** Round icon button with ring (Scope 86, Medic 54, Reload 46). `fill` (0..1) draws a transform-only progress disc. */
 export const RingButton = ({
   size,
-  left,
-  top,
   label,
   aria,
   active,
@@ -58,8 +83,6 @@ export const RingButton = ({
   handlers,
 }: {
   size: number;
-  left: number;
-  top: number;
   label?: string;
   aria: string;
   active?: boolean;
@@ -74,7 +97,7 @@ export const RingButton = ({
       class={`cb ring ${active ? "on" : ""}`}
       aria-label={aria}
       aria-pressed={active}
-      style={`left:${left}px;top:${top}px;width:${size}px;height:${size}px`}
+      style={`left:0;top:0;width:${size}px;height:${size}px`}
       {...handlers}
     >
       <i class="pfill" style={`left:9px;top:9px;width:${size - 18}px;height:${size - 18}px`} />
@@ -139,7 +162,7 @@ export const Squad = ({ members }: { members: { ch: string; hp: number }[] }) =>
     viewBox="0 0 154 46"
     role="img"
     aria-label="Squad health"
-    style="position:absolute;left:18px;top:14px"
+    style="position:absolute;left:0;top:0"
   >
     {members.slice(0, 4).map((m, i) => {
       const cx = 17 + i * 40,
@@ -198,7 +221,7 @@ export const WeaponSwap = ({
       e.preventDefault();
       onSwap();
     }}
-    style="left:18px;top:176px;width:140px;height:38px"
+    style="left:0;top:0;width:140px;height:38px"
     aria-label={`Switch weapon. Now ${name}, ${mag} of ${reserve}`}
   >
     <Frame w={140} hgt={38} c={7} stroke="rgba(56,214,255,.75)" fill="rgba(8,40,70,.7)" />
@@ -245,7 +268,7 @@ export const HealthBar = ({ hp }: { hp: number }) => {
       aria-valuenow={Math.round(p)}
       aria-valuemin={0}
       aria-valuemax={100}
-      style="position:absolute;left:297px;top:340px;width:250px;height:38px"
+      style="position:absolute;left:0;top:0;width:250px;height:38px"
     >
       <svg
         width="38"
@@ -306,9 +329,9 @@ export const Reticle = ({
     brackets = state !== "idle";
   return (
     <svg
-      width="844"
-      height="390"
-      viewBox="0 0 844 390"
+      width="240"
+      height="240"
+      viewBox="302 75 240 240"
       style="position:absolute;left:0;top:0;pointer-events:none"
       aria-hidden="true"
     >
