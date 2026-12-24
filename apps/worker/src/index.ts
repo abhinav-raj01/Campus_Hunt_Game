@@ -50,7 +50,7 @@ function buildInitialConfig(body: CreateRoomBody): RoomConfig {
   return {
     mode,
     scope: body?.scope ?? "classic",
-    mapId: body?.mapId ?? "campus-stub-v0",
+    mapId: body?.mapId ?? "pilot-v0",
     findersCount: mode === "hide_seek" ? BALANCE.match.hideSeekDefaultFinders : undefined,
     durationSec: effectiveHuntSec,
     hideSec: mode === "hide_seek" ? (body?.hideSec ?? BALANCE.match.hideSec) : 0,

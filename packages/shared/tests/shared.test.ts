@@ -19,22 +19,41 @@ import {
   validateRoomConfigRanges,
 } from "../src/index.js";
 
-describe("@campus/shared balance v0.2.1", () => {
-  it("loads and validates balance.json v0.2.1 with required keys", () => {
-    expect(BALANCE.version).toBe("0.2.1");
+describe("@campus/shared balance v0.3.0", () => {
+  it("loads and validates balance.json v0.3.0 with required keys", () => {
+    expect(BALANCE.version).toBe("0.3.0");
     expect(BALANCE.match.testMatchRecordsStats).toBe(false);
     expect(BALANCE.roles.loadout).toEqual(["rifle", "sidearm"]);
-    expect(BALANCE.weapons.rifle.magSize).toBe(12);
-    expect(BALANCE.weapons.sidearm.magSize).toBe(8);
+    expect(BALANCE.roles.finder.reserveAmmo).toEqual({ rifle: 90, sidearm: 36 });
+    expect(BALANCE.roles.hider.reserveAmmo).toEqual({ rifle: 30, sidearm: 36 });
+    expect(BALANCE.weapons.rifle.magSize).toBe(30);
+    expect(BALANCE.weapons.rifle.fireIntervalMs).toBe(120);
+    expect(BALANCE.weapons.rifle.reloadMs).toBe(2600);
+    expect(BALANCE.weapons.rifle.fireMode).toBe("auto");
+    expect(BALANCE.weapons.sidearm.magSize).toBe(12);
+    expect(BALANCE.weapons.sidearm.fireIntervalMs).toBe(220);
+    expect(BALANCE.weapons.sidearm.reloadMs).toBe(1800);
+    expect(BALANCE.weapons.sidearm.fireMode).toBe("semi");
+    expect(BALANCE.fireRules.intervalSlackMs).toBe(30);
+    expect(BALANCE.fireRules.autoReloadOnEmpty).toBe(true);
+    expect(BALANCE.fireRules.holdToFireAutoWeapons).toBe(true);
+    expect(BALANCE.fireRules.maxShotsPerSecond).toBe(10);
+    expect(BALANCE.scope).toEqual({ zoom: 2.2, transitionMs: 160, canFireWhileScoped: true });
+    expect(BALANCE.network.rateLimitMsgPerSec).toBe(30);
+    expect(BALANCE.testMatch).toEqual({ hideSecMin: 10, revealEverySecMin: 20, huntSecMin: 120 });
     expect(BALANCE.hitValidation.maxGpsAgeMs).toBe(10000);
     expect(BALANCE.modes.team_battle.durationSecRange).toEqual([600, 1800]);
     expect(BALANCE.modes.solo.durationSecRange).toEqual([300, 900]);
   });
 
-  it("rejects balance payloads missing v0.2.1 required keys", () => {
+  it("rejects balance payloads missing v0.3.0 required keys", () => {
     const missing = structuredClone(BALANCE) as Record<string, Record<string, unknown>>;
-    delete missing.match?.testMatchRecordsStats;
+    delete missing.scope;
     expect(() => parseBalance(missing)).toThrow();
+
+    const missingTestMatch = structuredClone(BALANCE) as Record<string, unknown>;
+    delete missingTestMatch.testMatch;
+    expect(() => parseBalance(missingTestMatch)).toThrow();
   });
 });
 
@@ -288,12 +307,41 @@ describe("@campus/shared protocol v0.3", () => {
     ).toBe(true);
 
     expect(
+      parseClientMessage({
+        t: "FIRE",
+        seq: 1,
+        ts: 1766000123000,
+        pos: { lat: 26.2735, lng: 73.009, acc: 5, spd: 0 },
+        heading: 90,
+        claim: {
+          v: 1,
+          ai: "online",
+          hasTarget: true,
+          head: false,
+          conf: 0.9,
+          bboxH: 0.2,
+          ageMs: 40,
+          zoom: 2.2,
+        },
+      }).success,
+    ).toBe(true);
+
+    expect(
       parseServerMessage({
         t: "STATE",
         hp: 100,
         alive: true,
-        weapon: { slot: 1, id: "rifle", mag: 12, reserve: 36, reloading: false, swapUntil: 0 },
-        other: { id: "sidearm", mag: 8, reserve: 16 },
+        weapon: {
+          slot: 1,
+          id: "rifle",
+          fireMode: "auto",
+          mag: 30,
+          reserve: 90,
+          reloading: false,
+          reloadEndsAt: null,
+          swapUntil: 0,
+        },
+        other: { id: "sidearm", mag: 12, reserve: 36 },
         score: { kills: 2, deaths: 0, alive: { finders: 4, hiders: 6 } },
         items: { health_kit: 1, ammo_pack: 0 },
         posRateMs: 1000,

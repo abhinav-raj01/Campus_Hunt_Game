@@ -1,4 +1,4 @@
-# 03 - WebSocket & HTTP Protocol (v0.3)
+# 03 - WebSocket & HTTP Protocol (v0.4)
 
 Owner: Account C. Consumers: A, B, D.
 All JSON payloads are validated with Zod in `packages/shared` (`@campus/shared`).
@@ -11,7 +11,7 @@ All timestamps (`serverTs`, `clientTs`, `ts`) are epoch milliseconds.
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/health` | Health check (`{ ok, service, protocolVersion, serverTs }`) |
-| `POST` | `/api/rooms` | Create a match room (optional `{ mode, scope, mapId, testMatch, allowManualAim, hideSec, huntSec, durationSec, revealEverySec }`); returns `{ roomCode, expiresAt, mapHash, config }` (6 chars, alphabet `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`, TTL `balance.match.roomTtlHours` = 3 h) |
+| `POST` | `/api/rooms` | Create a match room (optional `{ mode, scope, mapId, testMatch, allowManualAim, hideSec, huntSec, durationSec, revealEverySec }`; defaults `mode: "hide_seek"`, `scope: "classic"`, `mapId: "pilot-v0"`); returns `{ roomCode, expiresAt, mapHash, config }` (6 chars, alphabet `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`, TTL `balance.match.roomTtlHours` = 3 h) |
 | `GET` | `/api/rooms/:code/ws` | Upgrade to WebSocket routed to `MatchRoom` Durable Object (`:code` uppercased; Week 0 uses `ECHO00`) |
 
 ### Allowed Origins
@@ -66,7 +66,7 @@ Disallowed origins receive `403`. Non-browser clients without an `Origin` header
      "config": {
        "mode": "hide_seek",
        "scope": "classic",
-       "mapId": "campus-stub-v0",
+       "mapId": "pilot-v0",
        "findersCount": 4,
        "durationSec": 1200,
        "hideSec": 180,
@@ -125,8 +125,8 @@ Disallowed origins receive `403`. Non-browser clients without an `Origin` header
   "t": "STATE",
   "hp": 100,
   "alive": true,
-  "weapon": { "slot": 1, "id": "rifle", "mag": 12, "reserve": 36, "reloading": false, "swapUntil": 0 },
-  "other": { "id": "sidearm", "mag": 8, "reserve": 16 },
+  "weapon": { "slot": 1, "id": "rifle", "fireMode": "auto", "mag": 30, "reserve": 90, "reloading": false, "reloadEndsAt": null, "swapUntil": 0 },
+  "other": { "id": "sidearm", "mag": 12, "reserve": 36 },
   "score": { "kills": 2, "deaths": 0, "alive": { "finders": 4, "hiders": 6 } },
   "items": { "health_kit": 1, "ammo_pack": 0 },
   "posRateMs": 3000,
@@ -145,17 +145,17 @@ Disallowed origins receive `403`. Non-browser clients without an `Origin` header
 
 ---
 
-## 7. Combat, Item & Match End Messages (Schemas Locked; Combat Logic in Week 3/4)
+## 7. Combat, Item & Match End Messages
 
 - **C -> S:**
-  - `FIRE`: `{ t: "FIRE", seq, ts, pos: { lat, lng, acc, spd }, heading, claim: { v: 1, ai: "online"|"offline", hasTarget, head, estDistM?, conf, bboxH, ageMs } }`
-  - `SWAP_WEAPON`: `{ t: "SWAP_WEAPON", seq, ts, to?: "rifle"|"sidearm" }`
-  - `RELOAD`: `{ t: "RELOAD", seq, ts? }`
+  - `FIRE`: `{ t: "FIRE", seq, ts, pos: { lat, lng, acc, spd }, heading, claim: { v: 1, ai: "online"|"offline", hasTarget, head, estDistM?, conf, bboxH, ageMs, zoom? } }` (`claim.zoom` optional positive number, logged for tuning; `bboxH` is already un-zoomed by client; WebSocket per-socket limit is `30 msg/s` per `network.rateLimitMsgPerSec`)
+  - `SWAP_WEAPON`: `{ t: "SWAP_WEAPON", seq, ts, to?: "rifle"|"sidearm" }` (cancels active reload when `weaponSwap.cancelsReload` is true)
+  - `RELOAD`: `{ t: "RELOAD", seq, ts? }` (also auto-starts on server when firing empties `mag === 0` with `reserve > 0` per `fireRules.autoReloadOnEmpty`)
   - `PICKUP`: `{ t: "PICKUP", seq, nodeId }`
   - `USE_ITEM`: `{ t: "USE_ITEM", seq, item: "health_kit"|"ammo_pack" }`
   - `PASS_ITEM`: `{ t: "PASS_ITEM", seq, item: "health_kit"|"ammo_pack", toPlayerId, hint: { score, method: "bearing+color"|"manual" } }`
 - **S -> C:**
-  - `HIT_RESULT`: `{ t: "HIT_RESULT", seq, outcome: "hit"|"miss"|"rejected", mode: "ai"|"manual", reason?, dmg, head, kill, targetId? }` (`reason` required when `"rejected"`)
+  - `HIT_RESULT`: `{ t: "HIT_RESULT", seq, outcome: "hit"|"miss"|"rejected", mode: "ai"|"manual", reason?, dmg, head, kill, targetId? }` (`reason` required when `"rejected"`, e.g. `"DEAD"`, `"PAUSED"`, `"WRONG_PHASE"`, `"SAFE_ZONE"`, `"BAD_SEQ"`, `"SAFETY_LOCK"`, `"SWAPPING"`, `"RELOADING"`, `"NO_AMMO"`, `"FIRE_RATE"`, `"MANUAL_AIM_DISABLED"`)
   - `DAMAGE`: `{ t: "DAMAGE", dmg, hp, shooterBearing, shooterName }`
   - `KILL_FEED`: `{ t: "KILL_FEED", victimId, victimName, killerId, killerName, weapon, head, ts }`
   - `ELIMINATED`: `{ t: "ELIMINATED", victimId, killerName, reason: "SHOT"|"OUT_OF_BOUNDS"|"DISCONNECT"|"KICKED", respawnAt }`
@@ -172,6 +172,7 @@ Disallowed origins receive `403`. Non-browser clients without an `Origin` header
 ---
 
 ## Changelog
+- **v0.4 (Dec 2026, CHANGE-002):** Synced with `01-game-rules.md` / `balance.json` v0.3.0: `POST /api/rooms` defaults `mapId` to `"pilot-v0"`, added `STATE.weapon.fireMode` (`"auto"|"semi"`) and `reloadEndsAt`, optional `FIRE.claim.zoom`, server fire-rate validation with `intervalSlackMs` + `maxShotsPerSecond` (`"FIRE_RATE"` rejection), auto-reload on empty magazine (`fireRules.autoReloadOnEmpty`), and `network.rateLimitMsgPerSec: 30`.
 - **v0.3 (Dec 2026):** Synced with Rules v0.2.1 (`R-94..R-98`): added async Web Crypto `computeMapHash()` spec, `ACK_RULES`, `CLIENT_STATUS`, `READY`, `SET_SETTINGS`, `START_MATCH`, `HOST_CTRL`, `POS`, `LOBBY_STATE`, `PHASE`, `STATE.score` + host-only `aiOffline`/`gpsLost`, `REVEAL`, `ZONE_WARN`, `RELOAD`, `DAMAGE`, `KILL_FEED`, `ELIMINATED`, `PICKUP`, `USE_ITEM`, `ITEM_RECEIVED`, `MATCH_END`, `RoomConfig.testMatch`/`durationSec`, and non-fatal `NOT_ENOUGH_PLAYERS`/`FORBIDDEN`/`INVALID_STATE` errors.
 - **v0.2 (Dec 2026, CHANGE-001):** `balance.json` v0.2.0 schema, `SWAP_WEAPON`, `STATE` (`weapon` + `other`), `FIRE.claim.ai`, `HIT_RESULT.mode`, `RoomConfig.allowManualAim`.
 - **v0.1 (Dec 2026):** Initial Week-0 protocol and `ECHO00` handshake.

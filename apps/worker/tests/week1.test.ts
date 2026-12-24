@@ -3,13 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   BALANCE,
   CLOSE_CODES,
-  STUB_MAP,
-  computeMapHash,
   haversineDistanceM,
   parseServerMessage,
   type ServerMessage,
 } from "@campus/shared";
 import type { Env } from "../src/env.js";
+import { staticMapLoader } from "../src/mapLoader.js";
 
 function createCollector(ws: WebSocket) {
   const queue: ServerMessage[] = [];
@@ -99,11 +98,18 @@ describe("Week 1 MatchRoom engine (Issues #19-#22 & R-94..R-98)", () => {
   const p1 = "10000000-0000-4000-8000-000000000001";
   const p2 = "20000000-0000-4000-8000-000000000002";
 
-  it("sends canonical SHA-256 mapHash in POST /api/rooms and JOIN_OK, validates SET_SETTINGS & START_MATCH", async () => {
-    const expectedHash = await computeMapHash(STUB_MAP);
+  it("sends canonical SHA-256 pilot-v0 mapHash by default in POST /api/rooms and JOIN_OK, validates SET_SETTINGS & START_MATCH", async () => {
+    const pilotLoaded = await staticMapLoader.getMap("pilot-v0");
+    if (!pilotLoaded) throw new Error("pilot-v0 missing");
+    const expectedHash = pilotLoaded.mapHash;
     const createRes = await SELF.fetch("https://example.com/api/rooms", { method: "POST" });
     expect(createRes.status).toBe(201);
-    const created = (await createRes.json()) as { roomCode: string; mapHash: string };
+    const created = (await createRes.json()) as {
+      roomCode: string;
+      mapHash: string;
+      config: { mapId: string };
+    };
+    expect(created.config.mapId).toBe("pilot-v0");
     expect(created.mapHash).toBe(expectedHash);
 
     const host = await connectPlayer(created.roomCode, p1, "Host");
@@ -194,7 +200,7 @@ describe("Week 1 MatchRoom engine (Issues #19-#22 & R-94..R-98)", () => {
     const createRes = await SELF.fetch("https://example.com/api/rooms", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode: "hide_seek", testMatch: true }),
+      body: JSON.stringify({ mode: "hide_seek", mapId: "campus-stub-v0", testMatch: true }),
     });
     const { roomCode } = (await createRes.json()) as { roomCode: string };
 
@@ -357,7 +363,7 @@ describe("Week 1 MatchRoom engine (Issues #19-#22 & R-94..R-98)", () => {
     const createRes = await SELF.fetch("https://example.com/api/rooms", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode: "solo", testMatch: true }),
+      body: JSON.stringify({ mode: "solo", mapId: "campus-stub-v0", testMatch: true }),
     });
     const { roomCode } = (await createRes.json()) as { roomCode: string };
 
