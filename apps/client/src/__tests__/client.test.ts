@@ -1,3 +1,4 @@
+import { fromMeters, haversine, toMeters } from "../game/geo";
 import { describe, expect, it } from "vitest";
 import {
   ClientMessageSchema,
@@ -285,6 +286,22 @@ describe("protocol v0.3 server & client events (@campus/shared)", () => {
       ClientMessageSchema.safeParse({ t: "CLIENT_STATUS", ai: "online", hidden: false }).success,
     ).toBe(true);
     expect(ClientMessageSchema.safeParse({ t: "ACK_RULES", clientTs: 1 }).success).toBe(true);
+  });
+});
+
+describe("geo helpers use the shared projection", () => {
+  const o = { lat: 26.15, lng: 73.0 };
+  it("round-trips and matches @campus/shared exactly", async () => {
+    const { toLocalMeters } = await import("@campus/shared");
+    const p = fromMeters(o, 120, -80);
+    const back = toMeters(p, o);
+    expect(back.x).toBeCloseTo(120, 3);
+    expect(back.y).toBeCloseTo(-80, 3);
+    expect(toMeters(p, o)).toEqual(toLocalMeters(o, p));
+  });
+  it("100 m north is about 100 m by haversine too (within 1%)", () => {
+    const p = fromMeters(o, 0, 100);
+    expect(Math.abs(haversine(o, p) - 100)).toBeLessThan(1);
   });
 });
 
