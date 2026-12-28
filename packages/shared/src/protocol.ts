@@ -396,9 +396,14 @@ export const PhaseMessageSchema = z.object({
   t: z.literal("PHASE"),
   phase: MatchPhaseSchema,
   endsAt: z.number().finite().nullable(),
+  nextRevealAt: z.number().finite().nullable().optional(),
   serverTs: z.number().finite(),
   pausedFrom: ActiveMatchPhaseSchema.optional(),
+  by: z.string().min(1).optional(),
   reason: z.string().optional(),
+  pausedAt: z.number().finite().optional(),
+  ackCount: z.number().int().nonnegative().optional(),
+  playerCount: z.number().int().nonnegative().optional(),
   waitingForAck: z.array(z.string().uuid()).optional(),
 });
 export type PhaseMessage = z.infer<typeof PhaseMessageSchema>;
@@ -470,6 +475,7 @@ export const StateMessageSchema = z.object({
     ammo_pack: z.number().int().nonnegative(),
   }),
   posRateMs: z.number().int().positive(),
+  nextRevealAt: z.number().finite().nullable().optional(),
   zoneFlags: z.object({
     currentZoneType: ZoneTypeSchema.nullable(),
     inGrace: z.boolean(),

@@ -134,6 +134,8 @@ interface MatchSnapshot {
   phase: MatchPhase;
   pausedFrom: ActiveMatchPhase | null;
   pausedAtMs: number | null;
+  pausedBy?: string | null;
+  pauseReason?: string | null;
   phaseStartedAtMs: number | null;
   phaseEndsAtMs: number | null;
   matchStartedAtMs: number | null;
@@ -241,6 +243,8 @@ export class MatchRoom extends DurableObject<Env> {
   private phase: MatchPhase = "LOBBY";
   private pausedFrom: ActiveMatchPhase | null = null;
   private pausedAtMs: number | null = null;
+  private pausedBy: string | null = null;
+  private pauseReason: string | null = null;
   private phaseStartedAtMs: number | null = null;
   private phaseEndsAtMs: number | null = null;
   private matchStartedAtMs: number | null = null;
@@ -295,6 +299,8 @@ export class MatchRoom extends DurableObject<Env> {
       this.phase = snap.phase;
       this.pausedFrom = snap.pausedFrom;
       this.pausedAtMs = snap.pausedAtMs;
+      this.pausedBy = snap.pausedBy ?? null;
+      this.pauseReason = snap.pauseReason ?? null;
       this.phaseStartedAtMs = snap.phaseStartedAtMs;
       this.phaseEndsAtMs = snap.phaseEndsAtMs;
       this.matchStartedAtMs = snap.matchStartedAtMs;
@@ -347,6 +353,8 @@ export class MatchRoom extends DurableObject<Env> {
       phase: this.phase,
       pausedFrom: this.pausedFrom,
       pausedAtMs: this.pausedAtMs,
+      pausedBy: this.pausedBy,
+      pauseReason: this.pauseReason,
       phaseStartedAtMs: this.phaseStartedAtMs,
       phaseEndsAtMs: this.phaseEndsAtMs,
       matchStartedAtMs: this.matchStartedAtMs,
@@ -541,15 +549,20 @@ export class MatchRoom extends DurableObject<Env> {
         this.persistSnapshot();
         this.broadcastLobbyState(now);
         return;
-      case "ACK_RULES":
+      case "ACK_RULES": {
+        const wasAck = player.rulesAck;
         player.rulesAck = true;
         this.persistSnapshot();
         if (this.phase === "LOBBY") {
           this.broadcastLobbyState(now);
         } else if (this.phase === "COUNTDOWN") {
-          await this.tryAdvanceFromCountdown(now);
+          const handled = await this.tryAdvanceFromCountdown(now);
+          if (!handled && this.phase === "COUNTDOWN" && !wasAck) {
+            this.broadcastToAll(this.buildPhaseMessage(now));
+          }
         }
         return;
+      }
       case "SET_SETTINGS":
         await this.handleSetSettings(ws, player, msg.config, now);
         return;
@@ -750,6 +763,11 @@ export class MatchRoom extends DurableObject<Env> {
     }
 
     await this.assignRolesAndSpawns(connectedPlayers, now);
+    this.nextRevealAtMs = null;
+    this.pausedFrom = null;
+    this.pausedAtMs = null;
+    this.pausedBy = null;
+    this.pauseReason = null;
     this.phase = "COUNTDOWN";
     this.phaseStartedAtMs = now;
     this.phaseEndsAtMs = now + BALANCE.match.countdownSec * 1000;
@@ -876,13 +894,13 @@ export class MatchRoom extends DurableObject<Env> {
     }
   }
 
-  private async tryAdvanceFromCountdown(now: number): Promise<void> {
+  private async tryAdvanceFromCountdown(now: number): Promise<boolean> {
     if (this.phase !== "COUNTDOWN" || !this.config) {
-      return;
+      return false;
     }
     const timerDone = this.phaseEndsAtMs === null || now >= this.phaseEndsAtMs;
     if (!timerDone) {
-      return;
+      return false;
     }
 
     const missingAck = [...this.players.values()]
@@ -893,14 +911,8 @@ export class MatchRoom extends DurableObject<Env> {
       // Hold in COUNTDOWN until all connected players send ACK_RULES (R-98)
       this.phaseEndsAtMs = null;
       this.persistSnapshot();
-      this.broadcastToAll({
-        t: "PHASE",
-        phase: "COUNTDOWN",
-        endsAt: null,
-        serverTs: now,
-        waitingForAck: missingAck,
-      });
-      return;
+      this.broadcastToAll(this.buildPhaseMessage(now, missingAck));
+      return true;
     }
 
     if (this.config.mode === "hide_seek" && this.config.hideSec > 0) {
@@ -910,10 +922,11 @@ export class MatchRoom extends DurableObject<Env> {
       this.persistSnapshot();
       this.broadcastPhase(now);
       await this.scheduleNextAlarm(now);
-      return;
+      return true;
     }
 
     await this.enterHuntPhase(now);
+    return true;
   }
 
   private async enterHuntPhase(now: number): Promise<void> {
@@ -981,16 +994,11 @@ export class MatchRoom extends DurableObject<Env> {
       }
       this.pausedFrom = this.phase;
       this.pausedAtMs = now;
+      this.pausedBy = player.name;
+      this.pauseReason = reason ?? "HOST_PAUSED";
       this.phase = "PAUSED";
       this.persistSnapshot();
-      this.broadcastToAll({
-        t: "PHASE",
-        phase: "PAUSED",
-        endsAt: null,
-        serverTs: now,
-        pausedFrom: this.pausedFrom,
-        reason: reason ?? "HOST_PAUSED",
-      });
+      this.broadcastPhase(now);
       return;
     }
 
@@ -1025,8 +1033,11 @@ export class MatchRoom extends DurableObject<Env> {
       this.phase = this.pausedFrom;
       this.pausedFrom = null;
       this.pausedAtMs = null;
+      this.pausedBy = null;
+      this.pauseReason = null;
       this.persistSnapshot();
       this.broadcastPhase(now);
+      this.broadcastStateToPlayers(now);
       await this.scheduleNextAlarm(now);
       return;
     }
@@ -1059,7 +1070,9 @@ export class MatchRoom extends DurableObject<Env> {
           reason: "KICKED",
           respawnAt: null,
         });
-        await this.tryAdvanceFromCountdown(now);
+        if (!(await this.tryAdvanceFromCountdown(now)) && this.phase === "COUNTDOWN") {
+          this.broadcastToAll(this.buildPhaseMessage(now));
+        }
         this.checkHideSeekWinCondition(now);
       }
       return;
@@ -1637,7 +1650,9 @@ export class MatchRoom extends DurableObject<Env> {
       if (this.phase === "LOBBY") {
         this.broadcastLobbyState(now);
       } else if (this.phase === "COUNTDOWN") {
-        await this.tryAdvanceFromCountdown(now);
+        if (!(await this.tryAdvanceFromCountdown(now)) && this.phase === "COUNTDOWN") {
+          this.broadcastToAll(this.buildPhaseMessage(now));
+        }
       }
     }
   }
@@ -1981,6 +1996,11 @@ export class MatchRoom extends DurableObject<Env> {
     }
     this.phase = "ENDED";
     this.phaseEndsAtMs = null;
+    this.nextRevealAtMs = null;
+    this.pausedFrom = null;
+    this.pausedAtMs = null;
+    this.pausedBy = null;
+    this.pauseReason = null;
     const matchStart = this.matchStartedAtMs ?? now;
 
     const stats = [...this.players.values()].map((p) => ({
@@ -2201,6 +2221,7 @@ export class MatchRoom extends DurableObject<Env> {
       },
       items: player.items,
       posRateMs: player.posRateMs,
+      nextRevealAt: this.getPublicNextRevealAt(),
       zoneFlags: {
         currentZoneType: player.zoneType,
         inGrace: player.zoneGraceEndsAt !== null,
@@ -2270,17 +2291,63 @@ export class MatchRoom extends DurableObject<Env> {
     }
   }
 
-  private broadcastPhase(now: number): void {
-    if (this.phase !== "LOBBY" && this.phase !== "ENDED") {
-      this.recordMatchEvent("phase", { phase: this.phase }, now);
+  private getPublicNextRevealAt(): number | null {
+    if (this.config?.mode !== "hide_seek") {
+      return null;
     }
-    this.broadcastToAll({
+    const activePhase = this.phase === "PAUSED" ? this.pausedFrom : this.phase;
+    if (activePhase !== "HUNT" && activePhase !== "OVERTIME") {
+      return null;
+    }
+    return this.nextRevealAtMs;
+  }
+
+  private getCountdownCounts(): { ackCount: number; playerCount: number } {
+    let playerCount = 0;
+    let ackCount = 0;
+    for (const p of this.players.values()) {
+      if (!p.connected) continue;
+      playerCount += 1;
+      if (p.rulesAck) ackCount += 1;
+    }
+    return { ackCount, playerCount };
+  }
+
+  private buildPhaseMessage(now: number, waitingForAck?: string[]): ServerMessage {
+    const isCountdown =
+      this.phase === "COUNTDOWN" || (this.phase === "PAUSED" && this.pausedFrom === "COUNTDOWN");
+    const counts = isCountdown ? this.getCountdownCounts() : null;
+    return {
       t: "PHASE",
       phase: this.phase,
-      endsAt: this.phaseEndsAtMs,
+      endsAt: this.phase === "PAUSED" ? null : this.phaseEndsAtMs,
+      nextRevealAt: this.getPublicNextRevealAt(),
       serverTs: now,
-      ...(this.pausedFrom ? { pausedFrom: this.pausedFrom } : {}),
-    });
+      ...(counts ? counts : {}),
+      ...(waitingForAck && waitingForAck.length > 0 ? { waitingForAck } : {}),
+      ...(this.phase === "PAUSED" && this.pausedFrom
+        ? {
+            pausedFrom: this.pausedFrom,
+            by: this.pausedBy ?? "Host",
+            reason: this.pauseReason ?? "HOST_PAUSED",
+            pausedAt: this.pausedAtMs ?? now,
+          }
+        : {}),
+    };
+  }
+
+  private broadcastPhase(now: number): void {
+    if (this.phase !== "LOBBY" && this.phase !== "ENDED") {
+      this.recordMatchEvent(
+        "phase",
+        {
+          phase: this.phase,
+          ...(this.phase === "PAUSED" ? { by: this.pausedBy, reason: this.pauseReason } : {}),
+        },
+        now,
+      );
+    }
+    this.broadcastToAll(this.buildPhaseMessage(now));
   }
 
   private sendPostJoinSync(ws: WebSocket, player: PlayerState, now: number): void {
@@ -2291,13 +2358,7 @@ export class MatchRoom extends DurableObject<Env> {
       this.broadcastLobbyState(now);
       return;
     }
-    this.sendMessage(ws, {
-      t: "PHASE",
-      phase: this.phase,
-      endsAt: this.phaseEndsAtMs,
-      serverTs: now,
-      ...(this.pausedFrom ? { pausedFrom: this.pausedFrom } : {}),
-    });
+    this.sendMessage(ws, this.buildPhaseMessage(now));
     this.sendMessage(ws, this.buildStateForPlayer(player, now));
   }
 

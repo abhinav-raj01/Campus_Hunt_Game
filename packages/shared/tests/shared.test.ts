@@ -402,9 +402,26 @@ describe("@campus/shared protocol v0.3", () => {
     expect(
       parseServerMessage({
         t: "PHASE",
-        phase: "HUNT",
-        endsAt: 1766001323000,
+        phase: "COUNTDOWN",
+        endsAt: 1766000133000,
+        nextRevealAt: null,
+        ackCount: 7,
+        playerCount: 12,
         serverTs: 1766000123000,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      parseServerMessage({
+        t: "PHASE",
+        phase: "PAUSED",
+        endsAt: null,
+        nextRevealAt: 1766001323000,
+        pausedFrom: "HUNT",
+        by: "Arjun",
+        reason: "HOST_PAUSED",
+        pausedAt: 1766000200000,
+        serverTs: 1766000200000,
       }).success,
     ).toBe(true);
 
@@ -447,6 +464,7 @@ describe("@campus/shared protocol v0.3", () => {
         score: { kills: 2, deaths: 0, alive: { finders: 4, hiders: 6 } },
         items: { health_kit: 1, ammo_pack: 0 },
         posRateMs: 1000,
+        nextRevealAt: 1766000304000,
         zoneFlags: { currentZoneType: "battle", inGrace: false, graceEndsAt: null },
         role: "finder",
         team: "finder",
