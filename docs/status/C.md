@@ -1,27 +1,30 @@
 # Status - Account C
-Updated: 2026-12-24
+Updated: 2026-12-28
 
 ## Done
-- **PR #51 (`75a49500`) merged to `main` (Closes #47):** CHANGE-002 (`03-protocol.md` v0.4, `balance.json` `v0.3.0` schema, auto-fire cadence + `intervalSlackMs` + `maxShotsPerSecond` `FIRE_RATE` validation, `autoReloadOnEmpty`, `STATE.weapon.{fireMode,reloadEndsAt}`, `claim.zoom`, and default `mapId: "pilot-v0"`).
-- **Verified `main` after PR #52 (client HUD), PR #53 (`01-game-rules.md` v0.3.1 `R-64`/`R-65`), and PR #54 (`campus-v1` owner restricted areas):**
-  - Confirmed `findZoneTypeAt()` implements `R-64` zone overlap priority (`restricted > safe > start > hide > battle`) and `matchRoom.ts` treats outside-zone (`null`) as `restricted`.
-  - Confirmed `crossesSolidWall()` implements `R-65` (`solid` walls block shots bidirectionally; `glass`/`fence` do not).
-- **Account B `@campus/shared` & `campus-v1` sync (branch `feature/c-geo-map-v1-sync`):**
-  - Replaced equatorial `METERS_PER_DEG_LAT = 111_320` in `packages/shared/src/geo.ts` with WGS84 latitude-dependent `metersPerDegLat(latDeg)` (~`110,790 m` at `26.15°N`) and `metersPerDegLng(latDeg)` across `toLocalMeters()`, `fromLocalMeters()`, and `randomOffsetWithinRadius()`.
-  - Confirmed `"junction"` in `NodeKind`, made `EdgeFeature.properties.weight` required (`number`) matching `02-map-schema.json`, populated meter weights on `STUB_MAP` edges (`e_01..e_05`), and added optional `status`/`source`/`bbox` (`MapMeta`) + `origLngLat` (`NodeFeature`).
-  - Registered `maps/campus-v1.geojson` (PR #54 revision: `311,055` bytes, hash `86b0ab4afe1f6f380101cce89ade72612ca9d514f4629667f9cfe256cf1a1bd2`, `67` nodes, `39` junctions, `70` edges) in `apps/worker/src/mapLoader.ts` for load/size tests while keeping `pilot-v0` as the default map.
-  - Added tests in `packages/shared/tests/shared.test.ts` (`campus-v1` size `< 500 KiB` + sealed hash + `R-64`/`R-65` + WGS84 lat/lng scale) and `apps/worker/tests/combat.test.ts`.
-  - Verified full workspace clean (`pnpm format`, `pnpm lint`, `pnpm build`, `pnpm typecheck`, `@campus/shared`, `@campus/worker`, `@campus/client`, `@campus/bots`, `@campus/validate-map test` & `validate`).
-- **Live Cloudflare Worker deployed (`https://campus-game-api.abhinovraj01.workers.dev`):** synced with PR #54 `campus-v1` + WGS84 `geo.ts` (`pilot-v0` still default on empty `POST /api/rooms`).
+- **PR #55 (`fd39f4ef`) merged to `main`** (WGS84 `geo.ts`, required `EdgeFeature.weight`, `campus-v1` load/size tests, `R-64`/`R-65` verification).
+- **CHANGE-003 implemented (branch `feature/c-change-003`, `03-protocol.md` v0.5):**
+  - **`@campus/shared` (`packages/shared/src/protocol.ts`, `tests/shared.test.ts`):**
+    - Extended `PhaseMessageSchema` with `nextRevealAt` (`number | null`), `ackCount`, `playerCount`, and pause metadata `by` + `pausedAt` (alongside existing `reason` and `pausedFrom`).
+    - Extended `StateMessageSchema` with `nextRevealAt` (`number | null`).
+    - Added optional modifiers so unmodified client callers keep typechecking & passing mock schemas while Worker emits explicit values on every wire frame.
+  - **`MatchRoom` DO (`apps/worker/src/matchRoom.ts`):**
+    - `STATE` and `PHASE` now populate `nextRevealAt` as server epoch ms during `hide_seek` `HUNT`/`OVERTIME` (and frozen pre-pause timestamp when paused from `HUNT`/`OVERTIME`), and explicitly `null` in `LOBBY`, `COUNTDOWN`, `HIDE`, `ENDED`, and modes without reveals (`team_battle`, `solo`).
+    - During `COUNTDOWN`, `PHASE` includes `ackCount` and `playerCount` over connected players and broadcasts live as `ACK_RULES` arrive (or players disconnect/get kicked).
+    - `PAUSED` `PHASE` carries `{ by, reason, pausedAt, pausedFrom }` and freezes countdowns; `RESUME` shifts `endsAt`, `nextRevealAt`, `shrink.nextShrinkAt`, and every player's `reloadEndsAt` (plus active combat/zone/item timers) by the exact pause duration and immediately broadcasts fresh `PHASE` and `STATE` to all connected clients.
+  - **Protocol & Tests (`docs/contracts/03-protocol.md` v0.5, `apps/worker/tests/week1.test.ts`):**
+    - Bumped `03-protocol.md` to `v0.5`; added `CHANGE-003` protocol tests in `shared.test.ts` and an E2E DO/WebSocket test in `week1.test.ts` covering `ackCount` rising `0 -> 1 -> 2` in `COUNTDOWN`, `nextRevealAt === null` outside `hide_seek` `HUNT`/`OVERTIME`, `{ by, reason, pausedAt }` on `PAUSED`, and exact millisecond timer shifts + immediate `PHASE` & `STATE` emit on `RESUME`.
+  - **Default map / Privacy:** Default rooms remain `"pilot-v0"` and `campus-v1` remains private (decision #32).
+- **Live Cloudflare Worker deployed (`https://campus-game-api.abhinovraj01.workers.dev`):** running CHANGE-003 build, verified `/api/health` HTTP `200` and default `pilot-v0` room creation.
 
 ## Next
-- Owner merges the `feature/c-geo-map-v1-sync` PR into `main`.
-- Account D pulls `main` when ready; Field Test FT1 support when A is ready.
+- Owner merges PR #56 (`feature/d-geo-shared`), PR #57 (`feature/a-screens-v1`), and the `feature/c-change-003` PR into `main`.
+- Account D pulls `main` after merges to wire Briefing (`ackCount`/`playerCount`), Map (`nextRevealAt`), and Pause (`{ by, reason, pausedAt }` + countdown freeze) per `docs/design/screens-v1.md`.
+- Field test FT1 support when A is ready.
 
 ## Blocked
 - None.
 
 ## Questions for other accounts
-- **For Account A:** Opening `feature/c-geo-map-v1-sync` PR cleanly off `main` (resolving Account B's `geo.ts` / `EdgeFeature.weight` / `campus-v1` items that were pushed after PR #51 merged). Confirmed R-64 (`restricted > safe > start > hide > battle`) and R-65 (`solid` bidirectional wall blocking) match server code; added explicit regression tests. Let me know if `POST /api/rooms` default should stay on `pilot-v0` for FT1 or allow picking `campus-v1`.
-- **For Account B:** Synced `campus-v1` load & size tests with PR #54 (`311,055` bytes, sealed hash `86b0ab4afe1f6f380101cce89ade72612ca9d514f4629667f9cfe256cf1a1bd2`, `39` junctions, `70` weighted edges) alongside the `geo.ts` WGS84 scale (`110,790 m` at `26.15°N`) and required `EdgeFeature.weight` changes.
-- **For Account D:** Full workspace `apps/client` tests (`19/19`) pass cleanly alongside these `@campus/shared` updates. Note `apps/client/src/game/geo.ts` still uses `M_PER_DEG = 111_320` if you decide to reuse `toLocalMeters`/`fromLocalMeters` from `@campus/shared`.
+- **For Account A:** CHANGE-003 is implemented, tested, deployed live, and `docs/contracts/03-protocol.md` is bumped to `v0.5`. No backend blockers; default rooms remain `"pilot-v0"` and `campus-v1` stays private per decision #32. Note PR #51 was already merged earlier; **PR #56** (`feature/d-geo-shared`) and **PR #57** (`feature/a-screens-v1`) are ready alongside this CHANGE-003 PR.
+- **For Account D:** `PHASE` now includes `nextRevealAt`, `ackCount`/`playerCount` (`COUNTDOWN`), and `{ by, reason, pausedAt, pausedFrom }` (`PAUSED`), and `STATE` includes `nextRevealAt`. On `RESUME`, server immediately sends updated `PHASE` + `STATE` with `endsAt`, `nextRevealAt`, and `weapon.reloadEndsAt` shifted by pause length.

@@ -1,4 +1,4 @@
-# 03 - WebSocket & HTTP Protocol (v0.4)
+# 03 - WebSocket & HTTP Protocol (v0.5)
 
 Owner: Account C. Consumers: A, B, D.
 All JSON payloads are validated with Zod in `packages/shared` (`@campus/shared`).
@@ -108,7 +108,10 @@ Disallowed origins receive `403`. Non-browser clients without an `Origin` header
 
 ### `LOBBY_STATE` / `PHASE` (S -> C)
 - `LOBBY_STATE`: `{ t: "LOBBY_STATE", roomCode, hostId, players: [{ id, name, isHost, ready, rulesAck, connected, status, aiOffline?, gpsLost? }], config, serverTs }`. Note: `aiOffline` and `gpsLost` are included **only** when sending to the host.
-- `PHASE`: `{ t: "PHASE", phase: "LOBBY|COUNTDOWN|HIDE|HUNT|OVERTIME|PAUSED|ENDED", endsAt, serverTs, pausedFrom?, reason?, waitingForAck? }`.
+- `PHASE`: `{ t: "PHASE", phase: "LOBBY|COUNTDOWN|HIDE|HUNT|OVERTIME|PAUSED|ENDED", endsAt, nextRevealAt, serverTs, pausedFrom?, by?, reason?, pausedAt?, ackCount?, playerCount?, waitingForAck? }`.
+  - `nextRevealAt`: server epoch ms of the next scheduled reveal in `hide_seek` `HUNT`/`OVERTIME` (or `null` in `LOBBY`/`COUNTDOWN`/`HIDE`/`ENDED` or modes without reveals).
+  - During `COUNTDOWN`: includes `ackCount` and `playerCount` (rises as connected players send `ACK_RULES`).
+  - When `phase === "PAUSED"`: carries `{ by, reason, pausedAt, pausedFrom }`, and clients freeze all countdowns. On `RESUME`, the server shifts `endsAt`, `nextRevealAt`, and every player's `reloadEndsAt` by the pause duration and broadcasts a fresh `PHASE` and `STATE` immediately.
 
 ---
 
@@ -130,6 +133,7 @@ Disallowed origins receive `403`. Non-browser clients without an `Origin` header
   "score": { "kills": 2, "deaths": 0, "alive": { "finders": 4, "hiders": 6 } },
   "items": { "health_kit": 1, "ammo_pack": 0 },
   "posRateMs": 3000,
+  "nextRevealAt": 1766000304000,
   "zoneFlags": { "currentZoneType": "battle", "inGrace": false, "graceEndsAt": null },
   "role": "finder",
   "team": "finder",
@@ -137,7 +141,7 @@ Disallowed origins receive `403`. Non-browser clients without an `Origin` header
   "serverTs": 1766000124000
 }
 ```
-- **R-33 / R-34:** Exact enemy coordinates are NEVER included for active players (`teammates` has teammates only). `spectatePlayers` is included **only** when `alive === false`; `hostAlerts` is included **only** for the host.
+- **R-33 / R-34 / CHANGE-003:** `nextRevealAt` matches `PHASE.nextRevealAt` (`number | null`; `null` outside `hide_seek` `HUNT`/`OVERTIME`). Exact enemy coordinates are NEVER included for active players (`teammates` has teammates only). `spectatePlayers` is included **only** when `alive === false`; `hostAlerts` is included **only** for the host.
 
 ### `REVEAL` / `ZONE_WARN` (S -> C)
 - `REVEAL`: `{ t: "REVEAL", circles: [{ id, kind: "hider_ping|finder_radar", lat, lng, radiusM, expiresAt, ghostUntil }], serverTs }`. Live Hiders inside `safe` zones are omitted. Finders receive `hider_ping` (`radiusM: 25`); Hiders receive `finder_radar` (`radiusM: 60`) when `hiderSeesFinders` is true.
@@ -172,6 +176,7 @@ Disallowed origins receive `403`. Non-browser clients without an `Origin` header
 ---
 
 ## Changelog
+- **v0.5 (Dec 2026, CHANGE-003):** Added `nextRevealAt` (`number | null`) to `PHASE` and `STATE`, `ackCount`/`playerCount` to `COUNTDOWN` `PHASE` (broadcast live as `ACK_RULES` arrive), `{ by, reason, pausedAt }` metadata on `PAUSED` `PHASE`, and immediate `PHASE` + `STATE` broadcast on `RESUME` with shifted timers (`endsAt`, `nextRevealAt`, `reloadEndsAt`).
 - **v0.4 (Dec 2026, CHANGE-002):** Synced with `01-game-rules.md` / `balance.json` v0.3.0: `POST /api/rooms` defaults `mapId` to `"pilot-v0"`, added `STATE.weapon.fireMode` (`"auto"|"semi"`) and `reloadEndsAt`, optional `FIRE.claim.zoom`, server fire-rate validation with `intervalSlackMs` + `maxShotsPerSecond` (`"FIRE_RATE"` rejection), auto-reload on empty magazine (`fireRules.autoReloadOnEmpty`), and `network.rateLimitMsgPerSec: 30`.
 - **v0.3 (Dec 2026):** Synced with Rules v0.2.1 (`R-94..R-98`): added async Web Crypto `computeMapHash()` spec, `ACK_RULES`, `CLIENT_STATUS`, `READY`, `SET_SETTINGS`, `START_MATCH`, `HOST_CTRL`, `POS`, `LOBBY_STATE`, `PHASE`, `STATE.score` + host-only `aiOffline`/`gpsLost`, `REVEAL`, `ZONE_WARN`, `RELOAD`, `DAMAGE`, `KILL_FEED`, `ELIMINATED`, `PICKUP`, `USE_ITEM`, `ITEM_RECEIVED`, `MATCH_END`, `RoomConfig.testMatch`/`durationSec`, and non-fatal `NOT_ENOUGH_PLAYERS`/`FORBIDDEN`/`INVALID_STATE` errors.
 - **v0.2 (Dec 2026, CHANGE-001):** `balance.json` v0.2.0 schema, `SWAP_WEAPON`, `STATE` (`weapon` + `other`), `FIRE.claim.ai`, `HIT_RESULT.mode`, `RoomConfig.allowManualAim`.

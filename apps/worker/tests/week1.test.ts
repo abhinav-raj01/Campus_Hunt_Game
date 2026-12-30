@@ -230,11 +230,15 @@ describe("Week 1 MatchRoom engine (Issues #19-#22 & R-94..R-98)", () => {
     const heldPhase = await host.col.waitFor("PHASE");
     expect(heldPhase.phase).toBe("COUNTDOWN");
     expect(heldPhase.waitingForAck).toEqual([p2]);
+    expect(heldPhase.ackCount).toBe(1);
+    expect(heldPhase.playerCount).toBe(2);
+    expect(heldPhase.nextRevealAt).toBeNull();
 
     // Guest sends ACK_RULES -> immediately transitions to HIDE
     guest.ws.send(JSON.stringify({ t: "ACK_RULES" }));
     const hidePhase = await host.col.waitFor("PHASE");
     expect(hidePhase.phase).toBe("HIDE");
+    expect(hidePhase.nextRevealAt).toBeNull();
 
     host.col.drain();
     guest.col.drain();
@@ -245,8 +249,10 @@ describe("Week 1 MatchRoom engine (Issues #19-#22 & R-94..R-98)", () => {
     await runDurableObjectAlarm(stub);
     const huntPhase = await host.col.waitFor("PHASE");
     expect(huntPhase.phase).toBe("HUNT");
+    expect(typeof huntPhase.nextRevealAt).toBe("number");
     const hostStateInit = await host.col.waitFor("STATE");
     const guestStateInit = await guest.col.waitFor("STATE");
+    expect(hostStateInit.nextRevealAt).toBe(huntPhase.nextRevealAt);
 
     const finder = hostStateInit.role === "finder" ? host : guest;
     const hider = hostStateInit.role === "hider" ? host : guest;
@@ -345,10 +351,14 @@ describe("Week 1 MatchRoom engine (Issues #19-#22 & R-94..R-98)", () => {
     host.ws.send(JSON.stringify({ t: "HOST_CTRL", action: "pause" }));
     const paused = await guest.col.waitFor("PHASE");
     expect(paused.phase).toBe("PAUSED");
+    expect(paused.by).toBe("Host");
+    expect(paused.reason).toBe("HOST_PAUSED");
+    expect(typeof paused.pausedAt).toBe("number");
 
     host.ws.send(JSON.stringify({ t: "HOST_CTRL", action: "resume" }));
     const resumed = await guest.col.waitFor("PHASE");
     expect(resumed.phase).toBe("HUNT");
+    await guest.col.waitFor("STATE");
 
     host.ws.send(JSON.stringify({ t: "HOST_CTRL", action: "end" }));
     const matchEnd = await host.col.waitFor("MATCH_END");
@@ -435,6 +445,8 @@ describe("Week 1 MatchRoom engine (Issues #19-#22 & R-94..R-98)", () => {
     const syncPhase = await reconnected.col.waitFor("PHASE");
     const syncState = await reconnected.col.waitFor("STATE");
     expect(syncPhase.phase).toBe("HUNT");
+    expect(syncPhase.nextRevealAt).toBeNull();
+    expect(syncState.nextRevealAt).toBeNull();
     expect(syncState.alive).toBe(true);
 
     // Host kicks reconnected guest -> 4005 KICKED
@@ -447,5 +459,170 @@ describe("Week 1 MatchRoom engine (Issues #19-#22 & R-94..R-98)", () => {
     expect(await closePromise).toBe(CLOSE_CODES.KICKED);
 
     host.ws.close(1000, "done");
+  });
+
+  it("CHANGE-003: tracks live ackCount/playerCount in COUNTDOWN, enforces null nextRevealAt outside hide_seek HUNT/OVERTIME, and shifts timers on PAUSE/RESUME", async () => {
+    const createRes = await SELF.fetch("https://example.com/api/rooms", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: "hide_seek",
+        mapId: "campus-stub-v0",
+        hideSec: 10,
+        huntSec: 120,
+        revealEverySec: 20,
+        testMatch: true,
+      }),
+    });
+    const { roomCode } = (await createRes.json()) as { roomCode: string };
+
+    const host = await connectPlayer(roomCode, p1, "Arjun");
+    await host.col.waitFor("LOBBY_STATE");
+    const guest = await connectPlayer(roomCode, p2, "Meera");
+    await guest.col.waitFor("LOBBY_STATE");
+    await host.col.waitFor("LOBBY_STATE");
+
+    // 1. Neither player has acked yet -> COUNTDOWN starts at ackCount=0, playerCount=2, nextRevealAt=null
+    host.col.drain();
+    guest.col.drain();
+    host.ws.send(JSON.stringify({ t: "START_MATCH" }));
+    const cd0 = await host.col.waitFor("PHASE");
+    await guest.col.waitFor("PHASE");
+    expect(cd0.phase).toBe("COUNTDOWN");
+    expect(cd0.ackCount).toBe(0);
+    expect(cd0.playerCount).toBe(2);
+    expect(cd0.nextRevealAt).toBeNull();
+
+    // Host acks while COUNTDOWN timer is still ticking -> ackCount rises to 1
+    host.col.drain();
+    guest.col.drain();
+    host.ws.send(JSON.stringify({ t: "ACK_RULES" }));
+    const cd1 = await guest.col.waitFor("PHASE");
+    await host.col.waitFor("PHASE");
+    expect(cd1.phase).toBe("COUNTDOWN");
+    expect(cd1.ackCount).toBe(1);
+    expect(cd1.playerCount).toBe(2);
+    expect(cd1.nextRevealAt).toBeNull();
+
+    // Guest acks while timer is still ticking -> ackCount rises to 2
+    host.col.drain();
+    guest.col.drain();
+    guest.ws.send(JSON.stringify({ t: "ACK_RULES" }));
+    const cd2 = await host.col.waitFor("PHASE");
+    await guest.col.waitFor("PHASE");
+    expect(cd2.phase).toBe("COUNTDOWN");
+    expect(cd2.ackCount).toBe(2);
+    expect(cd2.playerCount).toBe(2);
+    expect(cd2.nextRevealAt).toBeNull();
+
+    const typedEnv = env as unknown as Env;
+    const stub = typedEnv.MATCH_ROOM.get(typedEnv.MATCH_ROOM.idFromName(roomCode));
+
+    // Advance COUNTDOWN -> HIDE (nextRevealAt must stay null in HIDE)
+    host.col.drain();
+    await runInDurableObject(stub, (instance) => {
+      (instance as unknown as { phaseEndsAtMs: number | null }).phaseEndsAtMs = Date.now() - 10;
+    });
+    await runDurableObjectAlarm(stub);
+    const hidePhase = await host.col.waitFor("PHASE");
+    expect(hidePhase.phase).toBe("HIDE");
+    expect(hidePhase.nextRevealAt).toBeNull();
+    const hideState = await host.col.waitFor("STATE");
+    expect(hideState.nextRevealAt).toBeNull();
+
+    // Advance HIDE -> HUNT (nextRevealAt is non-null in hide_seek HUNT)
+    host.col.drain();
+    await runInDurableObject(stub, (instance) => {
+      (instance as unknown as { phaseEndsAtMs: number | null }).phaseEndsAtMs = Date.now() - 10;
+    });
+    await runDurableObjectAlarm(stub);
+    const huntPhase = await host.col.waitFor("PHASE");
+    expect(huntPhase.phase).toBe("HUNT");
+    expect(typeof huntPhase.nextRevealAt).toBe("number");
+    const huntState = await host.col.waitFor("STATE");
+    expect(huntState.nextRevealAt).toBe(huntPhase.nextRevealAt);
+
+    // Fire 1 bullet in battle zone and start reload so reloadEndsAt is active during PAUSE
+    host.ws.send(
+      JSON.stringify({
+        t: "POS",
+        lat: 26.2735,
+        lng: 73.0085,
+        acc: 5,
+        heading: 90,
+        spd: 0,
+        ts: Date.now(),
+      }),
+    );
+    await new Promise((r) => setTimeout(r, 20));
+    host.col.drain();
+    host.ws.send(
+      JSON.stringify({
+        t: "FIRE",
+        seq: 1,
+        ts: Date.now(),
+        pos: { lat: 26.2735, lng: 73.0085, acc: 5, spd: 0 },
+        heading: 90,
+        claim: { v: 1, ai: "online", hasTarget: false, head: false, conf: 0, bboxH: 0, ageMs: 0 },
+      }),
+    );
+    await host.col.waitFor("HIT_RESULT");
+    await host.col.waitFor("STATE");
+
+    host.ws.send(JSON.stringify({ t: "RELOAD", seq: 2, ts: Date.now() }));
+    const reloadingState = await host.col.waitFor("STATE");
+    expect(reloadingState.weapon.reloading).toBe(true);
+    const reloadBefore = reloadingState.weapon.reloadEndsAt!;
+    const endsBefore = huntPhase.endsAt!;
+    const revealBefore = huntPhase.nextRevealAt!;
+    expect(typeof reloadBefore).toBe("number");
+
+    // 2. Host PAUSE carries {by, reason, pausedAt}; RESUME shifts endsAt, nextRevealAt, reloadEndsAt by exact pause length and sends PHASE + STATE immediately
+    host.col.drain();
+    guest.col.drain();
+    host.ws.send(JSON.stringify({ t: "HOST_CTRL", action: "pause", reason: "WATER_BREAK" }));
+    const pausedPhase = await guest.col.waitFor("PHASE");
+    expect(pausedPhase.phase).toBe("PAUSED");
+    expect(pausedPhase.endsAt).toBeNull();
+    expect(pausedPhase.by).toBe("Arjun");
+    expect(pausedPhase.reason).toBe("WATER_BREAK");
+    expect(typeof pausedPhase.pausedAt).toBe("number");
+
+    await new Promise((r) => setTimeout(r, 120));
+
+    host.col.drain();
+    guest.col.drain();
+    host.ws.send(JSON.stringify({ t: "HOST_CTRL", action: "resume" }));
+    const resumedPhase = await host.col.waitFor("PHASE");
+    const resumedState = await host.col.waitFor("STATE");
+    const exactPauseMs = resumedPhase.serverTs - pausedPhase.pausedAt!;
+    expect(exactPauseMs).toBeGreaterThanOrEqual(100);
+    expect(resumedPhase.phase).toBe("HUNT");
+    expect(resumedPhase.endsAt! - endsBefore).toBe(exactPauseMs);
+    expect(resumedPhase.nextRevealAt! - revealBefore).toBe(exactPauseMs);
+    expect(resumedState.nextRevealAt! - revealBefore).toBe(exactPauseMs);
+    expect(resumedState.weapon.reloading).toBe(true);
+    expect(resumedState.weapon.reloadEndsAt! - reloadBefore).toBe(exactPauseMs);
+
+    // 3. Advance HUNT -> OVERTIME (nextRevealAt non-null) then END (nextRevealAt null)
+    host.col.drain();
+    await runInDurableObject(stub, (instance) => {
+      (instance as unknown as { phaseEndsAtMs: number | null }).phaseEndsAtMs = Date.now() - 10;
+    });
+    await runDurableObjectAlarm(stub);
+    const overtimePhase = await host.col.waitFor("PHASE");
+    expect(overtimePhase.phase).toBe("OVERTIME");
+    expect(typeof overtimePhase.nextRevealAt).toBe("number");
+    const overtimeState = await host.col.waitFor("STATE");
+    expect(overtimeState.nextRevealAt).toBe(overtimePhase.nextRevealAt);
+
+    host.col.drain();
+    host.ws.send(JSON.stringify({ t: "HOST_CTRL", action: "end" }));
+    const endedPhase = await host.col.waitFor("PHASE");
+    expect(endedPhase.phase).toBe("ENDED");
+    expect(endedPhase.nextRevealAt).toBeNull();
+
+    host.ws.close(1000, "done");
+    guest.ws.close(1000, "done");
   });
 });
