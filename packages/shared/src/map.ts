@@ -332,9 +332,20 @@ const ZONE_PRIORITY: Record<ZoneType, number> = {
   battle: 1,
 };
 
-/** Determine which zone type contains a WGS84 point (null if outside all zones). */
-export function findZoneTypeAt(map: FlattenedMap, point: LatLng): ZoneType | null {
+/** Determine which zone type contains a WGS84 point (null if outside all zones, or "restricted" when outside a non-classic scope polygon per R-64). */
+export function findZoneTypeAt(
+  map: FlattenedMap,
+  point: LatLng,
+  scopeId?: string,
+): ZoneType | null {
   const local = toLocalMeters(map.origin, point);
+  if (scopeId && scopeId !== "classic") {
+    const normalizedId = scopeId.startsWith("small:") ? scopeId.slice("small:".length) : scopeId;
+    const scope = map.scopes.find((s) => s.id === normalizedId);
+    if (scope && scope.outerRing.length >= 3 && !pointInPolygonM(local, scope.outerRing)) {
+      return "restricted";
+    }
+  }
   let matched: ZoneType | null = null;
   let bestPriority = 0;
 
