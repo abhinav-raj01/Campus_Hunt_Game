@@ -625,4 +625,150 @@ describe("Week 1 MatchRoom engine (Issues #19-#22 & R-94..R-98)", () => {
     host.ws.close(1000, "done");
     guest.ws.close(1000, "done");
   });
+
+  it("enforces R-S2 restricted warnings/damage in HIDE, small_core shrink init, and 12-player hide_seek capacity on pilot-v0", async () => {
+    // 1. Small Area scope (small_core on campus-v1): shrinkCircle initialized & outside-scope = restricted (R-63, R-64)
+    const smallRes = await SELF.fetch("https://example.com/api/rooms", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: "hide_seek",
+        scope: "small_core",
+        mapId: "campus-v1",
+        hideSec: 10,
+        huntSec: 120,
+        revealEverySec: 20,
+        testMatch: true,
+      }),
+    });
+    expect(smallRes.status).toBe(201);
+    const { roomCode: smallCode } = (await smallRes.json()) as { roomCode: string };
+    const sp1 = await connectPlayer(smallCode, p1, "SmallHost");
+    const sp2 = await connectPlayer(smallCode, p2, "SmallGuest");
+    sp1.ws.send(JSON.stringify({ t: "ACK_RULES" }));
+    sp2.ws.send(JSON.stringify({ t: "ACK_RULES" }));
+    sp1.ws.send(JSON.stringify({ t: "START_MATCH" }));
+    await sp1.col.waitFor("PHASE");
+
+    const typedEnv = env as unknown as Env;
+    const smallStub = typedEnv.MATCH_ROOM.get(typedEnv.MATCH_ROOM.idFromName(smallCode));
+    await runInDurableObject(smallStub, (instance) => {
+      (instance as unknown as { phaseEndsAtMs: number | null }).phaseEndsAtMs = Date.now() - 10;
+    });
+    await runDurableObjectAlarm(smallStub);
+    const hidePhaseSmall = await sp1.col.waitFor("PHASE");
+    expect(hidePhaseSmall.phase).toBe("HIDE");
+
+    // During HIDE, move Finder/Hider to campus-v1 restricted zone (NH-62): BOTH trigger restricted penalty!
+    sp1.col.drain();
+    sp2.col.drain();
+    const nhRestricted = {
+      lat: 26.1524,
+      lng: 73.04885,
+      acc: 5,
+      heading: 0,
+      spd: 1.0,
+      ts: Date.now(),
+    };
+    sp1.ws.send(JSON.stringify({ t: "POS", ...nhRestricted }));
+    sp2.ws.send(JSON.stringify({ t: "POS", ...nhRestricted }));
+    await new Promise((r) => setTimeout(r, 20));
+    await runDurableObjectAlarm(smallStub);
+
+    const warn1 = await sp1.col.waitFor("ZONE_WARN");
+    const warn2 = await sp2.col.waitFor("ZONE_WARN");
+    expect(warn1.zoneType).toBe("restricted");
+    expect(warn2.zoneType).toBe("restricted");
+    const st1 = await sp1.col.waitFor("STATE");
+    expect(st1.shrinkCircle?.radiusM).toBe(90);
+    expect(st1.zoneFlags.currentZoneType).toBe("restricted");
+    expect(st1.zoneFlags.inGrace).toBe(true);
+
+    sp1.ws.close(1000, "done");
+    sp2.ws.close(1000, "done");
+
+    // 2. Full 12-player flagship hide_seek (4 Finders vs 8 Hiders on pilot-v0)
+    const fullRes = await SELF.fetch("https://example.com/api/rooms", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: "hide_seek",
+        scope: "classic",
+        mapId: "pilot-v0",
+      }),
+    });
+    expect(fullRes.status).toBe(201);
+    const { roomCode: fullCode } = (await fullRes.json()) as { roomCode: string };
+
+    const players12 = await Promise.all(
+      Array.from({ length: 12 }, (_, idx) => {
+        const id = `90000000-0000-4000-8000-${String(idx + 1).padStart(12, "0")}`;
+        return connectPlayer(fullCode, id, `Player-${idx + 1}`);
+      }),
+    );
+    for (const c of players12) {
+      c.ws.send(JSON.stringify({ t: "ACK_RULES" }));
+      c.col.drain();
+    }
+    await new Promise((r) => setTimeout(r, 30));
+    for (const c of players12) c.col.drain();
+
+    // Starts without testMatch since 12 >= minPlayers (4)
+    players12[0]!.ws.send(JSON.stringify({ t: "START_MATCH" }));
+    const fullCd = await players12[0]!.col.waitFor("PHASE");
+    expect(fullCd.phase).toBe("COUNTDOWN");
+    expect(fullCd.ackCount).toBe(12);
+    expect(fullCd.playerCount).toBe(12);
+
+    const fullStub = typedEnv.MATCH_ROOM.get(typedEnv.MATCH_ROOM.idFromName(fullCode));
+    await runInDurableObject(fullStub, (instance) => {
+      (instance as unknown as { phaseEndsAtMs: number | null }).phaseEndsAtMs = Date.now() - 10;
+    });
+    await runDurableObjectAlarm(fullStub); // -> HIDE
+    expect((await players12[0]!.col.waitFor("PHASE")).phase).toBe("HIDE");
+
+    await runInDurableObject(fullStub, (instance) => {
+      (instance as unknown as { phaseEndsAtMs: number | null }).phaseEndsAtMs = Date.now() - 10;
+    });
+    await runDurableObjectAlarm(fullStub); // -> HUNT
+    expect((await players12[0]!.col.waitFor("PHASE")).phase).toBe("HUNT");
+
+    const roles = await Promise.all(players12.map((c) => c.col.waitFor("STATE")));
+    expect(roles.filter((s) => s.role === "finder").length).toBe(4);
+    expect(roles.filter((s) => s.role === "hider").length).toBe(8);
+
+    // Move all 12 into pilot-v0 battle zone -> trigger reveal -> Finder sees 8 Hider pings
+    for (let i = 0; i < players12.length; i++) {
+      players12[i]!.ws.send(
+        JSON.stringify({
+          t: "POS",
+          lat: 26.148221,
+          lng: 73.046267,
+          acc: 5,
+          heading: i * 30,
+          spd: 1.0,
+          ts: Date.now(),
+        }),
+      );
+    }
+    await new Promise((r) => setTimeout(r, 30));
+    const finderClient = players12[roles.findIndex((s) => s.role === "finder")]!;
+    finderClient.col.drain();
+    await runInDurableObject(fullStub, (instance) => {
+      (instance as unknown as { nextRevealAtMs: number | null }).nextRevealAtMs = Date.now() - 10;
+    });
+    await runDurableObjectAlarm(fullStub);
+    const fullReveal = await finderClient.col.waitFor("REVEAL");
+    expect(fullReveal.circles.length).toBe(8);
+
+    players12[0]!.col.drain();
+    players12[0]!.ws.send(JSON.stringify({ t: "HOST_CTRL", action: "end" }));
+    const fullEnd = await players12[0]!.col.waitFor("MATCH_END");
+    expect(fullEnd.testMatch).toBe(false);
+    expect(fullEnd.stats.length).toBe(12);
+
+    for (const c of players12) {
+      c.ws.close(1000, "done");
+    }
+  });
 });

@@ -1,28 +1,47 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   BALANCE,
   PROTOCOL_VERSION,
   STUB_MAP,
   flattenCampusMap,
   parseServerMessage,
+  type CampusMapGeoJson,
   type ClientMessage,
   type GameMode,
 } from "@campus/shared";
 import { MapGraphWalker } from "./graphWalker.js";
 
+export type BotMapId = "campus-stub-v0" | "pilot-v0" | "campus-v1";
+
 export interface BotCliOptions {
   players: number;
   baseUrl: string;
   mode: GameMode;
+  mapId: BotMapId;
   durationSec: number;
   testMatch: boolean;
+  fire: boolean;
+}
+
+export function loadBotMap(mapId: BotMapId): CampusMapGeoJson {
+  if (mapId === "campus-stub-v0") {
+    return STUB_MAP;
+  }
+  const here = dirname(fileURLToPath(import.meta.url));
+  const mapPath = resolve(here, `../../maps/${mapId}.geojson`);
+  return JSON.parse(readFileSync(mapPath, "utf8")) as CampusMapGeoJson;
 }
 
 export function parseBotCliArgs(argv: readonly string[]): BotCliOptions {
   let players = 8;
   let baseUrl = "http://127.0.0.1:8787";
   let mode: GameMode = "hide_seek";
+  let mapId: BotMapId = "campus-stub-v0";
   let durationSec = 20;
   let testMatch = true;
+  let fire = false;
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -40,15 +59,24 @@ export function parseBotCliArgs(argv: readonly string[]): BotCliOptions {
     ) {
       mode = next;
       i += 1;
+    } else if (
+      arg === "--map" &&
+      next &&
+      (next === "campus-stub-v0" || next === "pilot-v0" || next === "campus-v1")
+    ) {
+      mapId = next;
+      i += 1;
     } else if (arg === "--duration" && next) {
       durationSec = Math.max(5, Number(next));
       i += 1;
     } else if (arg === "--no-test-match") {
       testMatch = false;
+    } else if (arg === "--fire") {
+      fire = true;
     }
   }
 
-  return { players, baseUrl, mode, durationSec, testMatch };
+  return { players, baseUrl, mode, mapId, durationSec, testMatch, fire };
 }
 
 function makeUuid(index: number): string {
@@ -56,13 +84,16 @@ function makeUuid(index: number): string {
 }
 
 export async function runBotSimulation(options: BotCliOptions): Promise<void> {
+  const rawMap = loadBotMap(options.mapId);
+  const flatMap = flattenCampusMap(rawMap);
+
   const createRes = await fetch(`${options.baseUrl}/api/rooms`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       mode: options.mode,
       scope: "classic",
-      mapId: STUB_MAP.meta.id,
+      mapId: options.mapId,
       testMatch: options.testMatch,
     }),
   });
@@ -71,9 +102,10 @@ export async function runBotSimulation(options: BotCliOptions): Promise<void> {
   }
   const { roomCode } = (await createRes.json()) as { roomCode: string };
   const wsUrl = `${options.baseUrl.replace(/^http/, "ws")}/api/rooms/${roomCode}/ws`;
-  const flatMap = flattenCampusMap(STUB_MAP);
 
-  console.log(`[bots] Created room ${roomCode} (${options.players} bots, mode=${options.mode})`);
+  console.log(
+    `[bots] Created room ${roomCode} (${options.players} bots, mode=${options.mode}, map=${options.mapId})`,
+  );
 
   let hostStarted = false;
   let lastPhase = "LOBBY";
@@ -85,7 +117,10 @@ export async function runBotSimulation(options: BotCliOptions): Promise<void> {
       const walker = new MapGraphWalker(flatMap, idx);
       let posRateMs = BALANCE.network.posRateIdleMs;
       let lastPosSent = 0;
+      let lastFireSent = 0;
+      let fireSeq = 0;
       let pingId = 0;
+      let lastSample = walker.step(0, 0);
 
       return new Promise<{
         ws: WebSocket;
@@ -124,8 +159,37 @@ export async function runBotSimulation(options: BotCliOptions): Promise<void> {
               tick: (now: number) => {
                 if (now - lastPosSent >= posRateMs) {
                   lastPosSent = now;
-                  const sample = walker.step(posRateMs / 1000);
-                  send({ t: "POS", ...sample, ts: now });
+                  lastSample = walker.step(posRateMs / 1000);
+                  send({ t: "POS", ...lastSample, ts: now });
+                }
+                if (
+                  options.fire &&
+                  (lastPhase === "HUNT" || lastPhase === "OVERTIME") &&
+                  now - lastFireSent >= 1500
+                ) {
+                  lastFireSent = now;
+                  fireSeq += 1;
+                  send({
+                    t: "FIRE",
+                    seq: fireSeq,
+                    ts: now,
+                    pos: {
+                      lat: lastSample.lat,
+                      lng: lastSample.lng,
+                      acc: lastSample.acc,
+                      spd: Math.min(lastSample.spd, BALANCE.safety.fireDisabledAboveMps - 0.1),
+                    },
+                    heading: lastSample.heading,
+                    claim: {
+                      v: 1,
+                      ai: "online",
+                      hasTarget: false,
+                      head: false,
+                      conf: 0,
+                      bboxH: 0,
+                      ageMs: 0,
+                    },
+                  });
                 }
                 if (pingId === 0 || now % BALANCE.network.pingIntervalMs < 500) {
                   pingId += 1;

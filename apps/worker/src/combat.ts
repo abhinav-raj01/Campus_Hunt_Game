@@ -155,7 +155,7 @@ export function resolveFire(params: {
   if (phase !== "HUNT" && phase !== "OVERTIME") {
     return rejectResult(msg.seq, mode, "WRONG_PHASE");
   }
-  const shooterZone = findZoneTypeAt(map, msg.pos);
+  const shooterZone = findZoneTypeAt(map, msg.pos, config.scope);
   if (shooterZone === "safe" || shooter.zoneType === "safe") {
     return rejectResult(msg.seq, mode, "SAFE_ZONE");
   }
@@ -241,7 +241,7 @@ export function resolveFire(params: {
     if (target.gpsLost || now - target.lastPosServerTs > maxGpsAgeMs) continue;
 
     const targetPos = extrapolateTargetPos(target, map, now);
-    if (findZoneTypeAt(map, targetPos) === "safe") continue;
+    if (findZoneTypeAt(map, targetPos, config.scope) === "safe") continue;
 
     const gpsErr = clamp(Math.max(msg.pos.acc, target.pos.acc), errMin, errMax);
     const dist = haversineDistanceM(msg.pos, targetPos);

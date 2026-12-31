@@ -193,6 +193,41 @@ describe("@campus/shared map hash & geometry", () => {
     // Point inside battle only -> battle
     expect(findZoneTypeAt(flat, { lat: 26.1492, lng: 73.04 })).toBe("battle");
 
+    // R-64: point outside a chosen small_* scope polygon counts as restricted
+    const smallFlat = flattenCampusMap({
+      type: "FeatureCollection",
+      meta: { id: "scope-test", version: "1.0.0", origin: { lat: 26.15, lng: 73.04 } },
+      features: [
+        ...layeredMap.features.slice(0, 1), // broad battle polygon [73.039..73.041, 26.149..26.151]
+        {
+          type: "Feature",
+          properties: {
+            layer: "scopes",
+            id: "small_core",
+            name: "Core",
+            center: [73.04, 26.15],
+            startRadiusM: 40,
+          },
+          geometry: {
+            type: "Polygon",
+            coordinates: [
+              [
+                [73.0397, 26.1497],
+                [73.0403, 26.1497],
+                [73.0403, 26.1503],
+                [73.0397, 26.1503],
+                [73.0397, 26.1497],
+              ],
+            ],
+          },
+        },
+      ],
+    });
+    expect(findZoneTypeAt(smallFlat, { lat: 26.15, lng: 73.04 }, "small_core")).toBe("battle");
+    expect(findZoneTypeAt(smallFlat, { lat: 26.1492, lng: 73.04 }, "small_core")).toBe(
+      "restricted",
+    );
+
     // R-65: solid wall blocks identically in both directions
     const flatStub = flattenCampusMap(STUB_MAP);
     const pA = { lat: 26.2731, lng: 73.00905 };

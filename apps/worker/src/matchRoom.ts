@@ -855,7 +855,7 @@ export class MatchRoom extends DurableObject<Env> {
       p.lastPosServerTs = now;
       p.prevPos = null;
       p.prevPosServerTs = null;
-      p.zoneType = map ? findZoneTypeAt(map.flat, p.pos) : null;
+      p.zoneType = map ? findZoneTypeAt(map.flat, p.pos, config.scope) : null;
       p.gpsLost = false;
     });
 
@@ -877,18 +877,22 @@ export class MatchRoom extends DurableObject<Env> {
       }
     }
 
-    if (config.scope.startsWith("small:") && map) {
-      const scopeId = config.scope.slice("small:".length);
-      const scope = map.flat.scopes.find((s) => s.id === scopeId) ?? map.flat.scopes[0];
-      if (scope) {
-        this.shrink = {
-          centerLat: scope.center.lat,
-          centerLng: scope.center.lng,
-          radiusM: scope.startRadiusM,
-          nextShrinkAt: now + BALANCE.zones.shrink.intervalSec * 1000,
-          warned: false,
-        };
-      }
+    const normalizedScopeId = config.scope.startsWith("small:")
+      ? config.scope.slice("small:".length)
+      : config.scope;
+    const smallScope =
+      normalizedScopeId !== "classic" && map
+        ? (map.flat.scopes.find((s) => s.id === normalizedScopeId && s.id !== "classic") ??
+          map.flat.scopes.find((s) => s.id !== "classic"))
+        : undefined;
+    if (smallScope) {
+      this.shrink = {
+        centerLat: smallScope.center.lat,
+        centerLng: smallScope.center.lng,
+        radiusM: smallScope.startRadiusM,
+        nextShrinkAt: now + BALANCE.zones.shrink.intervalSec * 1000,
+        warned: false,
+      };
     } else {
       this.shrink = null;
     }
@@ -1125,7 +1129,7 @@ export class MatchRoom extends DurableObject<Env> {
     }
 
     if (this.loadedMap) {
-      player.zoneType = findZoneTypeAt(this.loadedMap.flat, player.pos);
+      player.zoneType = findZoneTypeAt(this.loadedMap.flat, player.pos, this.config?.scope);
     }
     player.posRateMs = this.computeAdaptivePosRateMs(player);
   }
@@ -1789,25 +1793,11 @@ export class MatchRoom extends DurableObject<Env> {
 
       p.posRateMs = this.computeAdaptivePosRateMs(p);
 
-      // Zone rules (R-60..R-63)
+      // Zone rules (R-60..R-64, R-S2)
       if (!p.pos || !map) continue;
-      p.zoneType = findZoneTypeAt(map.flat, p.pos);
+      p.zoneType = findZoneTypeAt(map.flat, p.pos, this.config?.scope);
 
-      if (this.phase === "HIDE" && this.config?.mode === "hide_seek" && p.role === "finder") {
-        if (p.zoneType !== "start") {
-          this.applyGraceDamage(
-            p,
-            "start",
-            BALANCE.zones.startZoneExitDuringHide.graceSec,
-            BALANCE.zones.startZoneExitDuringHide.damagePerSec,
-            BALANCE.zones.startZoneExitDuringHide.hpFloor,
-            now,
-          );
-        } else {
-          p.zoneGraceType = null;
-          p.zoneGraceEndsAt = null;
-        }
-      } else if (this.phase === "HUNT" || this.phase === "OVERTIME") {
+      if (this.phase === "HIDE" || this.phase === "HUNT" || this.phase === "OVERTIME") {
         if (p.zoneType === "restricted" || p.zoneType === null) {
           this.applyGraceDamage(
             p,
@@ -1815,6 +1805,20 @@ export class MatchRoom extends DurableObject<Env> {
             BALANCE.zones.restricted.graceSec,
             BALANCE.zones.restricted.damagePerSec,
             0,
+            now,
+          );
+        } else if (
+          this.phase === "HIDE" &&
+          this.config?.mode === "hide_seek" &&
+          p.role === "finder" &&
+          p.zoneType !== "start"
+        ) {
+          this.applyGraceDamage(
+            p,
+            "start",
+            BALANCE.zones.startZoneExitDuringHide.graceSec,
+            BALANCE.zones.startZoneExitDuringHide.damagePerSec,
+            BALANCE.zones.startZoneExitDuringHide.hpFloor,
             now,
           );
         } else {
