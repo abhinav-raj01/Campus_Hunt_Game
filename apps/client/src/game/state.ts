@@ -56,6 +56,7 @@ export const detStatus = signal<"loading" | "ready" | "error" | "demo">("loading
 export const detMode = signal<"worker" | "main" | "demo" | "-">("-");
 export const lock = signal<LockState>(NO_LOCK);
 export const scoped = signal(false);
+export const scopeT = signal(0);
 
 export const hp = signal<number>(PLAYER.maxHp);
 export const alive = computed(() => hp.value > 0);
@@ -94,11 +95,13 @@ effect(() => {
 export function toggleScope() {
   if (!scoped.value && speed.value > PLAYER.scopeLockMps)
     return say("Stop moving to use the scope");
+  if (!scoped.value && reload.value) return;
   scoped.value = !scoped.value;
 }
 
 // UI event signals (each carries an id so animations restart)
 export const flashN = signal(0);
+export const weaponReload = signal<{ id: number; ms: number } | null>(null);
 export const toast = signal<{ id: number; text: string } | null>(null);
 export const hitMarker = signal<{ id: number; kill: boolean; dmg: number; head: boolean } | null>(
   null,
@@ -145,6 +148,14 @@ const setGun = (i: number, f: (g: Gun) => Gun) =>
 let transport: Transport | null = null;
 let hasServerScore = false;
 let reschedulePos: (() => void) | null = null;
+let clockOffsetMs = 0;
+let hasClockOffset = false;
+let serverSawReloading = false;
+
+/** Estimated server epoch ms using PONG clock sync when available. */
+export function serverNow(fallbackMs = Date.now()): number {
+  return hasClockOffset ? Date.now() + clockOffsetMs : fallbackMs;
+}
 
 function sendClientStatus() {
   if (detStatus.value !== "ready" && detStatus.value !== "error") return;
@@ -160,11 +171,18 @@ function sendClientStatus() {
  */
 export function connect(name: string) {
   hasServerScore = false;
+  clockOffsetMs = 0;
+  hasClockOffset = false;
+  serverSawReloading = false;
   const room = new URLSearchParams(location.search).get("room");
   transport = room
     ? new WsTransport(roomWsUrl(room), room.toUpperCase(), name, {
         onState: (s) => (conn.value = s),
         onJoin: () => sendClientStatus(),
+        onPong: (_rtt, offset) => {
+          clockOffsetMs = offset;
+          hasClockOffset = true;
+        },
       })
     : new MockTransport({
         origin: () => origin.value,
@@ -277,11 +295,29 @@ export function applyGame(m: GameEvent) {
         switching.value = true;
         window.setTimeout(() => (switching.value = false), swapLeft);
       }
-      if (m.weapon.reloading && !reload.value)
-        reload.value = {
-          until: Date.now() + WEAPONS[m.weapon.id].reloadMs,
-          total: WEAPONS[m.weapon.id].reloadMs,
-        };
+      const srvNow = serverNow(m.serverTs);
+      if (m.weapon.reloading) {
+        serverSawReloading = true;
+        const w = WEAPONS[m.weapon.id];
+        const rawMs = m.weapon.reloadEndsAt != null ? m.weapon.reloadEndsAt - srvNow : w.reloadMs;
+        if (rawMs > 0) {
+          const ms = Math.round(rawMs);
+          if (!reload.value) {
+            scoped.value = false;
+            reload.value = { until: Date.now() + ms, total: Math.max(w.reloadMs, ms) };
+            weaponReload.value = { id: ++uid, ms };
+            clearTimeout(reloadTimer);
+            reloadTimer = setTimeout(() => {
+              reload.value = null;
+              weaponReload.value = null;
+            }, ms);
+          } else if (m.weapon.reloadEndsAt != null) {
+            reload.value = { until: Date.now() + ms, total: Math.max(reload.value.total, ms) };
+          }
+        }
+      } else if (reload.value && serverSawReloading) {
+        cancelReload();
+      }
       break;
     }
     case "REVEAL":
@@ -307,6 +343,8 @@ export function applyGame(m: GameEvent) {
     case "ELIMINATED":
       if (m.victimId === myId) {
         hp.value = 0;
+        scoped.value = false;
+        cancelReload();
         cancelHeal();
         eliminated.value = { killerName: m.killerName, reason: m.reason, respawnAt: m.respawnAt };
       }
@@ -369,10 +407,13 @@ export function fire() {
   );
 }
 
-let reloadTimer = 0;
+let reloadTimer: ReturnType<typeof setTimeout> | undefined;
 export function cancelReload() {
   clearTimeout(reloadTimer);
+  reloadTimer = undefined;
   reload.value = null;
+  weaponReload.value = null;
+  serverSawReloading = false;
 }
 export function startReload() {
   const g = gun.value,
@@ -380,15 +421,20 @@ export function startReload() {
   if (reload.value || !alive.value || g.mag >= w.mag) return;
   if (g.reserve <= 0) return say("No spare ammo");
   const i = slot.value;
+  scoped.value = false;
+  serverSawReloading = false;
   reload.value = { until: Date.now() + w.reloadMs, total: w.reloadMs };
+  weaponReload.value = { id: ++uid, ms: w.reloadMs };
   transport?.send({ t: "RELOAD", seq: ++reloadSeq, ts: Date.now() });
   sfx.reload();
-  reloadTimer = window.setTimeout(() => {
+  clearTimeout(reloadTimer);
+  reloadTimer = setTimeout(() => {
     setGun(i, (x) => {
       const take = Math.min(w.mag - x.mag, x.reserve);
       return { ...x, mag: x.mag + take, reserve: x.reserve - take };
     });
     reload.value = null;
+    weaponReload.value = null;
   }, w.reloadMs);
 }
 
@@ -491,6 +537,7 @@ export function respawn() {
     mag: WEAPONS[id].mag,
     reserve: reserveFor(role.value, id),
   }));
+  scoped.value = false;
   cancelReload();
   cancelHeal();
   eliminated.value = null;

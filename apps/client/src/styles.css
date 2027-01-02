@@ -88,20 +88,19 @@ b {
   inset: 0;
   background: linear-gradient(#5e88a8 0 48%, #476a55 48% 52%, #2f4a3c 52%, #1e3228);
 }
+.weapon-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
 
 /* ---------- HUD (844 x 390 stage, scaled with one transform) ---------- */
 .hud-a > *,
 .ring > *,
-.gun-pos > *,
 .fire-wrap > * {
   position: absolute;
-}
-.gun-pos {
-  pointer-events: none;
-  transform-origin: 50% 100%;
-}
-.gun-pos .fl {
-  opacity: 0;
 }
 .feed {
   font:
@@ -204,11 +203,6 @@ b {
 }
 .overlays > * {
   position: absolute;
-}
-.flash {
-  inset: 0;
-  background: rgba(255, 255, 255, 0.45);
-  animation: out 0.15s ease-out forwards;
 }
 .vignette {
   inset: 0;

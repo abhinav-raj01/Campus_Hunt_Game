@@ -3,6 +3,7 @@ import { keepFullscreen, startDemoSensors, startSensors } from "./sensors";
 import { CameraView } from "./ui/CameraView";
 import { Hud } from "./ui/Hud";
 import { Overlays } from "./ui/Overlays";
+import { WeaponViewLayer } from "./ui/WeaponViewLayer";
 import { EchoPage } from "./ui/EchoPage";
 import { StartGate } from "./ui/StartGate";
 
@@ -22,6 +23,7 @@ export function App() {
   return (
     <div class="stage">
       <CameraView />
+      <WeaponViewLayer />
       <Hud />
       <Overlays />
       <div class="rotate" role="alert">

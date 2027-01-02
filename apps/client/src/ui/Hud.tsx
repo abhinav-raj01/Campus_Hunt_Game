@@ -1,17 +1,15 @@
-import { signal } from "@preact/signals";
+import { effect, signal } from "@preact/signals";
 import { useEffect, useRef } from "preact/hooks";
-import gunUrl from "../assets/gun-rifle.svg";
 import { PLAYER, REVEAL } from "../game/balance";
 import {
   aimedTeammate,
-  flashN,
-  gun,
   hp,
   kills,
   lastFeed,
   lock,
   phaseInfo,
   revealBase,
+  scopeT,
   spotted,
   team,
 } from "../game/state";
@@ -37,7 +35,7 @@ const MIN_W = 700; // narrowest screen the side clusters fit on without touching
  * behind it, and the screen centre (reticle) is the camera centre, so the lock test still lines up.
  */
 export function Hud() {
-  const root = useRef<HTMLDivElement>(null);
+  const retRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const fit = () => {
@@ -59,17 +57,15 @@ export function Hud() {
     };
   }, []);
 
-  // ~160 ms recoil + muzzle flash on every shot (R-H4): toggle the "go" class
-  const shots = flashN.value;
-  useEffect(() => {
-    const s = root.current;
-    if (!s || !shots) return;
-    s.classList.remove("go");
-    void s.offsetWidth;
-    s.classList.add("go");
-    const t = window.setTimeout(() => s.classList.remove("go"), 170);
-    return () => clearTimeout(t);
-  }, [shots]);
+  // Fade the HUD reticle as scope-in progresses so the optic's baked reticle takes over.
+  useEffect(
+    () =>
+      effect(() => {
+        const el = retRef.current;
+        if (el) el.style.opacity = String(Math.max(0, 1 - scopeT.value * 2.2));
+      }),
+    [],
+  );
 
   void tick.value;
   const now = Date.now(),
@@ -97,34 +93,13 @@ export function Hud() {
       .slice(0, 3)
       .map((m) => ({ ch: m.name.charAt(0).toUpperCase(), hp: m.alive ? m.hp / PLAYER.maxHp : 0 })),
   ];
-  const sidearm = gun.value.id === "sidearm";
-
   return (
     <div class="hud">
-      <div class="hud-in" ref={root}>
-        {/* held weapon, behind the controls. Sidearm art is TODO (Account A): the rifle is shown smaller. */}
-        <Anchor h="c" v="b" y={-12} w={300} hgt={150}>
-          <div
-            class="gun-pos"
-            style={`left:0;top:0;width:300px;height:150px;transform:${sidearm ? "translateY(26px) scale(.72)" : "none"}`}
-            aria-hidden="true"
-          >
-            <img class="rc" src={gunUrl} width="300" height="150" alt="" />
-            <svg
-              class="fl"
-              width="60"
-              height="60"
-              viewBox="-30 -30 60 60"
-              style="left:120px;top:-26px"
-            >
-              <path d="M0-28L5-6L28 0L5 6L0 28L-5 6L-28 0L-5-6Z" fill="#FFE9A8" />
-              <circle r="6" fill="#fff" />
-            </svg>
-          </div>
-        </Anchor>
-
+      <div class="hud-in">
         <Anchor h="c" v="m" w={240} hgt={240}>
-          <Reticle state={rState} label={label} dist={L.locked ? L.distM : null} />
+          <div ref={retRef} style="position:absolute;inset:0;pointer-events:none">
+            <Reticle state={rState} label={label} dist={L.locked ? L.distM : null} />
+          </div>
         </Anchor>
 
         <Anchor h="l" x={18} y={14} w={154} hgt={46}>

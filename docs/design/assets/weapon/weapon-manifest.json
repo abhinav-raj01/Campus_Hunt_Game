@@ -1,5 +1,5 @@
 {
- "version": "1.0.0",
+ "version": "1.1.0",
  "note": "Weapon art for the rifle. Canvas = the 2688x1512 (16:9) frame the art was drawn in. s = screenHeight/1512 * k.",
  "canvas": [
   2688,
@@ -20,11 +20,13 @@
   "k": 0.9,
   "dxFracH": 0.1667,
   "dyFracH": 0.0556,
-  "placement": "left = W/2 + (bbox.x0-1344)*s + dx ; top = H + (bbox.y0-1512)*s + dy ; width=(bbox.x1-bbox.x0)*s ; dx=dxFracH*H ; dy=dyFracH*H",
+  "placement": "computed by weapon-view.js so that the barrel axis passes through the screen centre (crosshair); dx,dy are derived, not fixed",
   "muzzleCanvas": [
-   851,
-   999
-  ]
+   866,
+   832
+  ],
+  "axisDeg": 206,
+  "aimDistFracH": 0.22
  },
  "scope": {
   "file": "rifle-ads.webp",
@@ -44,7 +46,8 @@
    737.3
   ],
   "placement": "place so anchor maps to the screen centre: left = W/2 + (bbox.x0-anchor.x)*s ; top = H/2 + (bbox.y0-anchor.y)*s ; width=(bbox.x1-bbox.x0)*s",
-  "hudReticle": "hide the HUD reticle while scoped; the baked sight reticle is the aim point"
+  "hudReticle": "hide the HUD reticle while scoped; the baked sight reticle is the aim point",
+  "transitionMs": 260
  },
  "reload": {
   "file": "rifle-reload-sheet.webp",
@@ -60,14 +63,13 @@
   "placement": "each frame is the FULL 16:9 canvas: use the hip mapping with the full canvas: left = W/2 - 1344*s + dx ; top = H - 1512*s + dy ; width = 2688*s",
   "durationMs": "reloadMs from balance.json (rifle 2600): frame = floor(progress * frames); progress from server reloadEndsAt",
   "crossfadeMs": 100,
-  "hipHiddenWhilePlaying": true
+  "hipHiddenWhilePlaying": true,
+  "blendFrames": true
  },
  "fire": {
-  "mode": "auto",
-  "flashAnchor": "hip: muzzleCanvas; scope: anchorCanvas (centre of the sight)",
-  "flashMs": 65,
-  "recoilMs": 70,
-  "recoilPxAtH390": 5
+  "flash": "procedural orange/yellow/red sprites (4 variants) along the barrel axis, sparks, smoke, warm glow",
+  "flashMs": 75,
+  "recoil": "continuous kick, decays with 60 ms time constant"
  },
  "known_limits": [
   "reload clip start/end pose differs slightly from the hip still (fade 100 ms hides most of it); regenerate the clip from the hip still as first and last frame for a perfect loop",
