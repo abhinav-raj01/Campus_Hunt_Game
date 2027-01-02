@@ -1,4 +1,4 @@
-# 03 - WebSocket & HTTP Protocol (v0.5)
+# 03 - WebSocket & HTTP Protocol (v0.6)
 
 Owner: Account C. Consumers: A, B, D.
 All JSON payloads are validated with Zod in `packages/shared` (`@campus/shared`).
@@ -11,6 +11,8 @@ All timestamps (`serverTs`, `clientTs`, `ts`) are epoch milliseconds.
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/health` | Health check (`{ ok, service, protocolVersion, serverTs }`) |
+| `GET` | `/api/maps/pilot-v0` | Serve `pilot-v0` GeoJSON publicly (`ETag: "<meta.hash>"`, `If-None-Match` -> `304`, `Cache-Control: public, max-age=300`). Returns `404` for every other `mapId` (private/draft maps such as `campus-v1` load inside active rooms only). |
+| `GET` | `/api/leaderboard` | Read-only public leaderboard from Supabase (`{ entries: [{ displayName, kills, deaths, matches, accuracy }], cachedAt }`, excludes test matches and positions, cached `60 s`, IP rate-limited `20 req / 60 s`). |
 | `POST` | `/api/rooms` | Create a match room (optional `{ mode, scope, mapId, testMatch, allowManualAim, hideSec, huntSec, durationSec, revealEverySec }`; defaults `mode: "hide_seek"`, `scope: "classic"`, `mapId: "pilot-v0"`); returns `{ roomCode, expiresAt, mapHash, config }` (6 chars, alphabet `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`, TTL `balance.match.roomTtlHours` = 3 h) |
 | `GET` | `/api/rooms/:code/ws` | Upgrade to WebSocket routed to `MatchRoom` Durable Object (`:code` uppercased; Week 0 uses `ECHO00`) |
 
@@ -20,6 +22,7 @@ When an `Origin` header is present on HTTP `/api/*` or WebSocket upgrade request
 - `https://*.trycloudflare.com` (`cloudflared` tunnel)
 - `https://*.pages.dev` (Cloudflare Pages prod & preview deployments)
 - Any explicit origin listed in `ALLOWED_ORIGINS` (comma-separated Wrangler variable)
+- **`GET /api/leaderboard` exception:** allows **only** deployed hosted game origins (`https://*.pages.dev` or explicit `https://` origins in `LEADERBOARD_ALLOWED_ORIGINS` / `ALLOWED_ORIGINS`), rejecting localhost dev origins and tunnels with `403`.
 
 Disallowed origins receive `403`. Non-browser clients without an `Origin` header (e.g., `wscat`, bots) are allowed.
 
@@ -162,7 +165,7 @@ Disallowed origins receive `403`. Non-browser clients without an `Origin` header
   - `HIT_RESULT`: `{ t: "HIT_RESULT", seq, outcome: "hit"|"miss"|"rejected", mode: "ai"|"manual", reason?, dmg, head, kill, targetId? }` (`reason` required when `"rejected"`, e.g. `"DEAD"`, `"PAUSED"`, `"WRONG_PHASE"`, `"SAFE_ZONE"`, `"BAD_SEQ"`, `"SAFETY_LOCK"`, `"SWAPPING"`, `"RELOADING"`, `"NO_AMMO"`, `"FIRE_RATE"`, `"MANUAL_AIM_DISABLED"`)
   - `DAMAGE`: `{ t: "DAMAGE", dmg, hp, shooterBearing, shooterName }`
   - `KILL_FEED`: `{ t: "KILL_FEED", victimId, victimName, killerId, killerName, weapon, head, ts }`
-  - `ELIMINATED`: `{ t: "ELIMINATED", victimId, killerName, reason: "SHOT"|"OUT_OF_BOUNDS"|"DISCONNECT"|"KICKED", respawnAt }`
+  - `ELIMINATED`: `{ t: "ELIMINATED", victimId, killerName, reason: "SHOT"|"OUT_OF_BOUNDS"|"DISCONNECT"|"KICKED", respawnAt, weapon?, head?, distanceM? }` (`weapon`, `head`, `distanceM` optional; populated on `"SHOT"` kills)
   - `ITEM_RECEIVED`: `{ t: "ITEM_RECEIVED", item: "health_kit"|"ammo_pack", fromPlayerId, fromName }`
   - `MATCH_END`: `{ t: "MATCH_END", reason, winner, testMatch, stats: [{ id, name, role, team, kills, deaths, shots, hits, damage, survivedSeconds }], serverTs }`
 
@@ -176,6 +179,7 @@ Disallowed origins receive `403`. Non-browser clients without an `Origin` header
 ---
 
 ## Changelog
+- **v0.6 (Jan 2027):** Added `GET /api/maps/pilot-v0` (`ETag = meta.hash`, `304`, `404` for all other map IDs including private `campus-v1`), `GET /api/leaderboard` (`displayName`, `kills`, `deaths`, `matches`, `accuracy`; `60 s` cache; deployed Pages/game origin only; IP rate-limited `20 / 60 s`), and optional `ELIMINATED.{weapon, head, distanceM}`.
 - **v0.5 (Dec 2026, CHANGE-003):** Added `nextRevealAt` (`number | null`) to `PHASE` and `STATE`, `ackCount`/`playerCount` to `COUNTDOWN` `PHASE` (broadcast live as `ACK_RULES` arrive), `{ by, reason, pausedAt }` metadata on `PAUSED` `PHASE`, and immediate `PHASE` + `STATE` broadcast on `RESUME` with shifted timers (`endsAt`, `nextRevealAt`, `reloadEndsAt`).
 - **v0.4 (Dec 2026, CHANGE-002):** Synced with `01-game-rules.md` / `balance.json` v0.3.0: `POST /api/rooms` defaults `mapId` to `"pilot-v0"`, added `STATE.weapon.fireMode` (`"auto"|"semi"`) and `reloadEndsAt`, optional `FIRE.claim.zoom`, server fire-rate validation with `intervalSlackMs` + `maxShotsPerSecond` (`"FIRE_RATE"` rejection), auto-reload on empty magazine (`fireRules.autoReloadOnEmpty`), and `network.rateLimitMsgPerSec: 30`.
 - **v0.3 (Dec 2026):** Synced with Rules v0.2.1 (`R-94..R-98`): added async Web Crypto `computeMapHash()` spec, `ACK_RULES`, `CLIENT_STATUS`, `READY`, `SET_SETTINGS`, `START_MATCH`, `HOST_CTRL`, `POS`, `LOBBY_STATE`, `PHASE`, `STATE.score` + host-only `aiOffline`/`gpsLost`, `REVEAL`, `ZONE_WARN`, `RELOAD`, `DAMAGE`, `KILL_FEED`, `ELIMINATED`, `PICKUP`, `USE_ITEM`, `ITEM_RECEIVED`, `MATCH_END`, `RoomConfig.testMatch`/`durationSec`, and non-fatal `NOT_ENOUGH_PLAYERS`/`FORBIDDEN`/`INVALID_STATE` errors.

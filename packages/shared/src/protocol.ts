@@ -583,6 +583,9 @@ export const EliminatedMessageSchema = z.object({
   killerName: z.string().min(1).nullable(),
   reason: z.enum(["SHOT", "OUT_OF_BOUNDS", "DISCONNECT", "KICKED"]),
   respawnAt: z.number().finite().nullable(),
+  weapon: WeaponKeySchema.optional(),
+  head: z.boolean().optional(),
+  distanceM: z.number().finite().nonnegative().optional(),
 });
 export type EliminatedMessage = z.infer<typeof EliminatedMessageSchema>;
 

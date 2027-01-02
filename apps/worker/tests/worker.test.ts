@@ -1,7 +1,7 @@
 import { SELF, env, evictDurableObject } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { BALANCE, CLOSE_CODES, PROTOCOL_VERSION, parseServerMessage } from "@campus/shared";
-import { isOriginAllowed } from "../src/cors.js";
+import { isLeaderboardOriginAllowed, isOriginAllowed } from "../src/cors.js";
 import type { Env } from "../src/env.js";
 
 function nextMessage(ws: WebSocket): Promise<{ data: unknown; raw: string }> {
@@ -62,6 +62,17 @@ describe("Origin & CORS allowlist", () => {
     expect(isOriginAllowed("https://evil.pages.dev.attacker.com")).toBe(false);
     expect(isOriginAllowed("http://campus-hunt.pages.dev")).toBe(false);
     expect(isOriginAllowed("not-a-url")).toBe(false);
+  });
+
+  it("restricts leaderboard origins to Pages / explicit HTTPS game domain", () => {
+    const allowed = "http://localhost:5173,https://campus-hunt-game.abhinovraj01.workers.dev";
+    expect(isLeaderboardOriginAllowed("https://campus-hunt.pages.dev", allowed)).toBe(true);
+    expect(
+      isLeaderboardOriginAllowed("https://campus-hunt-game.abhinovraj01.workers.dev", allowed),
+    ).toBe(true);
+    expect(isLeaderboardOriginAllowed("http://localhost:5173", allowed)).toBe(false);
+    expect(isLeaderboardOriginAllowed("https://demo.trycloudflare.com", allowed)).toBe(false);
+    expect(isLeaderboardOriginAllowed("https://evil.com", allowed)).toBe(false);
   });
 });
 
@@ -385,5 +396,37 @@ describe("Worker HTTP & MatchRoom Durable Object", () => {
       expect(join.data.roomCode).toBe("ECHO00");
     }
     ws.close(1000, "done");
+  });
+
+  it("serves GET /api/maps/pilot-v0 with ETag = meta.hash and 304 support, returning 404 for campus-v1 and all others", async () => {
+    const res = await SELF.fetch("https://example.com/api/maps/pilot-v0", {
+      headers: { Origin: "https://campus-hunt.pages.dev" },
+    });
+    expect(res.status).toBe(200);
+    const expectedHash = "a9918a2f35b90e1cd97cd32bc3c4424cf44cee8cc13125e46bca8e48c024b226";
+    expect(res.headers.get("ETag")).toBe(`"${expectedHash}"`);
+    expect(res.headers.get("Access-Control-Expose-Headers")).toContain("ETag");
+    const json = (await res.json()) as { meta: { id: string; hash: string } };
+    expect(json.meta.id).toBe("pilot-v0");
+    expect(json.meta.hash).toBe(expectedHash);
+
+    const notModified = await SELF.fetch("https://example.com/api/maps/pilot-v0", {
+      headers: {
+        Origin: "https://campus-hunt.pages.dev",
+        "If-None-Match": `"${expectedHash}"`,
+      },
+    });
+    expect(notModified.status).toBe(304);
+    expect(notModified.headers.get("ETag")).toBe(`"${expectedHash}"`);
+    expect(notModified.headers.get("Access-Control-Allow-Origin")).toBe(
+      "https://campus-hunt.pages.dev",
+    );
+
+    const hiddenDraft = await SELF.fetch("https://example.com/api/maps/campus-v1");
+    expect(hiddenDraft.status).toBe(404);
+    const stubHidden = await SELF.fetch("https://example.com/api/maps/campus-stub-v0");
+    expect(stubHidden.status).toBe(404);
+    const unknown = await SELF.fetch("https://example.com/api/maps/does-not-exist");
+    expect(unknown.status).toBe(404);
   });
 });

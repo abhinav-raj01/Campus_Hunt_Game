@@ -560,6 +560,11 @@ describe("Combat resolution & pilot-v0 loader (Issue #27 / Rules §§4.2-4.3)", 
 
     const eliminated = await target.col.waitFor("ELIMINATED");
     expect(eliminated.reason).toBe("SHOT");
+    expect(eliminated.killerName).toBe("Alpha");
+    expect(eliminated.weapon).toBe("rifle");
+    expect(eliminated.head).toBe(true);
+    expect(typeof eliminated.distanceM).toBe("number");
+    expect(eliminated.distanceM).toBeGreaterThanOrEqual(0);
     expect(eliminated.respawnAt).not.toBeNull();
 
     // 5. Fast-forward DO respawn timer & trigger alarm to verify solo respawn + spawn protection

@@ -52,6 +52,7 @@ export type FireResolution =
       damage: number;
       head: boolean;
       kill: boolean;
+      distanceM: number;
       hitResult: HitResultMessage;
       damageMsg: DamageMessage;
     };
@@ -323,6 +324,7 @@ export function resolveFire(params: {
     damage: finalDamage,
     head,
     kill,
+    distanceM: Math.round(bestCandidate.distanceM * 10) / 10,
     hitResult: {
       t: "HIT_RESULT",
       seq: msg.seq,
