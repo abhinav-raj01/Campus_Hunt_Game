@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import worker from "../src/index.js";
-import { runDailySupabaseMaintenance, persistMatchSummary } from "../src/supabase.js";
+import worker, { _resetLeaderboardStateForTests } from "../src/index.js";
+import {
+  fetchLeaderboard,
+  persistMatchSummary,
+  runDailySupabaseMaintenance,
+} from "../src/supabase.js";
 import type { Env } from "../src/env.js";
 
 function makeBaseEnv(overrides: Partial<Env> = {}): Env {
@@ -222,5 +226,149 @@ describe("Supabase match summary persistence (R-83, R-95, R-P2)", () => {
     const eventsJson = JSON.stringify(calls[4]?.body);
     expect(eventsJson).not.toContain('"lat"');
     expect(eventsJson).not.toContain('"lng"');
+  });
+});
+
+describe("Public read-only GET /api/leaderboard (CORS, 60 s cache, rate limit)", () => {
+  it("maps public.leaderboard view fields without exposing positions or test matches", async () => {
+    const mockFetch = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify([
+          {
+            display_name: "Arjun",
+            total_kills: 14,
+            total_deaths: 3,
+            matches_played: 5,
+            accuracy_pct: 61.5,
+          },
+        ]),
+        { status: 200 },
+      ),
+    );
+
+    const res = await fetchLeaderboard(
+      makeBaseEnv({
+        SUPABASE_URL: "https://phkqevewzpgnzkoratvj.supabase.co",
+        SUPABASE_SERVICE_ROLE_KEY: "service-role-secret",
+      }),
+      mockFetch,
+    );
+
+    expect(res.configured).toBe(true);
+    expect(res.entries).toEqual([
+      { displayName: "Arjun", kills: 14, deaths: 3, matches: 5, accuracy: 61.5 },
+    ]);
+    const [url] = mockFetch.mock.calls[0] ?? [];
+    expect(String(url)).toContain("/rest/v1/leaderboard?");
+    expect(String(url)).not.toContain("lat");
+  });
+
+  it("enforces Pages-only origin allowlist, 60 s cache, and HTTP 429 rate limiting", async () => {
+    _resetLeaderboardStateForTests();
+    const testEnv = makeBaseEnv({
+      ALLOWED_ORIGINS: "http://localhost:5173,https://campus-hunt-game.abhinovraj01.workers.dev",
+      SUPABASE_URL: "https://phkqevewzpgnzkoratvj.supabase.co",
+      SUPABASE_SERVICE_ROLE_KEY: "test-service-secret",
+    });
+
+    // Reject localhost and trycloudflare tunnels on /api/leaderboard
+    const localRes = await worker.fetch(
+      new Request("https://example.com/api/leaderboard", {
+        headers: { Origin: "http://localhost:5173" },
+      }),
+      testEnv,
+      {} as ExecutionContext,
+    );
+    expect(localRes.status).toBe(403);
+
+    const tunnelRes = await worker.fetch(
+      new Request("https://example.com/api/leaderboard", {
+        headers: { Origin: "https://test.trycloudflare.com" },
+      }),
+      testEnv,
+      {} as ExecutionContext,
+    );
+    expect(tunnelRes.status).toBe(403);
+
+    // Allow Pages domain and cache Supabase fetch for 60 s
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+      return new Response(
+        JSON.stringify([
+          {
+            display_name: "Meera",
+            total_kills: 9,
+            total_deaths: 2,
+            matches_played: 3,
+            accuracy_pct: 54.2,
+          },
+        ]),
+        { status: 200 },
+      );
+    });
+
+    try {
+      const ok1 = await worker.fetch(
+        new Request("https://example.com/api/leaderboard", {
+          headers: {
+            Origin: "https://campus-hunt.pages.dev",
+            "CF-Connecting-IP": "198.51.100.42",
+          },
+        }),
+        testEnv,
+        {} as ExecutionContext,
+      );
+      expect(ok1.status).toBe(200);
+      expect(ok1.headers.get("Access-Control-Allow-Origin")).toBe("https://campus-hunt.pages.dev");
+      expect(ok1.headers.get("Cache-Control")).toBe("public, max-age=60");
+      const body1 = (await ok1.json()) as {
+        entries: Array<{
+          displayName: string;
+          kills: number;
+          deaths: number;
+          matches: number;
+          accuracy: number;
+        }>;
+      };
+      expect(body1.entries).toEqual([
+        { displayName: "Meera", kills: 9, deaths: 2, matches: 3, accuracy: 54.2 },
+      ]);
+
+      // 2nd call within 60 s hits in-Worker cache (Supabase fetch called once total)
+      const ok2 = await worker.fetch(
+        new Request("https://example.com/api/leaderboard", {
+          headers: {
+            Origin: "https://campus-hunt-game.abhinovraj01.workers.dev",
+            "CF-Connecting-IP": "198.51.100.42",
+          },
+        }),
+        testEnv,
+        {} as ExecutionContext,
+      );
+      expect(ok2.status).toBe(200);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+      // Burst past 20 req / 60 s -> 429 Too Many Requests with Retry-After
+      let lastStatus = 200;
+      let retryAfter: string | null = null;
+      for (let i = 0; i < 20; i++) {
+        const res = await worker.fetch(
+          new Request("https://example.com/api/leaderboard", {
+            headers: {
+              Origin: "https://campus-hunt.pages.dev",
+              "CF-Connecting-IP": "198.51.100.42",
+            },
+          }),
+          testEnv,
+          {} as ExecutionContext,
+        );
+        lastStatus = res.status;
+        retryAfter = res.headers.get("Retry-After");
+      }
+      expect(lastStatus).toBe(429);
+      expect(Number(retryAfter)).toBeGreaterThanOrEqual(1);
+    } finally {
+      fetchSpy.mockRestore();
+      _resetLeaderboardStateForTests();
+    }
   });
 });

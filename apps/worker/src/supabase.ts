@@ -46,6 +46,19 @@ export interface PersistMatchResult {
   matchId?: string;
 }
 
+export interface LeaderboardEntry {
+  displayName: string;
+  kills: number;
+  deaths: number;
+  matches: number;
+  accuracy: number;
+}
+
+export interface FetchLeaderboardResult {
+  configured: boolean;
+  entries: LeaderboardEntry[];
+}
+
 function supabaseHeaders(serviceKey: string): Record<string, string> {
   return {
     apikey: serviceKey,
@@ -215,4 +228,55 @@ export async function persistMatchSummary(
   }
 
   return { skipped: false, matchId };
+}
+
+interface SupabaseLeaderboardRow {
+  display_name?: unknown;
+  total_kills?: unknown;
+  total_deaths?: unknown;
+  matches_played?: unknown;
+  accuracy_pct?: unknown;
+}
+
+/**
+ * Fetch read-only public leaderboard rows from the Supabase `leaderboard` SQL view.
+ * View already excludes `matches.is_test = true` and omits raw GPS positions (R-95, R-P2).
+ */
+export async function fetchLeaderboard(
+  env: Env,
+  fetcher: typeof fetch = fetch,
+  limit: number = 50,
+): Promise<FetchLeaderboardResult> {
+  const baseUrl = env.SUPABASE_URL?.trim().replace(/\/+$/, "");
+  const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+
+  if (!baseUrl || !serviceKey) {
+    return { configured: false, entries: [] };
+  }
+
+  const safeLimit = Math.max(1, Math.min(100, Math.round(limit)));
+  const url =
+    `${baseUrl}/rest/v1/leaderboard` +
+    `?select=display_name,total_kills,total_deaths,matches_played,accuracy_pct` +
+    `&order=total_kills.desc,accuracy_pct.desc,total_survived_seconds.desc` +
+    `&limit=${safeLimit}`;
+
+  const res = await fetcher(url, {
+    method: "GET",
+    headers: supabaseHeaders(serviceKey),
+  });
+  if (!res.ok) {
+    throw new Error(`Supabase leaderboard query failed with HTTP ${res.status}`);
+  }
+
+  const rows = (await res.json()) as SupabaseLeaderboardRow[];
+  const entries: LeaderboardEntry[] = rows.map((row) => ({
+    displayName: typeof row.display_name === "string" ? row.display_name : "Unknown",
+    kills: Number(row.total_kills ?? 0),
+    deaths: Number(row.total_deaths ?? 0),
+    matches: Number(row.matches_played ?? 0),
+    accuracy: Number(row.accuracy_pct ?? 0),
+  }));
+
+  return { configured: true, entries };
 }

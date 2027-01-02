@@ -1555,7 +1555,11 @@ export class MatchRoom extends DurableObject<Env> {
         head: resolution.head,
         ts: now,
       });
-      this.eliminatePlayer(target, "SHOT", now, player.name);
+      this.eliminatePlayer(target, "SHOT", now, player.name, {
+        weapon: resolution.weaponId,
+        head: resolution.head,
+        distanceM: resolution.distanceM,
+      });
       this.checkHideSeekWinCondition(now);
       this.checkTeamBattleWinCondition(now);
     }
@@ -1909,6 +1913,7 @@ export class MatchRoom extends DurableObject<Env> {
     reason: "SHOT" | "OUT_OF_BOUNDS" | "DISCONNECT" | "KICKED",
     now: number,
     killerName: string | null = null,
+    killMeta?: { weapon?: WeaponKey; head?: boolean; distanceM?: number },
   ): void {
     player.alive = false;
     player.deaths += 1;
@@ -1942,6 +1947,9 @@ export class MatchRoom extends DurableObject<Env> {
       killerName,
       reason,
       respawnAt,
+      ...(killMeta?.weapon !== undefined ? { weapon: killMeta.weapon } : {}),
+      ...(killMeta?.head !== undefined ? { head: killMeta.head } : {}),
+      ...(killMeta?.distanceM !== undefined ? { distanceM: killMeta.distanceM } : {}),
     });
   }
 

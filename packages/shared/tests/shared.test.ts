@@ -537,6 +537,29 @@ describe("@campus/shared protocol v0.3", () => {
 
     expect(
       parseServerMessage({
+        t: "ELIMINATED",
+        victimId: uuid1,
+        killerName: "Arjun",
+        reason: "SHOT",
+        respawnAt: null,
+        weapon: "rifle",
+        head: true,
+        distanceM: 18.4,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      parseServerMessage({
+        t: "ELIMINATED",
+        victimId: uuid1,
+        killerName: null,
+        reason: "OUT_OF_BOUNDS",
+        respawnAt: null,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      parseServerMessage({
         t: "MATCH_END",
         reason: "ALL_HIDERS_OUT",
         winner: "finders",
