@@ -11,6 +11,7 @@
 .hud {
   position: fixed;
   inset: 0;
+  z-index: 2;
   pointer-events: none;
   font-family: "Rajdhani", "Arial Narrow", sans-serif;
   color: var(--ice);
@@ -64,7 +65,6 @@
 }
 .pa > svg,
 .pa > canvas,
-.pa > .gun-pos,
 .pa > .feed {
   position: absolute;
 }

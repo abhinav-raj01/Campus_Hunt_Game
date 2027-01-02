@@ -79,19 +79,6 @@
   animation: pulse 1.8s ease-out infinite;
   will-change: transform, opacity;
 } /* only while locked */
-.rc {
-  transform-origin: 50% 100%;
-}
-.go .rc {
-  animation: recoil 0.16s ease-out;
-} /* add class "go" to .hud-stage for ~160 ms on each FIRE */
-.go .fl {
-  animation: flash 0.14s ease-out;
-}
-.fl {
-  opacity: 0;
-  pointer-events: none;
-} /* muzzle flash layer, hidden when idle */
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -107,33 +94,10 @@
     opacity: 0;
   }
 }
-@keyframes recoil {
-  0% {
-    transform: translateY(0);
-  }
-  30% {
-    transform: translateY(7px);
-  }
-  100% {
-    transform: translateY(0);
-  }
-}
-@keyframes flash {
-  0% {
-    opacity: 1;
-    transform: scale(0.6);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.5);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .sweep,
   .ring-spin,
-  .fire-pulse,
-  .go .rc,
-  .go .fl {
+  .fire-pulse {
     animation: none;
   }
 }

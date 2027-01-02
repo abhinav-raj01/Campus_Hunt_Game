@@ -1,6 +1,6 @@
+import { effect } from "@preact/signals";
 import { useEffect, useRef } from "preact/hooks";
-import { LOCK } from "../game/balance";
-import { demo, detMode, detStatus, lock, scoped, spotted } from "../game/state";
+import { demo, detMode, detStatus, lock, scopeT, spotted } from "../game/state";
 import { getStream } from "../camera";
 import {
   DemoDetector,
@@ -27,8 +27,7 @@ export function CameraView() {
     let alive = true,
       W = 0,
       H = 0;
-    let zoom = 1,
-      last = 0,
+    let last = 0,
       fps = 12,
       avg = 30,
       raf = 0;
@@ -78,14 +77,14 @@ export function CameraView() {
       detStatus.value = "error";
     }); // fire stays disabled
 
+    const stopZoom = effect(() => {
+      v.style.transform = `scale(${1 + 1.2 * scopeT.value})`;
+    });
+
     const tracker = new LockTracker();
     const loop = (now: number) => {
       if (!alive) return;
-      // smooth scope zoom, applied to the video AND to the box mapping so they always agree
-      const target = scoped.value ? LOCK.scopeZoom : 1;
-      zoom += (target - zoom) * 0.25;
-      if (Math.abs(target - zoom) < 0.003) zoom = target;
-      v.style.transform = `scale(${zoom})`;
+      const zoom = 1 + 1.2 * scopeT.peek();
 
       if (det && now - last >= 1000 / fps) {
         last = now;
@@ -121,6 +120,7 @@ export function CameraView() {
     return () => {
       alive = false;
       cancelAnimationFrame(raf);
+      stopZoom();
       removeEventListener("resize", resize);
       stream?.getTracks().forEach((t) => t.stop());
     };

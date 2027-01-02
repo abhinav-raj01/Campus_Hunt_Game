@@ -1,7 +1,6 @@
 import {
   damage,
   eliminated,
-  flashN,
   hitMarker,
   hp,
   picker,
@@ -25,7 +24,6 @@ export function Overlays() {
   const arrow = d ? (d.bearing - heading.value + 360) % 360 : 0;
   return (
     <div class="overlays" aria-live="polite">
-      {flashN.value > 0 && <div class="flash" key={flashN.value} />}
       {d && <div class="vignette" key={`v${d.id}`} />}
       {d && (
         <div class="dmg-arrow" key={`a${d.id}`} style={{ "--a": `${arrow}deg` }}>
